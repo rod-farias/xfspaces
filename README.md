@@ -13,9 +13,13 @@ Cada característica se activa por separado. Las ventanas fijas vienen activadas
 - XFCE en una sesión **X11** (no funciona en Wayland)
 - Python 3 con PyGObject y libwnck 3: paquetes `python3-gi` y `gir1.2-wnck-3.0`
 - Opcional, para el ícono del panel: `xfce4-genmon-plugin`
+- Opcional, para compilar el plugin del panel: `meson`, `ninja-build` y los paquetes `-dev` de xfce4-panel, xfconf, libwnck y GTK 3
 
 ```sh
 sudo apt install python3-gi gir1.2-wnck-3.0 xfce4-genmon-plugin
+# plugin del panel:
+sudo apt install build-essential meson ninja-build \
+    libxfce4panel-2.0-dev libxfconf-0-dev libwnck-3-dev libgtk-3-dev
 ```
 
 ## Instalación
@@ -32,6 +36,7 @@ El instalador:
 - copia el programa a `~/.local/bin/xfspaces`;
 - crea la entrada de Autoarranque `~/.config/autostart/xfspaces.desktop`, respetándola si la habías desactivado;
 - inicia el daemon en la sesión actual;
+- si están los paquetes para compilarlo, compila el plugin del panel y lo instala en `~/.local` (si faltan, dice cuáles y sigue con lo demás);
 - con `--panel`, agrega un *Generic Monitor* junto a la bandeja del sistema. Para hacerlo cierra el panel un momento y lo vuelve a abrir, y antes guarda un respaldo de su configuración en `~/.config/xfspaces/panel-backup-*.txt`.
 
 Se puede ejecutar de nuevo sin problema: actualiza el programa y no duplica el ícono.
@@ -39,6 +44,15 @@ Se puede ejecutar de nuevo sin problema: actualiza el programa y no duplica el �
 **Si tenías instalado `sticky-windows`** (el nombre anterior del proyecto), el instalador lo migra solo: conserva tu lista de aplicaciones recordadas, mueve los respaldos del panel y cambia el ícono del panel al comando nuevo.
 
 ## Uso
+
+### El plugin del panel
+
+Un selector de workspaces igual al *Selector de áreas de trabajo* de XFCE: un botón por workspace (o miniaturas), un clic para cambiar de workspace y la rueda del mouse para recorrerlos. Agrégalo en *Panel → Añadir nuevos elementos… → xfspaces*. Al agregarlo copia la configuración del selector de XFCE que ya tengas en el panel, así que se ve igual desde el principio.
+
+En su menú (clic derecho):
+
+- **Propiedades** abre las opciones de xfspaces, las mismas del menú del ícono, en un diálogo con pestañas: *General* (activo o en pausa, y las opciones del selector: botones o miniaturas, filas, números, rueda del mouse), *Ventanas fijas*, *Fondos* e *Íconos*. El diálogo también se abre con `xfspaces preferences`.
+- **Configuración de los workspaces…** abre la configuración de XFCE para agregar, quitar o renombrar workspaces.
 
 ### El ícono del panel
 
@@ -120,6 +134,7 @@ xfspaces status                          estado del daemon y de cada caracterís
 xfspaces start | stop | toggle           controla el daemon en esta sesión
 xfspaces daemon                          ejecuta el daemon en primer plano (útil para depurar)
 xfspaces menu                            abre el menú del ícono
+xfspaces preferences                     abre las opciones en un diálogo
 
 xfspaces sticky on | off                 activa / desactiva las ventanas fijas
 xfspaces sticky list                     muestra las aplicaciones recordadas
@@ -171,7 +186,7 @@ En [tests/](tests/):
 ./install.sh --remove
 ```
 
-Primero devuelve al escritorio los íconos de todos los workspaces. Luego quita el programa, la entrada de Autoarranque y el ícono del panel. Se conservan la configuración (`~/.config/xfspaces/`) y las copias de fondos (`~/.local/share/xfspaces/`): si algún workspace usa una de esas copias, borrarlas lo dejaría en blanco.
+Primero devuelve al escritorio los íconos de todos los workspaces. Luego quita el programa, la entrada de Autoarranque, el ícono y el plugin del panel. Se conservan la configuración (`~/.config/xfspaces/`) y las copias de fondos (`~/.local/share/xfspaces/`): si algún workspace usa una de esas copias, borrarlas lo dejaría en blanco.
 
 ## Solución de problemas
 

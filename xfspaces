@@ -19,6 +19,8 @@ Uso:
     xfspaces start | stop | toggle | status   controla el daemon en esta sesión
     xfspaces daemon                           ejecuta el daemon (Autoarranque)
     xfspaces menu                             muestra el menú (clic del panel)
+    xfspaces preferences                      muestra las opciones en un diálogo
+                                              (Propiedades del plugin del panel)
 
     xfspaces sticky on | off                  activa / desactiva las ventanas fijas
     xfspaces sticky list                      muestra las aplicaciones recordadas
@@ -1314,6 +1316,365 @@ def cmd_menu():
     return 0
 
 
+# ================================================================ propiedades (plugin del panel)
+
+PANEL_CHANNEL = "xfce4-panel"
+# Opciones del selector de workspaces: las mismas propiedades y valores por
+# defecto que el selector nativo de xfce4-panel (y que panel-plugin/).
+PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
+                  "miniature-view": True, "rows": 1, "numbering": False}
+
+
+def panel_get(prop, default):
+    try:
+        out = subprocess.run(["xfconf-query", "-c", PANEL_CHANNEL, "-p", prop],
+                             capture_output=True, text=True, timeout=3)
+    except (OSError, subprocess.TimeoutExpired):
+        return default
+    value = out.stdout.strip()
+    if out.returncode != 0 or not value:
+        return default
+    if isinstance(default, bool):
+        return value.lower() == "true"
+    try:
+        return int(value)
+    except ValueError:
+        return default
+
+
+def panel_set(prop, value):
+    kind, text = ("bool", str(value).lower()) if isinstance(value, bool) else ("uint", str(value))
+    subprocess.run(["xfconf-query", "-c", PANEL_CHANNEL, "-p", prop, "-n", "-t", kind, "-s", text],
+                   capture_output=True, timeout=3)
+
+
+def cmd_preferences(args):
+    """Diálogo de Propiedades del plugin del panel: las opciones del menú del
+    ícono, y las del selector de workspaces si se indica --panel-plugin."""
+    base = None
+    if len(args) == 2 and args[0] == "--panel-plugin" and re.fullmatch(r"/plugins/plugin-\d+",
+                                                                       args[1]):
+        base = args[1]
+    elif args:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gio, GLib, Gtk
+
+    # Una sola ventana: si ya está abierta, el segundo proceso solo la trae al frente.
+    app = Gtk.Application(application_id="cl.ffr.xfspaces.preferences",
+                          flags=Gio.ApplicationFlags.FLAGS_NONE)
+    names = workspace_names()
+
+    def label(text, dim=False, wrap=False):
+        w = Gtk.Label(label=text, xalign=0)
+        if dim:
+            w.get_style_context().add_class("dim-label")
+        if wrap:
+            w.set_line_wrap(True)
+            w.set_max_width_chars(52)
+        return w
+
+    def heading(text):
+        w = Gtk.Label(xalign=0)
+        w.set_markup(f"<b>{GLib.markup_escape_text(text)}</b>")
+        return w
+
+    def page(notebook, title):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, border_width=12)
+        notebook.append_page(box, Gtk.Label(label=title))
+        return box
+
+    def switch_row(box, text, active, on_change):
+        row = Gtk.Box(spacing=12)
+        row.pack_start(label(text), True, True, 0)
+        sw = Gtk.Switch(active=active, valign=Gtk.Align.CENTER)
+        sw.connect("notify::active", lambda w, _p: on_change(w.get_active()))
+        row.pack_end(sw, False, False, 0)
+        box.pack_start(row, False, False, 0)
+        return sw
+
+    def indented(widget, level=1):
+        widget.set_margin_start(18 * level)
+        return widget
+
+    def scrolled(child, height):
+        sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                min_content_height=height, shadow_type=Gtk.ShadowType.IN)
+        sc.add(child)
+        return sc
+
+    def after(fn):
+        """Aplica un cambio y actualiza el ícono de Generic Monitor, si lo hay."""
+        def run(*a):
+            fn(*a)
+            refresh_genmon()
+        return run
+
+    # ------------------------------------------------ General
+    def build_general(nb):
+        box = page(nb, "General")
+        box.pack_start(heading("xfspaces"), False, False, 0)
+        state = label("", dim=True, wrap=True)
+
+        def show_state(active):
+            state.set_text("Recuerda las ventanas fijas y administra los fondos y los íconos."
+                           if active else
+                           "En pausa: no recuerda ventanas ni administra fondos ni íconos.")
+
+        def set_active(on):
+            if on != (running_pid() is not None):
+                with open(os.devnull, "w") as quiet:
+                    old, sys.stdout = sys.stdout, quiet
+                    try:
+                        cmd_start() if on else cmd_stop()
+                    finally:
+                        sys.stdout = old
+                refresh_genmon()
+            show_state(running_pid() is not None)
+
+        active = running_pid() is not None
+        switch_row(box, "Activo", active, set_active)
+        show_state(active)
+        box.pack_start(state, False, False, 0)
+
+        if base is None:
+            return
+        box.pack_start(Gtk.Separator(margin_top=6, margin_bottom=6), False, False, 0)
+        box.pack_start(heading("Selector de workspaces"), False, False, 0)
+        conf = {k: panel_get(f"{base}/{k}", v) for k, v in PAGER_DEFAULTS.items()}
+
+        grid = Gtk.Grid(row_spacing=6, column_spacing=12)
+        row = 0
+
+        def grid_row(text, widget):
+            nonlocal row
+            grid.attach(label(text), 0, row, 1, 1)
+            widget.set_halign(Gtk.Align.END)
+            widget.set_hexpand(True)
+            grid.attach(widget, 1, row, 1, 1)
+            row += 1
+            return widget
+
+        look = Gtk.ComboBoxText()
+        look.append("buttons", "Botones")
+        look.append("miniatures", "Miniaturas")
+        look.set_active_id("miniatures" if conf["miniature-view"] else "buttons")
+        grid_row("Apariencia", look)
+
+        rows = Gtk.SpinButton.new_with_range(1, max(len(names), 1), 1)
+        rows.set_value(conf["rows"])
+        rows.connect("value-changed",
+                     lambda w: panel_set(f"{base}/rows", int(w.get_value())))
+        grid_row("Número de filas", rows)
+
+        numbering_label = label("Mostrar el número del workspace")
+        numbering = Gtk.Switch(active=conf["numbering"], halign=Gtk.Align.END, hexpand=True)
+        numbering.connect("notify::active",
+                          lambda w, _p: panel_set(f"{base}/numbering", w.get_active()))
+        grid.attach(numbering_label, 0, row, 1, 1)
+        grid.attach(numbering, 1, row, 1, 1)
+        row += 1
+
+        def bool_row(text, key):
+            sw = Gtk.Switch(active=conf[key])
+            sw.connect("notify::active", lambda w, _p: panel_set(f"{base}/{key}", w.get_active()))
+            return grid_row(text, sw)
+
+        scrolling = bool_row("Cambiar de workspace con la rueda del mouse", "workspace-scrolling")
+        wrap = bool_row("Después del último, volver al primero", "wrap-workspaces")
+
+        def sync(*_):
+            buttons = look.get_active_id() == "buttons"
+            numbering_label.set_visible(buttons)
+            numbering.set_visible(buttons)
+            wrap.set_sensitive(scrolling.get_active())
+
+        def look_changed(w):
+            panel_set(f"{base}/miniature-view", w.get_active_id() == "miniatures")
+            sync()
+        look.connect("changed", look_changed)
+        scrolling.connect("notify::active", sync)
+        box.pack_start(grid, False, False, 0)
+
+        settings = Gtk.Button(label="Configuración de los workspaces…", halign=Gtk.Align.START,
+                              margin_top=6)
+        settings.connect("clicked", lambda *_: subprocess.Popen(
+            ["xfwm4-workspace-settings"], start_new_session=True))
+        box.pack_start(settings, False, False, 0)
+        box.connect("map", sync)
+
+    # ------------------------------------------------ Ventanas fijas
+    def build_sticky(nb):
+        f = load_features()
+        box = page(nb, "Ventanas fijas")
+        box.pack_start(heading("Ventanas fijas recordadas"), False, False, 0)
+        box.pack_start(label("Marca «Siempre en el espacio de trabajo visible» en el menú de una "
+                             "ventana y su aplicación queda recordada: sus ventanas nuevas se "
+                             "abren ya marcadas.", dim=True, wrap=True), False, False, 0)
+        switch_row(box, "Activado", f["sticky"], after(lambda on: set_feature("sticky", on)))
+
+        box.pack_start(heading("Aplicaciones recordadas"), False, False, 6)
+        listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        placeholder = label("Ninguna", dim=True)
+        placeholder.set_margin_start(6)
+        placeholder.show()
+        listbox.set_placeholder(placeholder)
+
+        def forget(button, key, row):
+            apps = load_apps()
+            apps.pop(key, None)
+            save_apps(apps)
+            refresh_genmon()
+            listbox.remove(row)
+
+        for key, name in sorted(load_apps().items(), key=lambda kv: str(kv[1]).lower()):
+            row = Gtk.ListBoxRow()
+            line = Gtk.Box(spacing=12, border_width=4)
+            line.pack_start(label(str(name)), True, True, 6)
+            button = Gtk.Button(label="Olvidar")
+            button.connect("clicked", forget, key, row)
+            line.pack_end(button, False, False, 0)
+            row.add(line)
+            listbox.add(row)
+        box.pack_start(scrolled(listbox, 160), True, True, 0)
+
+    # ------------------------------------------------ Fondos
+    def build_wallpaper(nb):
+        f = load_features()
+        wp = load_wallpaper()
+        box = page(nb, "Fondos")
+        box.pack_start(heading("Fondos por workspace"), False, False, 0)
+        box.pack_start(label("Dónde se aplica cada fondo nuevo que pone un servicio externo "
+                             "(Variety, scripts…). Tus cambios en Configuración → Escritorio "
+                             "se respetan siempre.", dim=True, wrap=True), False, False, 0)
+        current = wp["mode"] if f["wallpaper"] else "off"
+        choices = [("off", "Desactivado", "En todos los workspaces, como siempre"),
+                   ("per-workspace", "Por workspace",
+                    "En todos, salvo en los workspaces fijos, que conservan su fondo"),
+                   ("interleave", "Intercalado",
+                    "En un solo workspace, por turnos"),
+                   ("visible", "Solo el workspace visible",
+                    "Solo en el workspace que estás viendo")]
+        group = None
+        subs = {}
+
+        def workspace_checks(key, selected):
+            sub = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4,
+                              column_spacing=6, homogeneous=False)
+            for n in range(len(names)):
+                check = Gtk.CheckButton(label=ws_label(n, names), active=n in selected)
+
+                def toggled(w, n=n):
+                    conf = load_wallpaper()
+                    chosen = set(conf[key] or (range(len(names)) if key == "interleave" else []))
+                    chosen = chosen | {n} if w.get_active() else chosen - {n}
+                    conf[key] = sorted(chosen)
+                    save_wallpaper(conf)
+                    refresh_genmon()
+                check.connect("toggled", toggled)
+                sub.add(check)
+            return sub
+
+        def update_sensitivity():
+            for mode, sub in subs.items():
+                sub.set_sensitive(mode == current_mode[0])
+
+        current_mode = [current]
+
+        def chosen(w, mode):
+            if not w.get_active():
+                return
+            set_wallpaper_mode(mode)
+            refresh_genmon()
+            current_mode[0] = mode
+            update_sensitivity()
+
+        for mode, title, desc in choices:
+            radio = Gtk.RadioButton(label=title, group=group, active=mode == current)
+            group = group or radio
+            radio.connect("toggled", chosen, mode)
+            box.pack_start(radio, False, False, 0)
+            box.pack_start(indented(label(desc, dim=True, wrap=True), 2), False, False, 0)
+            if mode == "per-workspace":
+                box.pack_start(indented(label("Workspaces fijos:"), 2), False, False, 0)
+                subs[mode] = indented(workspace_checks("fixed", wp["fixed"]), 2)
+                box.pack_start(subs[mode], False, False, 0)
+            elif mode == "interleave":
+                box.pack_start(indented(label("Participan:"), 2), False, False, 0)
+                subs[mode] = indented(workspace_checks(
+                    "interleave", wp["interleave"] or range(len(names))), 2)
+                box.pack_start(subs[mode], False, False, 0)
+        update_sensitivity()
+
+    # ------------------------------------------------ Íconos
+    def build_icons(nb):
+        f = load_features()
+        box = page(nb, "Íconos")
+        box.pack_start(heading("Íconos por workspace"), False, False, 0)
+        box.pack_start(label("Cada workspace tiene su propio escritorio: lo que dejas en el de "
+                             "un workspace no aparece en los demás.", dim=True, wrap=True),
+                       False, False, 0)
+        warning = label("", wrap=True)
+        common = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        busy = [False]
+
+        def set_on(on):
+            if busy[0]:
+                return
+            message = set_icons_feature(on, wait=False)
+            refresh_genmon()
+            if message and message.startswith("No se puede"):
+                busy[0] = True
+                sw.set_active(False)
+                busy[0] = False
+            warning.set_text(message or "")
+            warning.set_visible(bool(message))
+            common_box.set_sensitive(load_features()["icons"])
+
+        sw = switch_row(box, "Activado", f["icons"], set_on)
+        box.pack_start(warning, False, False, 0)
+
+        common_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        common_box.pack_start(heading("Comunes a todos los workspaces"), False, False, 6)
+        shared = set(load_icons()["shared"])
+        entries = sorted(set(visible_entries(desktop_dir())) | shared, key=str.lower)
+        for name in entries:
+            check = Gtk.CheckButton(label=name, active=name in shared, margin_start=6)
+            check.connect("toggled", lambda w, n=name: (toggle_shared(n, w.get_active()),
+                                                        refresh_genmon()))
+            common.add(check)
+        placeholder = label("El escritorio está vacío", dim=True)
+        placeholder.set_margin_start(6)
+        placeholder.show()
+        common.set_placeholder(placeholder)
+        common_box.pack_start(scrolled(common, 160), True, True, 0)
+        common_box.set_sensitive(f["icons"])
+        box.pack_start(common_box, True, True, 0)
+        box.connect("map", lambda *_: warning.set_visible(bool(warning.get_text())))
+
+    def activate(application):
+        windows = application.get_windows()
+        if windows:
+            windows[0].present()
+            return
+        dialog = Gtk.Dialog(title="xfspaces", application=application)
+        dialog.set_icon_name("org.xfce.panel.pager")
+        dialog.set_default_size(460, 520)
+        dialog.add_button("_Cerrar", Gtk.ResponseType.CLOSE)
+        dialog.connect("response", lambda d, _r: d.destroy())
+        nb = Gtk.Notebook(border_width=6)
+        for build in (build_general, build_sticky, build_wallpaper, build_icons):
+            build(nb)
+        dialog.get_content_area().pack_start(nb, True, True, 0)
+        dialog.show_all()
+
+    app.connect("activate", activate)
+    return app.run([sys.argv[0]])
+
+
 # ================================================================ main
 
 def main(argv):
@@ -1332,6 +1693,8 @@ def main(argv):
         return cmd_wallpaper(args)
     if cmd == "icons":
         return cmd_icons(args)
+    if cmd == "preferences":
+        return cmd_preferences(args)
     print(__doc__.strip(), file=sys.stderr)
     return 2
 

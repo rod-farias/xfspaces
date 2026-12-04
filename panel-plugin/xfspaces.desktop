@@ -1,0 +1,9 @@
+[Xfce Panel]
+Type=X-XFCE-PanelPlugin
+Encoding=UTF-8
+Name=xfspaces
+Comment=Selector de workspaces y opciones de xfspaces
+Icon=org.xfce.panel.pager
+X-XFCE-Module=xfspaces
+X-XFCE-Internal=false
+X-XFCE-API=2.0

@@ -4,6 +4,8 @@
 #   ./install.sh            instala y arranca el daemon
 #   ./install.sh --panel    además agrega el ícono al panel (Generic Monitor)
 #   ./install.sh --remove   detiene y desinstala todo (conserva la configuración)
+# Si están las dependencias de compilación, también compila e instala el plugin
+# del panel (panel-plugin/) en ~/.local.
 set -eu
 
 SRC_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -16,6 +18,10 @@ OLD_BIN="$HOME/.local/bin/sticky-windows"
 OLD_CONF="$CONF_DIR/sticky-windows"
 OLD_AUTOSTART="$CONF_DIR/autostart/sticky-windows.desktop"
 XQ="xfconf-query -c xfce4-panel"
+# El plugin del panel. xfce4-panel busca los plugins de ~/.local/share en
+# ~/.local/<libdir del panel sin el prefijo>, p. ej. ~/.local/lib/x86_64-linux-gnu.
+PLUGIN_DESKTOP="${XDG_DATA_HOME:-$HOME/.local/share}/xfce4/panel/plugins/xfspaces.desktop"
+PLUGIN_BUILD="$SRC_DIR/build"
 
 # Ejecuta un comando con el entorno real de la sesión XFCE. Evita heredar
 # variables ajenas (p. ej. las de un VS Code instalado como snap), que pueden
@@ -83,24 +89,83 @@ set_plugin_ids() {
     $XQ -p "/panels/$panel/plugin-ids" --force-array $args
 }
 
+# Ids de los plugins xfspaces (el del panel, no el genmon) agregados a algún panel.
+xfspaces_plugin_ids() {
+    $XQ -l -v 2>/dev/null | awk '$1 ~ /^\/plugins\/plugin-[0-9]+$/ && $2 == "xfspaces" {
+        sub("/plugins/plugin-", "", $1); print $1 }'
+}
+
+# Quita del panel los plugins con los ids dados.
 edit_remove() {
     local id panel ids
     backup_panel
-    id=$(panel_plugin_id)
-    [ -n "$id" ] || return 0
-    for panel in $(panel_names); do
-        ids=$($XQ -p "/panels/$panel/plugin-ids" 2>/dev/null | grep -E '^[0-9]+$' || true)
-        echo "$ids" | grep -qx "$id" || continue
-        # shellcheck disable=SC2046
-        set_plugin_ids "$panel" $(echo "$ids" | grep -vx "$id")
+    for id in "$@"; do
+        for panel in $(panel_names); do
+            ids=$($XQ -p "/panels/$panel/plugin-ids" 2>/dev/null | grep -E '^[0-9]+$' || true)
+            echo "$ids" | grep -qx "$id" || continue
+            # shellcheck disable=SC2046
+            set_plugin_ids "$panel" $(echo "$ids" | grep -vx "$id")
+        done
+        $XQ -p "/plugins/plugin-$id" -r -R
     done
-    $XQ -p "/plugins/plugin-$id" -r -R
 }
 
+# Quita el ícono genmon y los plugins xfspaces: sin sus archivos, el panel
+# mostraría un diálogo de error por cada uno.
 panel_remove() {
-    [ -n "$(panel_plugin_id)" ] || return 0
-    with_panel_stopped edit_remove
-    echo "Ícono quitado del panel. Respaldo del panel: $PANEL_BACKUP"
+    local ids
+    ids="$(panel_plugin_id) $(xfspaces_plugin_ids)"
+    [ -n "${ids// /}" ] || return 0
+    # shellcheck disable=SC2086
+    with_panel_stopped edit_remove $ids
+    echo "xfspaces quitado del panel. Respaldo del panel: $PANEL_BACKUP"
+}
+
+# Compila e instala el plugin del panel en ~/.local. Devuelve 1 si no se pudo.
+plugin_install() {
+    local missing="" pkg libdir prefix old new
+    command -v meson >/dev/null && command -v ninja >/dev/null || missing="meson ninja-build"
+    for pkg in libxfce4panel-2.0:libxfce4panel-2.0-dev libxfconf-0:libxfconf-0-dev \
+               libwnck-3.0:libwnck-3-dev gtk+-3.0:libgtk-3-dev; do
+        pkg-config --exists "${pkg%%:*}" 2>/dev/null || missing="$missing ${pkg##*:}"
+    done
+    if [ -n "$missing" ]; then
+        echo "Plugin del panel: no se compila; faltan paquetes. Para instalarlo:"
+        echo "  sudo apt install build-essential$missing && ./install.sh"
+        return 1
+    fi
+    libdir=$(pkg-config --variable=libdir libxfce4panel-2.0)
+    prefix=$(pkg-config --variable=prefix libxfce4panel-2.0)
+    libdir=${libdir#"$prefix"/}
+    old=$(cat "$HOME/.local/$libdir/xfce4/panel/plugins/libxfspaces.so" 2>/dev/null | md5sum)
+    if [ -f "$PLUGIN_BUILD/build.ninja" ]; then
+        meson setup --reconfigure "$PLUGIN_BUILD" "$SRC_DIR" --prefix="$HOME/.local" \
+            --libdir="$libdir" --buildtype=release >/dev/null
+    else
+        meson setup "$PLUGIN_BUILD" "$SRC_DIR" --prefix="$HOME/.local" \
+            --libdir="$libdir" --buildtype=release >/dev/null
+    fi
+    ninja -C "$PLUGIN_BUILD" >/dev/null
+    meson install -C "$PLUGIN_BUILD" --no-rebuild >/dev/null
+    new=$(md5sum < "$HOME/.local/$libdir/xfce4/panel/plugins/libxfspaces.so")
+    if [ "$old" != "$new" ] && panel_running; then
+        # El panel detecta plugins nuevos (y carga los cambiados) al reiniciar.
+        in_session xfce4-panel -r || true
+    fi
+    echo "Plugin del panel instalado. Agrégalo en Panel → Añadir nuevos elementos → xfspaces."
+}
+
+plugin_uninstall() {
+    local libdir prefix
+    rm -f "$PLUGIN_DESKTOP"
+    if pkg-config --exists libxfce4panel-2.0 2>/dev/null; then
+        libdir=$(pkg-config --variable=libdir libxfce4panel-2.0)
+        prefix=$(pkg-config --variable=prefix libxfce4panel-2.0)
+        rm -f "$HOME/.local/${libdir#"$prefix"/}/xfce4/panel/plugins/libxfspaces.so"
+    else
+        rm -f "$HOME"/.local/lib/*/xfce4/panel/plugins/libxfspaces.so \
+              "$HOME"/.local/lib/xfce4/panel/plugins/libxfspaces.so
+    fi
 }
 
 panel_add() {
@@ -200,6 +265,7 @@ if [ "${1:-}" = "--remove" ]; then
         in_session "$BIN" stop || true
     fi
     rm -f "$BIN" "$AUTOSTART"
+    plugin_uninstall
     echo "Desinstalado. La configuración sigue en $APP_CONF"
     exit 0
 fi
@@ -230,6 +296,7 @@ in_session "$BIN" start
 
 migrate_panel
 if [ "${1:-}" = "--panel" ]; then panel_add; fi
+plugin_install || true
 
 case ":$PATH:" in
     *":$HOME/.local/bin:"*) ;;
