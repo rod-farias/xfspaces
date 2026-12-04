@@ -1858,6 +1858,17 @@ def cmd_preferences(args):
                                              sync()))
         sync()
 
+        # Independiente del estilo: también con el del sistema.
+        box.pack_start(Gtk.Separator(margin_top=6, margin_bottom=6), False, False, 0)
+        box.pack_start(heading("Separadores"), False, False, 0)
+        switch_row(box, "Líneas entre los botones y en los bordes del plugin",
+                   panel_get(f"{base}/separators", False),
+                   lambda on: panel_set(f"{base}/separators", on))
+        box.pack_start(label("Una línea delgada, del color de la letra del panel, tenue. "
+                             "En un panel horizontal los bordes son el izquierdo y el "
+                             "derecho; en uno vertical, el de arriba y el de abajo.",
+                             dim=True, wrap=True), False, False, 0)
+
     def activate(application):
         windows = application.get_windows()
         if windows:

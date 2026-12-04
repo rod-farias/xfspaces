@@ -49,6 +49,12 @@
  * abajo, como el selector nativo), 90 (de abajo hacia arriba) o 0. */
 #define DEFAULT_LABEL_ANGLE  270
 #define DEFAULT_CUSTOM_STYLE FALSE   /* FALSE: el estilo del tema */
+#define DEFAULT_SEPARATORS   FALSE   /* líneas entre los botones y en los bordes */
+
+/* Los separadores: líneas de 1 px del color de la letra del panel, tenue, un
+ * poco más cortas que el panel. */
+#define SEPARATOR_ALPHA      0.25
+#define SEPARATOR_MARGIN     4
 
 /* Estilo personalizado de los botones: fondo, fondo con el mouse encima, letra
  * y color de la letra, para el botón del workspace activo y para los demás. Cada uno es una cadena en
@@ -117,6 +123,10 @@ typedef struct
   guint            button_width;  /* píxeles; 0: automático */
   guint            label_angle;   /* en panel vertical: 270, 90 o 0 */
   gboolean         custom_style;
+  gboolean         separators;
+  GtkWidget       *sep_start;     /* en los bordes del plugin, y entre el pin */
+  GtkWidget       *sep_status;    /* y el selector */
+  GtkWidget       *sep_end;
   gchar           *style[N_STYLE_STATES][N_STYLE_ATTRS];
   GtkCssProvider  *css;           /* estilo personalizado (de toda la pantalla,
                                    * acotado al nombre de la grilla) */
@@ -154,6 +164,7 @@ xfspaces_load_settings (Xfspaces *xs)
   GET (button_width, "button-width",     xfconf_channel_get_uint, DEFAULT_BUTTON_WIDTH);
   GET (label_angle, "label-angle",       xfconf_channel_get_uint, DEFAULT_LABEL_ANGLE);
   GET (custom_style, "custom-style",     xfconf_channel_get_bool, DEFAULT_CUSTOM_STYLE);
+  GET (separators,  "separators",        xfconf_channel_get_bool, DEFAULT_SEPARATORS);
 #undef GET
 
   {
@@ -489,26 +500,71 @@ xfspaces_build_miniatures (Xfspaces *xs)
   xfspaces_miniature_size (xs);
 }
 
+/* Una línea separadora que corta el sentido del panel (vertical en un panel
+ * horizontal). Su color lo pone xfspaces_apply_style. */
+static void
+xfspaces_orient_separator (GtkWidget      *sep,
+                           GtkOrientation  panel)
+{
+  gboolean horizontal = panel == GTK_ORIENTATION_HORIZONTAL;
+
+  gtk_orientable_set_orientation (GTK_ORIENTABLE (sep), horizontal ? GTK_ORIENTATION_VERTICAL
+                                                                   : GTK_ORIENTATION_HORIZONTAL);
+  gtk_widget_set_margin_top (sep, horizontal ? SEPARATOR_MARGIN : 0);
+  gtk_widget_set_margin_bottom (sep, horizontal ? SEPARATOR_MARGIN : 0);
+  gtk_widget_set_margin_start (sep, horizontal ? 0 : SEPARATOR_MARGIN);
+  gtk_widget_set_margin_end (sep, horizontal ? 0 : SEPARATOR_MARGIN);
+}
+
+static GtkWidget *
+xfspaces_separator_new (GtkOrientation panel)
+{
+  GtkWidget *sep = gtk_separator_new (GTK_ORIENTATION_VERTICAL);
+
+  gtk_style_context_add_class (gtk_widget_get_style_context (sep), "xfspaces-separator");
+  xfspaces_orient_separator (sep, panel);
+  return sep;
+}
+
 static void
 xfspaces_build_buttons (Xfspaces *xs)
 {
   GtkOrientation orientation = xfspaces_orientation (xs);
   WnckWorkspace *active = wnck_screen_get_active_workspace (xs->screen);
   GList *li;
-  gint n, n_workspaces, rows, cols;
+  gint n, n_workspaces, rows, cols, step, c;
+  GtkSizeGroup *same_size = NULL;
 
   xs->pager = gtk_grid_new ();
+  gtk_box_pack_start (GTK_BOX (xs->box), xs->pager, FALSE, FALSE, 0);
   /* homogéneo, como el nativo: así los botones no se salen de un panel chico */
   gtk_grid_set_row_homogeneous (GTK_GRID (xs->pager), TRUE);
   gtk_grid_set_column_homogeneous (GTK_GRID (xs->pager), TRUE);
-  gtk_box_pack_start (GTK_BOX (xs->box), xs->pager, FALSE, FALSE, 0);
+  if (xs->separators)
+    {
+      /* Con separadores, el sentido del panel no puede ser homogéneo (las
+       * líneas medirían lo mismo que un botón): ahí los botones se igualan con
+       * un grupo de tamaño. El otro sentido (las filas) sigue homogéneo. */
+      if (orientation == GTK_ORIENTATION_HORIZONTAL)
+        gtk_grid_set_column_homogeneous (GTK_GRID (xs->pager), FALSE);
+      else
+        gtk_grid_set_row_homogeneous (GTK_GRID (xs->pager), FALSE);
+      same_size = gtk_size_group_new (orientation == GTK_ORIENTATION_HORIZONTAL
+                                      ? GTK_SIZE_GROUP_HORIZONTAL
+                                      : GTK_SIZE_GROUP_VERTICAL);
+    }
 
   n_workspaces = wnck_screen_get_workspace_count (xs->screen);
   if (n_workspaces == 0)
-    return;
+    {
+      g_clear_object (&same_size);
+      return;
+    }
 
   rows = xs->rows;
   cols = (n_workspaces + rows - 1) / rows;
+  /* con separadores, los botones van en las posiciones pares de la grilla */
+  step = xs->separators ? 2 : 1;
 
   /* El layout permite que los atajos de teclado y el arrastre entre
    * workspaces funcionen en todas las direcciones. */
@@ -561,15 +617,34 @@ xfspaces_build_buttons (Xfspaces *xs)
       xfspaces_workspace_label (workspace, label);
 
       xs->buttons = g_slist_append (xs->buttons, button);
+      if (same_size != NULL)
+        {
+          gtk_size_group_add_widget (same_size, button);
+        }
 
       if (orientation == GTK_ORIENTATION_HORIZONTAL)
-        gtk_grid_attach (GTK_GRID (xs->pager), button, n % cols, n / cols, 1, 1);
+        gtk_grid_attach (GTK_GRID (xs->pager), button, step * (n % cols), n / cols, 1, 1);
       else if (xfspaces_bottom_to_top (xs))
         /* texto de abajo hacia arriba: los workspaces también, el primero abajo */
-        gtk_grid_attach (GTK_GRID (xs->pager), button, n / cols, cols - 1 - n % cols, 1, 1);
+        gtk_grid_attach (GTK_GRID (xs->pager), button,
+                         n / cols, step * (cols - 1 - n % cols), 1, 1);
       else
-        gtk_grid_attach (GTK_GRID (xs->pager), button, n / cols, n % cols, 1, 1);
+        gtk_grid_attach (GTK_GRID (xs->pager), button, n / cols, step * (n % cols), 1, 1);
     }
+
+  /* Una línea entre cada par de botones, a lo largo de todas las filas. */
+  if (xs->separators)
+    for (c = 0; c + 1 < cols; c++)
+      {
+        GtkWidget *sep = xfspaces_separator_new (orientation);
+        gint lines = (n_workspaces + cols - 1) / cols;
+
+        if (orientation == GTK_ORIENTATION_HORIZONTAL)
+          gtk_grid_attach (GTK_GRID (xs->pager), sep, 2 * c + 1, 0, 1, lines);
+        else
+          gtk_grid_attach (GTK_GRID (xs->pager), sep, 0, 2 * c + 1, lines, 1);
+      }
+  g_clear_object (&same_size);
 }
 
 /* ------------------------------------------------------------ estilo de los botones */
@@ -798,6 +873,29 @@ xfspaces_apply_style (Xfspaces *xs)
   name = g_strdup_printf ("xfspaces-%s", strrchr (xs->base, '/') + 1);
   if (xs->pager != NULL && GTK_IS_GRID (xs->pager))
     gtk_widget_set_name (xs->pager, name);
+  /* la caja con el pin lleva otro nombre: el estilo de los botones no es para el pin */
+  sel = g_strdup_printf ("%s-box", name);
+  gtk_widget_set_name (xs->box, sel);
+  g_free (sel);
+
+  if (xs->separators)
+    {
+      /* el color de la letra del panel, tenue */
+      GtkStyleContext *ctx = gtk_widget_get_style_context (GTK_WIDGET (xs->plugin));
+      GdkRGBA fg;
+      gchar *color;
+
+      gtk_style_context_get_color (ctx, gtk_style_context_get_state (ctx), &fg);
+      fg.alpha *= SEPARATOR_ALPHA;
+      color = gdk_rgba_to_string (&fg);
+      g_string_append_printf (css,
+                              "#%s-box separator.xfspaces-separator {"
+                              " background-color: %s; background-image: none;"
+                              " min-width: 1px; min-height: 1px; border: none;"
+                              " box-shadow: none; }\n",
+                              name, color);
+      g_free (color);
+    }
 
   if (xs->custom_style)
     for (st = 0; st < N_STYLE_STATES; st++)
@@ -893,10 +991,20 @@ xfspaces_rebuild (gpointer data)
   /* sin selector, el pin es lo único que queda del plugin: no se oculta */
   gtk_widget_set_visible (xs->status, xs->show_status || !xs->show_pager);
 
+  /* separadores en los bordes del plugin y entre el pin y el selector */
+  xfspaces_orient_separator (xs->sep_start, xfspaces_orientation (xs));
+  xfspaces_orient_separator (xs->sep_status, xfspaces_orientation (xs));
+  xfspaces_orient_separator (xs->sep_end, xfspaces_orientation (xs));
+  gtk_widget_set_visible (xs->sep_start, xs->separators);
+  gtk_widget_set_visible (xs->sep_end, xs->separators);
+  gtk_widget_set_visible (xs->sep_status, xs->separators && xs->show_pager
+                                          && gtk_widget_get_visible (xs->status));
+
   if (!xs->show_pager)
     {
       /* sin botones, no hay por qué fijar el layout de los workspaces */
       xfspaces_release_layout (xs);
+      xfspaces_apply_style (xs);
       return G_SOURCE_REMOVE;
     }
 
@@ -1358,7 +1466,14 @@ xfspaces_construct (XfcePanelPlugin *plugin)
   xs->box = gtk_box_new (xfspaces_orientation (xs), 0);
   gtk_container_add (GTK_CONTAINER (plugin), xs->box);
   gtk_widget_show (xs->box);
+  /* orden: separador, pin, separador, selector (lo agrega rebuild), separador */
+  xs->sep_start = xfspaces_separator_new (xfspaces_orientation (xs));
+  gtk_box_pack_start (GTK_BOX (xs->box), xs->sep_start, FALSE, FALSE, 0);
   xfspaces_build_status (xs);
+  xs->sep_status = xfspaces_separator_new (xfspaces_orientation (xs));
+  gtk_box_pack_start (GTK_BOX (xs->box), xs->sep_status, FALSE, FALSE, 0);
+  xs->sep_end = xfspaces_separator_new (xfspaces_orientation (xs));
+  gtk_box_pack_end (GTK_BOX (xs->box), xs->sep_end, FALSE, FALSE, 0);
 
   gtk_widget_add_events (GTK_WIDGET (plugin), GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
   g_signal_connect (plugin, "scroll-event", G_CALLBACK (xfspaces_scroll_event), xs);
