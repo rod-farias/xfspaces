@@ -38,7 +38,10 @@
 #define DEFAULT_MINIATURE    TRUE
 #define DEFAULT_ROWS         1
 #define DEFAULT_NUMBERING    FALSE
-#define DEFAULT_SHOW_STATUS  TRUE    /* propia de este plugin */
+/* Propias de este plugin. */
+#define DEFAULT_SHOW_STATUS  TRUE
+#define DEFAULT_BUTTON_WIDTH 0       /* 0: el del nombre más largo */
+#define MAX_BUTTON_WIDTH     1000
 
 /* El pin de estado, el mismo del ícono de Generic Monitor. */
 #define STATUS_ICON          "view-pin-symbolic"
@@ -94,6 +97,7 @@ typedef struct
   guint            rows;
   gboolean         numbering;
   gboolean         show_status;
+  guint            button_width;  /* píxeles; 0: automático */
 } Xfspaces;
 
 static void xfspaces_queue_rebuild (Xfspaces *xs);
@@ -124,9 +128,11 @@ xfspaces_load_settings (Xfspaces *xs)
   GET (rows,      "rows",                xfconf_channel_get_uint, DEFAULT_ROWS);
   GET (numbering, "numbering",           xfconf_channel_get_bool, DEFAULT_NUMBERING);
   GET (show_status, "show-status",       xfconf_channel_get_bool, DEFAULT_SHOW_STATUS);
+  GET (button_width, "button-width",     xfconf_channel_get_uint, DEFAULT_BUTTON_WIDTH);
 #undef GET
 
   xs->rows = CLAMP (xs->rows, 1, 50);
+  xs->button_width = MIN (xs->button_width, MAX_BUTTON_WIDTH);
 }
 
 /* Un plugin recién agregado (sin configuración propia) copia la del primer
@@ -313,6 +319,8 @@ xfspaces_workspace_label (WnckWorkspace *workspace,
 
   text = xs->numbering ? g_strdup_printf ("%d - %s", number + 1, name) : g_strdup (name);
   gtk_label_set_text (GTK_LABEL (label), text);
+  /* con ancho fijo el nombre puede verse acortado */
+  gtk_widget_set_tooltip_text (label, xs->button_width > 0 ? text : NULL);
 
   g_free (text);
   g_free (fallback);
@@ -474,6 +482,19 @@ xfspaces_build_buttons (Xfspaces *xs)
       gtk_label_set_angle (GTK_LABEL (label),
                            orientation == GTK_ORIENTATION_HORIZONTAL ? 0 : 270);
       gtk_container_add (GTK_CONTAINER (button), label);
+
+      if (xs->button_width > 0)
+        {
+          /* Ancho fijo: el nombre que no cabe se acorta con "…". Con
+           * max-width-chars mínimo, el ancho natural del botón es el pedido
+           * y no el del texto. */
+          gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
+          gtk_label_set_max_width_chars (GTK_LABEL (label), 1);
+          if (orientation == GTK_ORIENTATION_HORIZONTAL)
+            gtk_widget_set_size_request (button, xs->button_width, -1);
+          else
+            gtk_widget_set_size_request (button, -1, xs->button_width);
+        }
 
       xs->buttons = g_slist_append (xs->buttons, button);
 

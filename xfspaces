@@ -1335,8 +1335,10 @@ PANEL_CHANNEL = "xfce4-panel"
 # defecto que el selector nativo de xfce4-panel (y que panel-plugin/).
 PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   "miniature-view": True, "rows": 1, "numbering": False,
-                  # propia del plugin xfspaces: el pin de estado junto al selector
-                  "show-status": True}
+                  # propias del plugin xfspaces: el pin de estado junto al selector
+                  # y el ancho de los botones en píxeles (0: el del nombre más largo)
+                  "show-status": True, "button-width": 0}
+BUTTON_WIDTH = 80   # el que se propone al activar el ancho fijo
 
 
 def panel_get(prop, default):
@@ -1492,6 +1494,26 @@ def cmd_preferences(args):
         grid.attach(numbering, 1, row, 1, 1)
         row += 1
 
+        fixed_label = label("Ancho fijo de los botones")
+        fixed = Gtk.Switch(active=conf["button-width"] > 0, halign=Gtk.Align.END, hexpand=True)
+        grid.attach(fixed_label, 0, row, 1, 1)
+        grid.attach(fixed, 1, row, 1, 1)
+        row += 1
+        width_label = indented(label("Ancho (píxeles)"))
+        width = Gtk.SpinButton.new_with_range(20, 1000, 1)
+        width.set_value(conf["button-width"] or BUTTON_WIDTH)
+        width.set_halign(Gtk.Align.END)
+        grid.attach(width_label, 0, row, 1, 1)
+        grid.attach(width, 1, row, 1, 1)
+        row += 1
+
+        def width_changed(*_):
+            value = int(width.get_value()) if fixed.get_active() else 0
+            panel_set(f"{base}/button-width", value)
+            width.set_sensitive(fixed.get_active())
+        fixed.connect("notify::active", width_changed)
+        width.connect("value-changed", width_changed)
+
         def bool_row(text, key):
             sw = Gtk.Switch(active=conf[key])
             sw.connect("notify::active", lambda w, _p: panel_set(f"{base}/{key}", w.get_active()))
@@ -1503,8 +1525,9 @@ def cmd_preferences(args):
 
         def sync(*_):
             buttons = look.get_active_id() == "buttons"
-            numbering_label.set_visible(buttons)
-            numbering.set_visible(buttons)
+            for w in (numbering_label, numbering, fixed_label, fixed, width_label, width):
+                w.set_visible(buttons)
+            width.set_sensitive(fixed.get_active())
             wrap.set_sensitive(scrolling.get_active())
 
         def look_changed(w):
