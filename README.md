@@ -13,13 +13,13 @@ Cada característica se activa por separado. Las ventanas fijas vienen activadas
 - XFCE en una sesión **X11** (no funciona en Wayland)
 - Python 3 con PyGObject y libwnck 3: paquetes `python3-gi` y `gir1.2-wnck-3.0`
 - Opcional, para el ícono de Generic Monitor: `xfce4-genmon-plugin`
-- Opcional, para compilar el plugin del panel: `meson`, `ninja-build` y los paquetes `-dev` de xfce4-panel, xfconf, libwnck y GTK 3
+- Opcional, para compilar el plugin del panel: `meson`, `ninja-build` y los paquetes `-dev` de xfce4-panel, libxfce4ui, xfconf, libwnck y GTK 3
 
 ```sh
 sudo apt install python3-gi gir1.2-wnck-3.0 xfce4-genmon-plugin
 # plugin del panel:
 sudo apt install build-essential meson ninja-build \
-    libxfce4panel-2.0-dev libxfconf-0-dev libwnck-3-dev libgtk-3-dev
+    libxfce4panel-2.0-dev libxfce4ui-2-dev libxfconf-0-dev libwnck-3-dev libgtk-3-dev
 ```
 
 ## Instalación

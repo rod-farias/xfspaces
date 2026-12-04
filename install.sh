@@ -131,8 +131,10 @@ panel_remove() {
 plugin_install() {
     local missing="" pkg libdir prefix old new
     command -v meson >/dev/null && command -v ninja >/dev/null || missing="meson ninja-build"
-    for pkg in libxfce4panel-2.0:libxfce4panel-2.0-dev libxfconf-0:libxfconf-0-dev \
-               libwnck-3.0:libwnck-3-dev gtk+-3.0:libgtk-3-dev; do
+    # libxfce4panel-2.0-dev requiere libxfce4ui-2 en su .pc, pero en Ubuntu no
+    # depende de libxfce4ui-2-dev: sin él, pkg-config no encuentra el panel.
+    for pkg in libxfce4panel-2.0:libxfce4panel-2.0-dev libxfce4ui-2:libxfce4ui-2-dev \
+               libxfconf-0:libxfconf-0-dev libwnck-3.0:libwnck-3-dev gtk+-3.0:libgtk-3-dev; do
         pkg-config --exists "${pkg%%:*}" 2>/dev/null || missing="$missing ${pkg##*:}"
     done
     if [ -n "$missing" ]; then
