@@ -2,7 +2,8 @@
 # Instala xfspaces para el usuario actual. Si encuentra una instalación de
 # sticky-windows (el nombre anterior del proyecto), la migra.
 #   ./install.sh            instala y arranca el daemon
-#   ./install.sh --panel    además agrega el ícono al panel (Generic Monitor)
+#   ./install.sh --panel    además agrega el plugin al panel, en lugar del
+#                           selector de workspaces de XFCE
 #   ./install.sh --remove   detiene y desinstala todo (conserva la configuración)
 # Si están las dependencias de compilación, también compila e instala el plugin
 # del panel (panel-plugin/) en ~/.local.
@@ -95,11 +96,16 @@ xfspaces_plugin_ids() {
         sub("/plugins/plugin-", "", $1); print $1 }'
 }
 
-# Quita del panel los plugins con los ids dados.
+# Quita del panel los plugins con los ids dados (con respaldo).
 edit_remove() {
-    local id panel ids
     backup_panel
+    remove_ids "$@"
+}
+
+remove_ids() {
+    local id panel ids
     for id in "$@"; do
+        [ -n "$id" ] || continue
         for panel in $(panel_names); do
             ids=$($XQ -p "/panels/$panel/plugin-ids" 2>/dev/null | grep -E '^[0-9]+$' || true)
             echo "$ids" | grep -qx "$id" || continue
@@ -131,7 +137,7 @@ plugin_install() {
     done
     if [ -n "$missing" ]; then
         echo "Plugin del panel: no se compila; faltan paquetes. Para instalarlo:"
-        echo "  sudo apt install build-essential$missing && ./install.sh"
+        echo "  sudo apt install build-essential$missing && ./install.sh${1:+ $1}"
         return 1
     fi
     libdir=$(pkg-config --variable=libdir libxfce4panel-2.0)
@@ -152,7 +158,12 @@ plugin_install() {
         # El panel detecta plugins nuevos (y carga los cambiados) al reiniciar.
         in_session xfce4-panel -r || true
     fi
-    echo "Plugin del panel instalado. Agrégalo en Panel → Añadir nuevos elementos → xfspaces."
+    if [ -z "$(xfspaces_plugin_ids)" ] && [ "${1:-}" != "--panel" ]; then
+        echo "Plugin del panel instalado. Agrégalo con ./install.sh --panel o en"
+        echo "Panel → Añadir nuevos elementos → xfspaces."
+    else
+        echo "Plugin del panel instalado."
+    fi
 }
 
 plugin_uninstall() {
@@ -168,46 +179,77 @@ plugin_uninstall() {
     fi
 }
 
+# Id del primer selector de workspaces de XFCE (pager), si hay uno.
+pager_plugin_id() {
+    $XQ -l -v 2>/dev/null | awk '$1 ~ /^\/plugins\/plugin-[0-9]+$/ && $2 == "pager" {
+        sub("/plugins/plugin-", "", $1); print $1 }' | sort -n | head -1
+}
+
+# Agrega el plugin xfspaces al panel. Reemplaza al selector de XFCE (en su
+# mismo lugar y con su configuración) y al ícono de Generic Monitor de
+# xfspaces, si los hay; si no hay selector, lo pone al principio del panel-1.
 panel_add() {
-    if [ -n "$(panel_plugin_id)" ]; then
-        echo "El ícono ya está en el panel."
+    if [ -n "$(xfspaces_plugin_ids)" ] && [ -z "$(panel_plugin_id)" ]; then
+        echo "El plugin ya está en el panel."
         return 0
     fi
     with_panel_stopped edit_add
-    echo "Ícono agregado en $target (plugin-$new). Respaldo del panel: $PANEL_BACKUP"
+    echo "$added Respaldo del panel: $PANEL_BACKUP"
 }
 
 edit_add() {
+    local new pager genmon target panel ids newids key value
     backup_panel
+    pager=$(pager_plugin_id)
+    genmon=$(panel_plugin_id)
+
+    if [ -n "$(xfspaces_plugin_ids)" ]; then
+        added="Plugin ya presente; quitado el ícono de Generic Monitor."
+        remove_ids "$genmon"
+        return 0
+    fi
+
     # Nuevo id: el mayor existente + 1.
     new=$($XQ -l | sed -n 's|^/plugins/plugin-\([0-9]*\)$|\1|p' | sort -n | tail -1)
     new=$((new + 1))
+    $XQ -p "/plugins/plugin-$new" -n -t string -s xfspaces
 
-    # Panel y posición: justo antes de la bandeja del sistema; si no hay, al final del panel-1.
-    tray=$($XQ -l -v | awk '$1 ~ /^\/plugins\/plugin-[0-9]+$/ && $2 == "systray" {
-        sub("/plugins/plugin-", "", $1); print $1; exit }')
     target=panel-1
-    if [ -n "$tray" ]; then
+    if [ -n "$pager" ]; then
+        # Las mismas propiedades que el selector de XFCE.
+        for key in workspace-scrolling wrap-workspaces miniature-view numbering; do
+            value=$($XQ -p "/plugins/plugin-$pager/$key" 2>/dev/null) || continue
+            $XQ -p "/plugins/plugin-$new/$key" -n -t bool -s "$value"
+        done
+        if value=$($XQ -p "/plugins/plugin-$pager/rows" 2>/dev/null); then
+            $XQ -p "/plugins/plugin-$new/rows" -n -t uint -s "$value"
+        fi
         for panel in $(panel_names); do
-            if $XQ -p "/panels/$panel/plugin-ids" | grep -qx "$tray"; then target=$panel; break; fi
+            if $XQ -p "/panels/$panel/plugin-ids" | grep -qx "$pager"; then target=$panel; break; fi
         done
     fi
 
-    $XQ -p "/plugins/plugin-$new" -n -t string -s genmon
-    $XQ -p "/plugins/plugin-$new/command" -n -t string -s "$BIN genmon"
-    $XQ -p "/plugins/plugin-$new/update-period" -n -t int -s 5000
-    $XQ -p "/plugins/plugin-$new/use-label" -n -t bool -s false
-
-    ids=$($XQ -p "/panels/$target/plugin-ids" | grep -E '^[0-9]+$')
+    # En el lugar del selector, o al principio.
+    ids=$($XQ -p "/panels/$target/plugin-ids" | grep -E '^[0-9]+$' || true)
     newids=""
-    placed=no
-    for i in $ids; do
-        if [ "$i" = "$tray" ] && [ $placed = no ]; then newids="$newids $new"; placed=yes; fi
-        newids="$newids $i"
-    done
-    [ $placed = yes ] || newids="$newids $new"
+    if [ -n "$pager" ] && echo "$ids" | grep -qx "$pager"; then
+        for i in $ids; do
+            if [ "$i" = "$pager" ]; then newids="$newids $new"; else newids="$newids $i"; fi
+        done
+    else
+        newids="$new $ids"
+    fi
     # shellcheck disable=SC2086
     set_plugin_ids "$target" $newids
+
+    # Ya no está en plugin-ids: solo falta borrar su configuración.
+    if [ -n "$pager" ]; then $XQ -p "/plugins/plugin-$pager" -r -R; fi
+    if [ -n "$genmon" ]; then remove_ids "$genmon"; fi
+
+    added="Plugin agregado en $target (plugin-$new)"
+    if [ -n "$pager" ]; then added="$added en lugar del selector de XFCE (plugin-$pager)"; fi
+    if [ -n "$genmon" ]; then added="$added; quitado el ícono de Generic Monitor"; fi
+    added="$added."
 }
 
 # ¿Se desactivó el Autoarranque? XFCE lo marca con Hidden=true en el .desktop.
@@ -295,8 +337,11 @@ in_session "$BIN" stop >/dev/null
 in_session "$BIN" start
 
 migrate_panel
-if [ "${1:-}" = "--panel" ]; then panel_add; fi
-plugin_install || true
+if plugin_install "${1:-}"; then
+    if [ "${1:-}" = "--panel" ]; then panel_add; fi
+elif [ "${1:-}" = "--panel" ]; then
+    echo "No agrego el plugin al panel: primero instala los paquetes indicados."
+fi
 
 case ":$PATH:" in
     *":$HOME/.local/bin:"*) ;;
