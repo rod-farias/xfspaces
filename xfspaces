@@ -1344,6 +1344,18 @@ PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
 LABEL_ANGLES = [(270, "De arriba hacia abajo"), (90, "De abajo hacia arriba"),
                 (0, "Horizontal")]
 BUTTON_WIDTH = 80   # el que se propone al activar el ancho fijo
+# Estilo personalizado de los botones (custom-style): por estado, fondo, fondo
+# con el mouse encima, letra
+# (tipo, tamaño y estilo, como descripción de Pango) y color de la letra. Sin
+# la propiedad, ese atributo queda como en el tema. Valores que se proponen al
+# activar cada uno:
+STYLE_STATES = [("active", "Workspace activo"), ("inactive", "Los demás")]
+STYLE_PROPOSED = {"active-background": "rgba(255,255,255,0.25)",
+                  "inactive-background": "rgba(0,0,0,0)",
+                  "active-hover-background": "rgba(255,255,255,0.35)",
+                  "inactive-hover-background": "rgba(255,255,255,0.15)",
+                  "active-color": "rgb(255,255,255)",
+                  "inactive-color": "rgba(255,255,255,0.6)"}
 
 
 def panel_get(prop, default):
@@ -1357,6 +1369,8 @@ def panel_get(prop, default):
         return default
     if isinstance(default, bool):
         return value.lower() == "true"
+    if isinstance(default, str):
+        return value
     try:
         return int(value)
     except ValueError:
@@ -1382,7 +1396,17 @@ def plugin_vertical(base):
 
 
 def panel_set(prop, value):
-    kind, text = ("bool", str(value).lower()) if isinstance(value, bool) else ("uint", str(value))
+    """Escribe una propiedad del panel; None la borra."""
+    if value is None:
+        subprocess.run(["xfconf-query", "-c", PANEL_CHANNEL, "-p", prop, "-r"],
+                       capture_output=True, timeout=3)
+        return
+    if isinstance(value, bool):
+        kind, text = "bool", str(value).lower()
+    elif isinstance(value, str):
+        kind, text = "string", value
+    else:
+        kind, text = "uint", str(value)
     subprocess.run(["xfconf-query", "-c", PANEL_CHANNEL, "-p", prop, "-n", "-t", kind, "-s", text],
                    capture_output=True, timeout=3)
 
@@ -1400,7 +1424,8 @@ def cmd_preferences(args):
 
     import gi
     gi.require_version("Gtk", "3.0")
-    from gi.repository import Gio, GLib, Gtk
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, Gio, GLib, Gtk
 
     # Una sola ventana: si ya está abierta, el segundo proceso solo la trae al frente.
     app = Gtk.Application(application_id="cl.ffr.xfspaces.preferences",
@@ -1762,6 +1787,77 @@ def cmd_preferences(args):
         box.pack_start(common_box, True, True, 0)
         box.connect("map", lambda *_: warning.set_visible(bool(warning.get_text())))
 
+    # ------------------------------------------------ Estilo (plugin del panel)
+    def build_style(nb):
+        box = page(nb, "Estilo")
+        box.pack_start(heading("Estilo de los botones"), False, False, 0)
+        box.pack_start(label("Se aplica a la vista de botones (no a las miniaturas).",
+                             dim=True, wrap=True), False, False, 0)
+        system = Gtk.RadioButton.new_with_label(None, "El del sistema")
+        custom = Gtk.RadioButton.new_with_label_from_widget(system, "Personalizado")
+        custom.set_active(panel_get(f"{base}/custom-style", False))
+        box.pack_start(system, False, False, 0)
+        box.pack_start(custom, False, False, 0)
+
+        grid = Gtk.Grid(row_spacing=6, column_spacing=12, margin_start=18, margin_top=6)
+        for col, (_state, title) in enumerate(STYLE_STATES, 1):
+            w = heading(title)
+            w.set_hexpand(True)
+            grid.attach(w, col, 0, 1, 1)
+        system_font = Gtk.Settings.get_default().get_property("gtk-font-name")
+
+        def cell(key, chooser, get_value):
+            """Casilla y selector: sin marcar, el atributo queda como en el tema."""
+            check = Gtk.CheckButton(active=bool(panel_get(f"{base}/{key}", "")))
+
+            def changed(*_):
+                chooser.set_sensitive(check.get_active())
+                panel_set(f"{base}/{key}", get_value() if check.get_active() else None)
+            check.connect("toggled", changed)
+            chooser.set_sensitive(check.get_active())
+            cell_box = Gtk.Box(spacing=6)
+            cell_box.pack_start(check, False, False, 0)
+            cell_box.pack_start(chooser, True, True, 0)
+            return cell_box, check, changed
+
+        def color_cell(key):
+            rgba = Gdk.RGBA()
+            if not rgba.parse(panel_get(f"{base}/{key}", "") or STYLE_PROPOSED[key]):
+                rgba.parse(STYLE_PROPOSED[key])
+            chooser = Gtk.ColorButton.new_with_rgba(rgba)
+            chooser.set_use_alpha(True)
+            cell_box, check, changed = cell(key, chooser, lambda: chooser.get_rgba().to_string())
+            chooser.connect("color-set", lambda *_: check.get_active() and changed())
+            return cell_box
+
+        def font_cell(key):
+            chooser = Gtk.FontButton(font=panel_get(f"{base}/{key}", "") or system_font,
+                                     use_font=True, show_size=True)
+            cell_box, check, changed = cell(key, chooser, chooser.get_font)
+            chooser.connect("font-set", lambda *_: check.get_active() and changed())
+            return cell_box
+
+        rows = [("Fondo", "background", color_cell),
+                ("Fondo con el mouse encima", "hover-background", color_cell),
+                ("Letra (tipo, estilo y tamaño)", "font", font_cell),
+                ("Color de la letra", "color", color_cell)]
+        for row, (text, attr, make) in enumerate(rows, 1):
+            grid.attach(label(text), 0, row, 1, 1)
+            for col, (state, _title) in enumerate(STYLE_STATES, 1):
+                grid.attach(make(f"{state}-{attr}"), col, row, 1, 1)
+        box.pack_start(grid, False, False, 0)
+        box.pack_start(indented(label("Sin marcar, la opción queda como en el sistema, "
+                                      "salvo el fondo con el mouse encima: ese se calcula "
+                                      "a partir del fondo y la letra, para que el texto "
+                                      "se siga leyendo.", dim=True, wrap=True)),
+                       False, False, 6)
+
+        def sync(*_):
+            grid.set_sensitive(custom.get_active())
+        custom.connect("toggled", lambda w: (panel_set(f"{base}/custom-style", w.get_active()),
+                                             sync()))
+        sync()
+
     def activate(application):
         windows = application.get_windows()
         if windows:
@@ -1773,8 +1869,10 @@ def cmd_preferences(args):
         dialog.add_button("_Cerrar", Gtk.ResponseType.CLOSE)
         dialog.connect("response", lambda d, _r: d.destroy())
         nb = Gtk.Notebook(border_width=6)
-        for build in (build_general, build_sticky, build_wallpaper, build_icons):
-            build(nb)
+        for build in (build_general, build_style if base else None,
+                      build_sticky, build_wallpaper, build_icons):
+            if build:
+                build(nb)
         dialog.get_content_area().pack_start(nb, True, True, 0)
         dialog.show_all()
 

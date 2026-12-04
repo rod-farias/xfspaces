@@ -11,6 +11,7 @@ deps = [
   dependency('libwnck-3.0', version: '>= 43'),
   dependency('gtk+-3.0'),
   dependency('gdk-x11-3.0'),
+  meson.get_compiler('c').find_library('m', required: false),
 ]
 
 shared_module('xfspaces',

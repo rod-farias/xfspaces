@@ -21,6 +21,7 @@
  * Solo X11, como xfspaces (usa libwnck).
  */
 
+#include <math.h>
 #include <string.h>
 
 #include <gtk/gtk.h>
@@ -47,6 +48,16 @@
 /* Giro del texto de los botones en un panel vertical: 270 (de arriba hacia
  * abajo, como el selector nativo), 90 (de abajo hacia arriba) o 0. */
 #define DEFAULT_LABEL_ANGLE  270
+#define DEFAULT_CUSTOM_STYLE FALSE   /* FALSE: el estilo del tema */
+
+/* Estilo personalizado de los botones: fondo, fondo con el mouse encima, letra
+ * y color de la letra, para el botón del workspace activo y para los demás. Cada uno es una cadena en
+ * xfconf ("<estado>-<atributo>"); vacía, ese atributo queda como en el tema. */
+enum { STYLE_ACTIVE, STYLE_INACTIVE, N_STYLE_STATES };
+enum { STYLE_BACKGROUND, STYLE_HOVER, STYLE_FONT, STYLE_COLOR, N_STYLE_ATTRS };
+static const gchar *style_states[N_STYLE_STATES] = { "active", "inactive" };
+static const gchar *style_attrs[N_STYLE_ATTRS] = {
+  "background", "hover-background", "font", "color" };
 
 /* El pin de estado, el mismo del ícono de Generic Monitor. */
 #define STATUS_ICON          "view-pin-symbolic"
@@ -105,6 +116,10 @@ typedef struct
   gboolean         show_pager;
   guint            button_width;  /* píxeles; 0: automático */
   guint            label_angle;   /* en panel vertical: 270, 90 o 0 */
+  gboolean         custom_style;
+  gchar           *style[N_STYLE_STATES][N_STYLE_ATTRS];
+  GtkCssProvider  *css;           /* estilo personalizado (de toda la pantalla,
+                                   * acotado al nombre de la grilla) */
 } Xfspaces;
 
 static void xfspaces_queue_rebuild (Xfspaces *xs);
@@ -138,7 +153,24 @@ xfspaces_load_settings (Xfspaces *xs)
   GET (show_pager,  "show-pager",        xfconf_channel_get_bool, DEFAULT_SHOW_PAGER);
   GET (button_width, "button-width",     xfconf_channel_get_uint, DEFAULT_BUTTON_WIDTH);
   GET (label_angle, "label-angle",       xfconf_channel_get_uint, DEFAULT_LABEL_ANGLE);
+  GET (custom_style, "custom-style",     xfconf_channel_get_bool, DEFAULT_CUSTOM_STYLE);
 #undef GET
+
+  {
+    guint st, at;
+
+    for (st = 0; st < N_STYLE_STATES; st++)
+      for (at = 0; at < N_STYLE_ATTRS; at++)
+        {
+          gchar *name = g_strdup_printf ("%s-%s", style_states[st], style_attrs[at]);
+
+          p = xfspaces_prop (xs, name);
+          g_free (xs->style[st][at]);
+          xs->style[st][at] = xfconf_channel_get_string (xs->channel, p, NULL);
+          g_free (p);
+          g_free (name);
+        }
+  }
 
   xs->rows = CLAMP (xs->rows, 1, 50);
   xs->button_width = MIN (xs->button_width, MAX_BUTTON_WIDTH);
@@ -540,6 +572,311 @@ xfspaces_build_buttons (Xfspaces *xs)
     }
 }
 
+/* ------------------------------------------------------------ estilo de los botones */
+
+/* Un fondo: el de un estado, o el que tiene con el mouse encima. */
+static void
+xfspaces_css_background (GString     *css,
+                         const gchar *selector,
+                         const gchar *value)
+{
+  GdkRGBA rgba;
+  gchar *color;
+
+  if (value == NULL || !gdk_rgba_parse (&rgba, value))
+    return;
+  color = gdk_rgba_to_string (&rgba);
+  g_string_append_printf (css, "%s { background-color: %s; background-image: none; }\n",
+                          selector, color);
+  g_free (color);
+}
+
+/* La letra y su color, en la etiqueta: algunos temas le dan color propio y no
+ * lo hereda del botón. */
+static void
+xfspaces_css_label (GString     *css,
+                    const gchar *selector,
+                    const gchar *font,
+                    const gchar *color)
+{
+  PangoFontDescription *desc;
+  PangoFontMask mask;
+  GdkRGBA rgba;
+  GString *rule = g_string_new (NULL);
+
+  if (color != NULL && gdk_rgba_parse (&rgba, color))
+    {
+      gchar *c = gdk_rgba_to_string (&rgba);
+      g_string_append_printf (rule, " color: %s;", c);
+      g_free (c);
+    }
+
+  if (font != NULL && *font != '\0')
+    {
+      desc = pango_font_description_from_string (font);
+      mask = pango_font_description_get_set_fields (desc);
+
+      if ((mask & PANGO_FONT_MASK_FAMILY) && pango_font_description_get_family (desc) != NULL)
+        {
+          gchar *family = g_strescape (pango_font_description_get_family (desc), NULL);
+          g_string_append_printf (rule, " font-family: \"%s\";", family);
+          g_free (family);
+        }
+      if ((mask & PANGO_FONT_MASK_SIZE) && pango_font_description_get_size (desc) > 0)
+        {
+          gchar size[G_ASCII_DTOSTR_BUF_SIZE];
+
+          g_ascii_dtostr (size, sizeof (size),
+                          (gdouble) pango_font_description_get_size (desc) / PANGO_SCALE);
+          g_string_append_printf (rule, " font-size: %s%s;", size,
+                                  pango_font_description_get_size_is_absolute (desc)
+                                  ? "px" : "pt");
+        }
+      if (mask & PANGO_FONT_MASK_WEIGHT)
+        g_string_append_printf (rule, " font-weight: %d;",
+                                CLAMP ((gint) pango_font_description_get_weight (desc), 100, 900));
+      if (mask & PANGO_FONT_MASK_STYLE)
+        g_string_append_printf (rule, " font-style: %s;",
+                                pango_font_description_get_style (desc) == PANGO_STYLE_ITALIC
+                                ? "italic"
+                                : pango_font_description_get_style (desc) == PANGO_STYLE_OBLIQUE
+                                ? "oblique" : "normal");
+      if (mask & PANGO_FONT_MASK_VARIANT)
+        g_string_append_printf (rule, " font-variant: %s;",
+                                pango_font_description_get_variant (desc) == PANGO_VARIANT_SMALL_CAPS
+                                ? "small-caps" : "normal");
+      if (mask & PANGO_FONT_MASK_STRETCH)
+        {
+          static const gchar *stretches[] = {
+            "ultra-condensed", "extra-condensed", "condensed", "semi-condensed", "normal",
+            "semi-expanded", "expanded", "extra-expanded", "ultra-expanded" };
+          guint stretch = pango_font_description_get_stretch (desc);
+
+          if (stretch < G_N_ELEMENTS (stretches))
+            g_string_append_printf (rule, " font-stretch: %s;", stretches[stretch]);
+        }
+      pango_font_description_free (desc);
+    }
+
+  if (rule->len > 0)
+    g_string_append_printf (css, "%s {%s }\n", selector, rule->str);
+  g_string_free (rule, TRUE);
+}
+
+/* ---- fondo automático con el mouse encima */
+
+/* Luminancia relativa (WCAG) de un color opaco. */
+static gdouble
+xfspaces_luminance (const GdkRGBA *c)
+{
+  gdouble ch[3] = { c->red, c->green, c->blue }, l[3];
+  guint i;
+
+  for (i = 0; i < 3; i++)
+    l[i] = ch[i] <= 0.03928 ? ch[i] / 12.92 : pow ((ch[i] + 0.055) / 1.055, 2.4);
+  return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
+}
+
+static gdouble
+xfspaces_contrast (const GdkRGBA *a,
+                   const GdkRGBA *b)
+{
+  gdouble la = xfspaces_luminance (a), lb = xfspaces_luminance (b);
+
+  return (MAX (la, lb) + 0.05) / (MIN (la, lb) + 0.05);
+}
+
+/* top sobre bottom (opaco): el color que se ve. */
+static GdkRGBA
+xfspaces_over (const GdkRGBA *top,
+               const GdkRGBA *bottom)
+{
+  GdkRGBA r;
+
+  r.red   = top->red   * top->alpha + bottom->red   * (1 - top->alpha);
+  r.green = top->green * top->alpha + bottom->green * (1 - top->alpha);
+  r.blue  = top->blue  * top->alpha + bottom->blue  * (1 - top->alpha);
+  r.alpha = 1;
+  return r;
+}
+
+static GdkRGBA
+xfspaces_mix (const GdkRGBA *a,
+              const GdkRGBA *b,
+              gdouble        f)
+{
+  GdkRGBA r;
+
+  r.red   = a->red   + (b->red   - a->red)   * f;
+  r.green = a->green + (b->green - a->green) * f;
+  r.blue  = a->blue  + (b->blue  - a->blue)  * f;
+  r.alpha = 1;
+  return r;
+}
+
+/* El fondo con el mouse encima, calculado para que la letra se siga leyendo y
+ * el cambio se note. Primero se mezcla el fondo hacia el opuesto de la letra
+ * (más oscuro si la letra es clara), lo que aumenta el contraste; si así el
+ * cambio no se notaría (el fondo ya es casi negro o blanco), hacia la letra.
+ * Vale el primero que se distinga del fondo (1,2:1) sin que la letra baje de
+ * 4,5:1 (o de lo que ya tenía, si era menos). */
+static GdkRGBA
+xfspaces_auto_hover (const GdkRGBA *bg,
+                     const GdkRGBA *text)
+{
+  static const GdkRGBA black = { 0, 0, 0, 1 }, white = { 1, 1, 1, 1 };
+  static const struct { gboolean to_text; gdouble f; } tries[] = {
+    { FALSE, 0.3 }, { FALSE, 0.5 }, { TRUE, 0.25 }, { TRUE, 0.18 }, { TRUE, 0.12 } };
+  const GdkRGBA *opposite = xfspaces_luminance (text) > 0.18 ? &black : &white;
+  gdouble min_text = MIN (4.5, xfspaces_contrast (bg, text));
+  guint i;
+
+  for (i = 0; i < G_N_ELEMENTS (tries); i++)
+    {
+      GdkRGBA h = xfspaces_mix (bg, tries[i].to_text ? text : opposite, tries[i].f);
+
+      if (xfspaces_contrast (&h, bg) >= 1.2 && xfspaces_contrast (&h, text) >= min_text)
+        return h;
+    }
+  return xfspaces_mix (bg, opposite, 0.5);
+}
+
+/* El fondo y la letra (opacos, como se ven) de un botón sin el mouse encima:
+ * los personalizados o, si no hay, los del tema, sobre el fondo del panel. */
+static void
+xfspaces_seen_colors (Xfspaces    *xs,
+                      GtkWidget   *button,
+                      const gchar *custom_bg,
+                      const gchar *custom_color,
+                      GdkRGBA     *bg,
+                      GdkRGBA     *text)
+{
+  static const GdkRGBA black = { 0, 0, 0, 1 };
+  GtkWidget *toplevel = gtk_widget_get_toplevel (button);
+  GtkWidget *label = gtk_bin_get_child (GTK_BIN (button));
+  GtkStyleContext *ctx;
+  GdkRGBA *rgba, panel = black, b, t;
+
+  if (gtk_widget_is_toplevel (toplevel))
+    {
+      ctx = gtk_widget_get_style_context (toplevel);
+      gtk_style_context_get (ctx, gtk_style_context_get_state (ctx),
+                             GTK_STYLE_PROPERTY_BACKGROUND_COLOR, &rgba, NULL);
+      /* un panel transparente deja ver el escritorio: se supone oscuro */
+      panel = xfspaces_over (rgba, &black);
+      gdk_rgba_free (rgba);
+    }
+
+  if (custom_bg == NULL || !gdk_rgba_parse (&b, custom_bg))
+    {
+      ctx = gtk_widget_get_style_context (button);
+      gtk_style_context_get (ctx, gtk_style_context_get_state (ctx) & ~GTK_STATE_FLAG_PRELIGHT,
+                             GTK_STYLE_PROPERTY_BACKGROUND_COLOR, &rgba, NULL);
+      b = *rgba;
+      gdk_rgba_free (rgba);
+    }
+  *bg = xfspaces_over (&b, &panel);
+
+  if (custom_color == NULL || !gdk_rgba_parse (&t, custom_color))
+    {
+      ctx = gtk_widget_get_style_context (label != NULL ? label : button);
+      gtk_style_context_get_color (ctx, gtk_style_context_get_state (ctx)
+                                        & ~GTK_STATE_FLAG_PRELIGHT, &t);
+    }
+  *text = xfspaces_over (&t, bg);
+}
+
+/* Aplica el estilo personalizado a los botones (o lo quita). La grilla lleva
+ * un nombre propio de este plugin, así el CSS no toca a nadie más. */
+static void
+xfspaces_apply_style (Xfspaces *xs)
+{
+  GString *css = g_string_new (NULL);
+  gchar *name, *sel;
+  guint st;
+
+  name = g_strdup_printf ("xfspaces-%s", strrchr (xs->base, '/') + 1);
+  if (xs->pager != NULL && GTK_IS_GRID (xs->pager))
+    gtk_widget_set_name (xs->pager, name);
+
+  if (xs->custom_style)
+    for (st = 0; st < N_STYLE_STATES; st++)
+      {
+        const gchar *state = st == STYLE_ACTIVE ? ":checked" : ":not(:checked)";
+
+        /* Con el mouse encima: el fondo elegido para eso o, si no hay, uno
+         * calculado (más abajo). */
+        sel = g_strdup_printf ("#%s button%s:not(:hover)", name, state);
+        xfspaces_css_background (css, sel, xs->style[st][STYLE_BACKGROUND]);
+        g_free (sel);
+
+        sel = g_strdup_printf ("#%s button%s:hover", name, state);
+        xfspaces_css_background (css, sel, xs->style[st][STYLE_HOVER]);
+        g_free (sel);
+
+        sel = g_strdup_printf ("#%s button%s label", name, state);
+        xfspaces_css_label (css, sel, xs->style[st][STYLE_FONT], xs->style[st][STYLE_COLOR]);
+        g_free (sel);
+      }
+
+  if (xs->css == NULL)
+    {
+      xs->css = gtk_css_provider_new ();
+      gtk_style_context_add_provider_for_screen (gtk_widget_get_screen (GTK_WIDGET (xs->plugin)),
+                                                 GTK_STYLE_PROVIDER (xs->css),
+                                                 GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    }
+  gtk_css_provider_load_from_data (xs->css, css->str, -1, NULL);
+
+  /* Fondo automático con el mouse encima, para los estados sin uno elegido.
+   * Se calcula con el estilo de arriba ya cargado, a partir de un botón en
+   * ese estado. */
+  if (xs->custom_style)
+    {
+      gboolean added = FALSE;
+
+      for (st = 0; st < N_STYLE_STATES; st++)
+        {
+          const gchar *state = st == STYLE_ACTIVE ? ":checked" : ":not(:checked)";
+          GtkWidget *sample = NULL;
+          GdkRGBA bg, text, hover;
+          gchar *color, *text_color;
+          GSList *li;
+
+          if (xs->style[st][STYLE_HOVER] != NULL && *xs->style[st][STYLE_HOVER] != '\0')
+            continue;
+          for (li = xs->buttons; li != NULL && sample == NULL; li = li->next)
+            if (gtk_toggle_button_get_active (li->data) == (st == STYLE_ACTIVE))
+              sample = li->data;
+          if (sample == NULL)
+            continue;
+
+          xfspaces_seen_colors (xs, sample, xs->style[st][STYLE_BACKGROUND],
+                                xs->style[st][STYLE_COLOR], &bg, &text);
+          hover = xfspaces_auto_hover (&bg, &text);
+          color = gdk_rgba_to_string (&hover);
+          text_color = gdk_rgba_to_string (&text);
+          g_string_append_printf (css,
+                                  "#%s button%s:hover { background-color: %s;"
+                                  " background-image: none; }\n",
+                                  name, state, color);
+          /* la letra del tema podría cambiar con el mouse encima: queda la
+           * misma con la que se calculó el fondo */
+          if (xs->style[st][STYLE_COLOR] == NULL || *xs->style[st][STYLE_COLOR] == '\0')
+            g_string_append_printf (css, "#%s button%s:hover label { color: %s; }\n",
+                                    name, state, text_color);
+          g_free (color);
+          g_free (text_color);
+          added = TRUE;
+        }
+      if (added)
+        gtk_css_provider_load_from_data (xs->css, css->str, -1, NULL);
+    }
+
+  g_string_free (css, TRUE);
+  g_free (name);
+}
+
 static gboolean
 xfspaces_rebuild (gpointer data)
 {
@@ -568,6 +905,7 @@ xfspaces_rebuild (gpointer data)
   else
     xfspaces_build_buttons (xs);
 
+  xfspaces_apply_style (xs);
   xfspaces_pager_style_updated (xs->pager, NULL);
   g_signal_connect (xs->pager, "style-updated", G_CALLBACK (xfspaces_pager_style_updated), NULL);
   gtk_widget_show_all (xs->pager);
@@ -957,6 +1295,20 @@ xfspaces_free (XfcePanelPlugin *plugin,
   xfspaces_release_layout (xs);
   g_slist_free (xs->buttons);
   g_object_unref (xs->handle);
+
+  if (xs->css != NULL)
+    {
+      gtk_style_context_remove_provider_for_screen (gtk_widget_get_screen (GTK_WIDGET (plugin)),
+                                                    GTK_STYLE_PROVIDER (xs->css));
+      g_object_unref (xs->css);
+    }
+  {
+    guint st, at;
+
+    for (st = 0; st < N_STYLE_STATES; st++)
+      for (at = 0; at < N_STYLE_ATTRS; at++)
+        g_free (xs->style[st][at]);
+  }
 
   g_free (xs->base);
   xfconf_shutdown ();
