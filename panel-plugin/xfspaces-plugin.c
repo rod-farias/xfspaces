@@ -11,7 +11,8 @@
  * Junto al selector muestra el estado de xfspaces, como el ícono de Generic
  * Monitor al que reemplaza: un pin, atenuado si el daemon está en pausa, con
  * el estado de cada característica en el tooltip ("xfspaces tooltip") y el
- * menú de xfspaces ("xfspaces menu") al hacer clic.
+ * menú de xfspaces ("xfspaces menu") al hacer clic. El selector se puede
+ * ocultar (show-pager); entonces el pin se muestra siempre.
  *
  * "Propiedades" abre "xfspaces preferences": las opciones de xfspaces (las
  * del menú del ícono de Generic Monitor) y las de este selector. El diálogo
@@ -40,6 +41,7 @@
 #define DEFAULT_NUMBERING    FALSE
 /* Propias de este plugin. */
 #define DEFAULT_SHOW_STATUS  TRUE
+#define DEFAULT_SHOW_PAGER   TRUE    /* sin selector, el pin se muestra siempre */
 #define DEFAULT_BUTTON_WIDTH 0       /* 0: el del nombre más largo */
 #define MAX_BUTTON_WIDTH     1000
 
@@ -97,6 +99,7 @@ typedef struct
   guint            rows;
   gboolean         numbering;
   gboolean         show_status;
+  gboolean         show_pager;
   guint            button_width;  /* píxeles; 0: automático */
 } Xfspaces;
 
@@ -128,6 +131,7 @@ xfspaces_load_settings (Xfspaces *xs)
   GET (rows,      "rows",                xfconf_channel_get_uint, DEFAULT_ROWS);
   GET (numbering, "numbering",           xfconf_channel_get_bool, DEFAULT_NUMBERING);
   GET (show_status, "show-status",       xfconf_channel_get_bool, DEFAULT_SHOW_STATUS);
+  GET (show_pager,  "show-pager",        xfconf_channel_get_bool, DEFAULT_SHOW_PAGER);
   GET (button_width, "button-width",     xfconf_channel_get_uint, DEFAULT_BUTTON_WIDTH);
 #undef GET
 
@@ -518,7 +522,15 @@ xfspaces_rebuild (gpointer data)
   g_clear_pointer (&xs->buttons, g_slist_free);
 
   gtk_orientable_set_orientation (GTK_ORIENTABLE (xs->box), xfspaces_orientation (xs));
-  gtk_widget_set_visible (xs->status, xs->show_status);
+  /* sin selector, el pin es lo único que queda del plugin: no se oculta */
+  gtk_widget_set_visible (xs->status, xs->show_status || !xs->show_pager);
+
+  if (!xs->show_pager)
+    {
+      /* sin botones, no hay por qué fijar el layout de los workspaces */
+      xfspaces_release_layout (xs);
+      return G_SOURCE_REMOVE;
+    }
 
   if (xs->miniature)
     xfspaces_build_miniatures (xs);

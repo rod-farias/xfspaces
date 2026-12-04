@@ -1335,9 +1335,10 @@ PANEL_CHANNEL = "xfce4-panel"
 # defecto que el selector nativo de xfce4-panel (y que panel-plugin/).
 PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   "miniature-view": True, "rows": 1, "numbering": False,
-                  # propias del plugin xfspaces: el pin de estado junto al selector
-                  # y el ancho de los botones en píxeles (0: el del nombre más largo)
-                  "show-status": True, "button-width": 0}
+                  # propias del plugin xfspaces: mostrar el selector, el pin de estado
+                  # (siempre visible si no hay selector) y el ancho de los botones
+                  # en píxeles (0: el del nombre más largo)
+                  "show-pager": True, "show-status": True, "button-width": 0}
 BUTTON_WIDTH = 80   # el que se propone al activar el ancho fijo
 
 
@@ -1474,17 +1475,24 @@ def cmd_preferences(args):
             row += 1
             return widget
 
+        show_pager = Gtk.Switch(active=conf["show-pager"])
+        show_pager.connect("notify::active",
+                           lambda w, _p: panel_set(f"{base}/show-pager", w.get_active()))
+        grid_row("Mostrar el selector de workspaces", show_pager)
+
         look = Gtk.ComboBoxText()
         look.append("buttons", "Botones")
         look.append("miniatures", "Miniaturas")
         look.set_active_id("miniatures" if conf["miniature-view"] else "buttons")
         grid_row("Apariencia", look)
+        look_label = grid.get_child_at(0, row - 1)
 
         rows = Gtk.SpinButton.new_with_range(1, max(len(names), 1), 1)
         rows.set_value(conf["rows"])
         rows.connect("value-changed",
                      lambda w: panel_set(f"{base}/rows", int(w.get_value())))
         grid_row("Número de filas", rows)
+        rows_label = grid.get_child_at(0, row - 1)
 
         numbering_label = label("Mostrar el número del workspace")
         numbering = Gtk.Switch(active=conf["numbering"], halign=Gtk.Align.END, hexpand=True)
@@ -1521,20 +1529,44 @@ def cmd_preferences(args):
 
         scrolling = bool_row("Cambiar de workspace con la rueda del mouse", "workspace-scrolling")
         wrap = bool_row("Después del último, volver al primero", "wrap-workspaces")
-        bool_row("Mostrar el estado de xfspaces (pin)", "show-status")
+
+        # Sin selector, el pin se muestra siempre: el interruptor se ve encendido
+        # y bloqueado, sin tocar show-status, que vuelve a regir con el selector.
+        show_status = Gtk.Switch(active=conf["show-status"])
+        syncing = False
+
+        def status_changed(w, _p):
+            if not syncing:
+                conf["show-status"] = w.get_active()
+                panel_set(f"{base}/show-status", w.get_active())
+        show_status.connect("notify::active", status_changed)
+        grid_row("Mostrar el estado de xfspaces (pin)", show_status)
+        status_label = grid.get_child_at(0, row - 1)
 
         def sync(*_):
+            nonlocal syncing
             buttons = look.get_active_id() == "buttons"
+            pager = show_pager.get_active()
             for w in (numbering_label, numbering, fixed_label, fixed, width_label, width):
                 w.set_visible(buttons)
-            width.set_sensitive(fixed.get_active())
+            for w in (look_label, look, rows_label, rows, numbering_label, numbering,
+                      fixed_label, fixed, width_label):
+                w.set_sensitive(pager)
+            width.set_sensitive(pager and fixed.get_active())
             wrap.set_sensitive(scrolling.get_active())
+            syncing = True
+            show_status.set_active(conf["show-status"] or not pager)
+            syncing = False
+            show_status.set_sensitive(pager)
+            status_label.set_sensitive(pager)
 
         def look_changed(w):
             panel_set(f"{base}/miniature-view", w.get_active_id() == "miniatures")
             sync()
         look.connect("changed", look_changed)
         scrolling.connect("notify::active", sync)
+        show_pager.connect("notify::active", sync)
+        fixed.connect("notify::active", sync)
         box.pack_start(grid, False, False, 0)
 
         settings = Gtk.Button(label="Configuración de los workspaces…", halign=Gtk.Align.START,
