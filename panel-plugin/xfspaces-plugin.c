@@ -8,6 +8,11 @@
  * nativo; al agregarlo al panel copia la configuración de ese selector, si lo
  * hay.
  *
+ * Junto al selector muestra el estado de xfspaces, como el ícono de Generic
+ * Monitor al que reemplaza: un pin, atenuado si el daemon está en pausa, con
+ * el estado de cada característica en el tooltip ("xfspaces tooltip") y el
+ * menú de xfspaces ("xfspaces menu") al hacer clic.
+ *
  * "Propiedades" abre "xfspaces preferences": las opciones de xfspaces (las
  * del menú del ícono de Generic Monitor) y las de este selector. El diálogo
  * escribe en xfconf y el plugin se actualiza al ver el cambio.
@@ -33,6 +38,14 @@
 #define DEFAULT_MINIATURE    TRUE
 #define DEFAULT_ROWS         1
 #define DEFAULT_NUMBERING    FALSE
+#define DEFAULT_SHOW_STATUS  TRUE    /* propia de este plugin */
+
+/* El pin de estado, el mismo del ícono de Generic Monitor. */
+#define STATUS_ICON          "view-pin-symbolic"
+#define STATUS_OPACITY_OFF   0.35
+/* Respaldo del monitor del archivo de PID: detecta un daemon que murió sin
+ * borrarlo. */
+#define STATUS_POLL_SECONDS  3
 
 /* Propiedades compartidas con el selector nativo, en el mismo orden que
  * xfspaces preferences. */
@@ -58,10 +71,21 @@ typedef struct
   WnckScreen      *screen;
   gint             layout_token;  /* dueño del _NET_DESKTOP_LAYOUT (vista de botones) */
 
+  GtkWidget       *box;           /* el pin de estado y el selector */
   GtkWidget       *pager;         /* GtkGrid de botones o WnckPager */
   GSList          *buttons;       /* botones, en el orden de los workspaces */
   guint            rebuild_id;
   GSList          *child_watches; /* diálogos de Propiedades abiertos */
+
+  /* estado de xfspaces */
+  GtkWidget       *status;        /* botón con el pin */
+  GtkWidget       *status_image;
+  gint             daemon_active; /* -1: aún no se sabe */
+  gchar           *pid_file;
+  GFileMonitor    *pid_monitor;
+  guint            poll_id;
+  gchar           *tooltip;       /* salida de "xfspaces tooltip" */
+  GCancellable    *tooltip_cancel;/* != NULL: hay una consulta en curso */
 
   /* configuración */
   gboolean         scrolling;
@@ -69,9 +93,11 @@ typedef struct
   gboolean         miniature;
   guint            rows;
   gboolean         numbering;
+  gboolean         show_status;
 } Xfspaces;
 
 static void xfspaces_queue_rebuild (Xfspaces *xs);
+static void xfspaces_status_icon_size (Xfspaces *xs);
 
 /* ------------------------------------------------------------ configuración */
 
@@ -97,6 +123,7 @@ xfspaces_load_settings (Xfspaces *xs)
   GET (miniature, "miniature-view",      xfconf_channel_get_bool, DEFAULT_MINIATURE);
   GET (rows,      "rows",                xfconf_channel_get_uint, DEFAULT_ROWS);
   GET (numbering, "numbering",           xfconf_channel_get_bool, DEFAULT_NUMBERING);
+  GET (show_status, "show-status",       xfconf_channel_get_bool, DEFAULT_SHOW_STATUS);
 #undef GET
 
   xs->rows = CLAMP (xs->rows, 1, 50);
@@ -392,7 +419,7 @@ xfspaces_build_miniatures (Xfspaces *xs)
   /* reemplaza el manejo de la rueda de libwnck, igual que el nativo */
   g_signal_connect (xs->pager, "scroll-event", G_CALLBACK (xfspaces_scroll_event), xs);
 
-  gtk_container_add (GTK_CONTAINER (xs->plugin), xs->pager);
+  gtk_box_pack_start (GTK_BOX (xs->box), xs->pager, FALSE, FALSE, 0);
   wnck_pager_set_display_mode (WNCK_PAGER (xs->pager), WNCK_PAGER_DISPLAY_CONTENT);
   wnck_pager_set_orientation (WNCK_PAGER (xs->pager), xfspaces_orientation (xs));
   wnck_pager_set_n_rows (WNCK_PAGER (xs->pager), xs->rows);
@@ -411,7 +438,7 @@ xfspaces_build_buttons (Xfspaces *xs)
   /* homogéneo, como el nativo: así los botones no se salen de un panel chico */
   gtk_grid_set_row_homogeneous (GTK_GRID (xs->pager), TRUE);
   gtk_grid_set_column_homogeneous (GTK_GRID (xs->pager), TRUE);
-  gtk_container_add (GTK_CONTAINER (xs->plugin), xs->pager);
+  gtk_box_pack_start (GTK_BOX (xs->box), xs->pager, FALSE, FALSE, 0);
 
   n_workspaces = wnck_screen_get_workspace_count (xs->screen);
   if (n_workspaces == 0)
@@ -469,6 +496,9 @@ xfspaces_rebuild (gpointer data)
   xs->pager = NULL;
   g_clear_pointer (&xs->buttons, g_slist_free);
 
+  gtk_orientable_set_orientation (GTK_ORIENTABLE (xs->box), xfspaces_orientation (xs));
+  gtk_widget_set_visible (xs->status, xs->show_status);
+
   if (xs->miniature)
     xfspaces_build_miniatures (xs);
   else
@@ -504,6 +534,7 @@ xfspaces_size_changed (XfcePanelPlugin *plugin,
                        Xfspaces        *xs)
 {
   xfspaces_miniature_size (xs);
+  xfspaces_status_icon_size (xs);
   gtk_widget_queue_resize (GTK_WIDGET (plugin));
   /* sin tamaño fijo: el selector ocupa lo que necesita */
   return TRUE;
@@ -581,6 +612,212 @@ xfspaces_find_program (void)
   return path;
 }
 
+/* ------------------------------------------------------------ estado de xfspaces */
+
+/* ¿Corre el daemon? Lo mismo que running_pid() de xfspaces: el archivo de PID
+ * apunta a un proceso "xfspaces daemon". */
+static gboolean
+xfspaces_daemon_running (Xfspaces *xs)
+{
+  gchar *text = NULL, *cmdline = NULL, *path;
+  gsize len = 0, i;
+  gboolean running = FALSE;
+  guint64 pid;
+
+  if (!g_file_get_contents (xs->pid_file, &text, NULL, NULL))
+    return FALSE;
+  pid = g_ascii_strtoull (g_strstrip (text), NULL, 10);
+  g_free (text);
+  if (pid == 0)
+    return FALSE;
+
+  path = g_strdup_printf ("/proc/%" G_GUINT64_FORMAT "/cmdline", pid);
+  if (g_file_get_contents (path, &cmdline, &len, NULL))
+    {
+      /* los argumentos van separados por NUL */
+      for (i = 0; i + 1 < len; i++)
+        if (cmdline[i] == '\0')
+          cmdline[i] = ' ';
+      running = strstr (cmdline, "xfspaces") != NULL && strstr (cmdline, "daemon") != NULL;
+      g_free (cmdline);
+    }
+  g_free (path);
+  return running;
+}
+
+static void
+xfspaces_tooltip_done (GObject      *source,
+                       GAsyncResult *result,
+                       gpointer      data)
+{
+  Xfspaces *xs = data;
+  gchar *out = NULL;
+  GError *error = NULL;
+
+  g_subprocess_communicate_utf8_finish (G_SUBPROCESS (source), result, &out, NULL, &error);
+  if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+    {
+      /* el plugin se cerró: xs ya no existe */
+      g_error_free (error);
+      return;
+    }
+  g_clear_object (&xs->tooltip_cancel);
+
+  if (error == NULL && g_subprocess_get_successful (G_SUBPROCESS (source))
+      && out != NULL && *g_strchomp (out) != '\0')
+    {
+      g_free (xs->tooltip);
+      xs->tooltip = g_steal_pointer (&out);
+      gtk_widget_trigger_tooltip_query (xs->status);
+    }
+  g_clear_error (&error);
+  g_free (out);
+}
+
+/* Pide el tooltip a "xfspaces tooltip", sin esperar: arrancar Python tarda. */
+static void
+xfspaces_tooltip_refresh (Xfspaces *xs)
+{
+  gchar *program;
+  GSubprocess *proc;
+
+  if (xs->tooltip_cancel != NULL)
+    return;
+  program = xfspaces_find_program ();
+  if (program == NULL)
+    return;
+
+  proc = g_subprocess_new (G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_SILENCE,
+                           NULL, program, "tooltip", NULL);
+  g_free (program);
+  if (proc == NULL)
+    return;
+
+  xs->tooltip_cancel = g_cancellable_new ();
+  g_subprocess_communicate_utf8_async (proc, NULL, xs->tooltip_cancel,
+                                       xfspaces_tooltip_done, xs);
+  g_object_unref (proc);
+}
+
+static gboolean
+xfspaces_status_query_tooltip (GtkWidget  *widget,
+                               gint        x,
+                               gint        y,
+                               gboolean    keyboard_mode,
+                               GtkTooltip *tooltip,
+                               Xfspaces   *xs)
+{
+  if (xs->tooltip != NULL)
+    gtk_tooltip_set_text (tooltip, xs->tooltip);
+  else
+    gtk_tooltip_set_text (tooltip, xs->daemon_active == TRUE
+                                   ? "xfspaces: activo" : "xfspaces: en pausa");
+  return TRUE;
+}
+
+/* Al pasar el mouse: la configuración pudo cambiar (apps recordadas, fondos...). */
+static gboolean
+xfspaces_status_enter (GtkWidget        *widget,
+                       GdkEventCrossing *event,
+                       Xfspaces         *xs)
+{
+  xfspaces_tooltip_refresh (xs);
+  return FALSE;
+}
+
+static void
+xfspaces_status_update (Xfspaces *xs)
+{
+  gboolean active = xfspaces_daemon_running (xs);
+
+  if (xs->daemon_active == active)
+    return;
+  xs->daemon_active = active;
+
+  /* en pausa, el mismo pin atenuado, como el ícono de Generic Monitor */
+  gtk_widget_set_opacity (xs->status_image, active ? 1.0 : STATUS_OPACITY_OFF);
+  atk_object_set_name (gtk_widget_get_accessible (xs->status),
+                       active ? "xfspaces: activo" : "xfspaces: en pausa");
+  xfspaces_tooltip_refresh (xs);
+}
+
+static void
+xfspaces_pid_file_changed (GFileMonitor      *monitor,
+                           GFile             *file,
+                           GFile             *other,
+                           GFileMonitorEvent  event,
+                           Xfspaces          *xs)
+{
+  xfspaces_status_update (xs);
+}
+
+static gboolean
+xfspaces_status_poll (gpointer data)
+{
+  xfspaces_status_update (data);
+  return G_SOURCE_CONTINUE;
+}
+
+static void
+xfspaces_status_clicked (GtkButton *button,
+                         Xfspaces  *xs)
+{
+  gchar *program = xfspaces_find_program ();
+  gchar *argv[] = { program, "menu", NULL };
+  GError *error = NULL;
+
+  if (program == NULL
+      || !g_spawn_async (NULL, argv, NULL, G_SPAWN_DEFAULT, NULL, NULL, NULL, &error))
+    {
+      if (error == NULL)
+        error = g_error_new_literal (G_SPAWN_ERROR, G_SPAWN_ERROR_NOENT,
+                                     "No encuentro el programa xfspaces. "
+                                     "Instálalo con install.sh.");
+      xfspaces_spawn_error (xs, "el menú de xfspaces", error);
+      g_error_free (error);
+    }
+  g_free (program);
+}
+
+static void
+xfspaces_status_icon_size (Xfspaces *xs)
+{
+  gtk_image_set_pixel_size (GTK_IMAGE (xs->status_image),
+                            xfce_panel_plugin_get_icon_size (xs->plugin));
+}
+
+static void
+xfspaces_build_status (Xfspaces *xs)
+{
+  GFile *file;
+
+  xs->status = xfce_panel_create_button ();
+  gtk_widget_set_has_tooltip (xs->status, TRUE);
+  g_signal_connect (xs->status, "query-tooltip",
+                    G_CALLBACK (xfspaces_status_query_tooltip), xs);
+  g_signal_connect (xs->status, "enter-notify-event", G_CALLBACK (xfspaces_status_enter), xs);
+  g_signal_connect (xs->status, "clicked", G_CALLBACK (xfspaces_status_clicked), xs);
+  xfce_panel_plugin_add_action_widget (xs->plugin, xs->status);
+
+  xs->status_image = gtk_image_new_from_icon_name (STATUS_ICON, GTK_ICON_SIZE_BUTTON);
+  xfspaces_status_icon_size (xs);
+  gtk_container_add (GTK_CONTAINER (xs->status), xs->status_image);
+  gtk_widget_show (xs->status_image);
+  gtk_box_pack_start (GTK_BOX (xs->box), xs->status, FALSE, FALSE, 0);
+
+  /* El daemon crea el archivo de PID al arrancar y lo borra al detenerse. */
+  xs->pid_file = g_build_filename (g_get_user_runtime_dir (), "xfspaces.pid", NULL);
+  file = g_file_new_for_path (xs->pid_file);
+  xs->pid_monitor = g_file_monitor_file (file, G_FILE_MONITOR_NONE, NULL, NULL);
+  g_object_unref (file);
+  if (xs->pid_monitor != NULL)
+    g_signal_connect (xs->pid_monitor, "changed", G_CALLBACK (xfspaces_pid_file_changed), xs);
+  xs->poll_id = g_timeout_add_seconds (STATUS_POLL_SECONDS, xfspaces_status_poll, xs);
+
+  xs->daemon_active = -1;
+  xfspaces_status_update (xs);
+}
+
 static void
 xfspaces_configure (XfcePanelPlugin *plugin,
                     Xfspaces        *xs)
@@ -635,6 +872,21 @@ xfspaces_free (XfcePanelPlugin *plugin,
 
   if (xs->rebuild_id != 0)
     g_source_remove (xs->rebuild_id);
+  if (xs->poll_id != 0)
+    g_source_remove (xs->poll_id);
+  if (xs->tooltip_cancel != NULL)
+    {
+      /* la respuesta llega cancelada y no toca xs */
+      g_cancellable_cancel (xs->tooltip_cancel);
+      g_object_unref (xs->tooltip_cancel);
+    }
+  if (xs->pid_monitor != NULL)
+    {
+      g_signal_handlers_disconnect_by_data (xs->pid_monitor, xs);
+      g_object_unref (xs->pid_monitor);
+    }
+  g_free (xs->pid_file);
+  g_free (xs->tooltip);
 
   g_signal_handlers_disconnect_by_data (xs->channel, xs);
   g_signal_handlers_disconnect_by_data (xs->screen, xs);
@@ -686,6 +938,11 @@ xfspaces_construct (XfcePanelPlugin *plugin)
                     G_CALLBACK (xfspaces_workspaces_changed), xs);
   g_signal_connect (xs->screen, "active-workspace-changed",
                     G_CALLBACK (xfspaces_active_workspace_changed), xs);
+
+  xs->box = gtk_box_new (xfspaces_orientation (xs), 0);
+  gtk_container_add (GTK_CONTAINER (plugin), xs->box);
+  gtk_widget_show (xs->box);
+  xfspaces_build_status (xs);
 
   gtk_widget_add_events (GTK_WIDGET (plugin), GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
   g_signal_connect (plugin, "scroll-event", G_CALLBACK (xfspaces_scroll_event), xs);

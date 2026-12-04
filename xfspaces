@@ -19,6 +19,8 @@ Uso:
     xfspaces start | stop | toggle | status   controla el daemon en esta sesión
     xfspaces daemon                           ejecuta el daemon (Autoarranque)
     xfspaces menu                             muestra el menú (clic del panel)
+    xfspaces tooltip                          muestra el estado en texto (tooltip
+                                              del plugin del panel)
     xfspaces preferences                      muestra las opciones en un diálogo
                                               (Propiedades del plugin del panel)
 
@@ -1145,21 +1147,31 @@ def refresh_genmon():
                          stderr=subprocess.DEVNULL, start_new_session=True)
 
 
-def cmd_genmon():
-    from xml.sax.saxutils import escape
-
-    active = running_pid() is not None
+def status_lines(active):
+    """Estado de xfspaces para un tooltip (ícono de genmon y plugin del panel)."""
     f = load_features()
-    apps = load_apps()
     lines = ["xfspaces: " + ("activo" if active else "en pausa"), ""]
     if f["sticky"]:
-        names = sorted(apps.values(), key=str.lower)
+        names = sorted(load_apps().values(), key=str.lower)
         lines.append("Ventanas fijas recordadas: " + (", ".join(names) if names else "ninguna"))
     else:
         lines.append("Ventanas fijas recordadas: desactivado")
     lines.append(f"Fondos por workspace: {describe_wallpaper()}")
     lines.append(f"Íconos por workspace: {describe_icons()}")
-    lines += ["", "Clic para opciones"]
+    return lines + ["", "Clic para opciones"]
+
+
+def cmd_tooltip():
+    """El tooltip del indicador de estado del plugin del panel, en texto plano."""
+    print("\n".join(status_lines(running_pid() is not None)))
+    return 0
+
+
+def cmd_genmon():
+    from xml.sax.saxutils import escape
+
+    active = running_pid() is not None
+    lines = status_lines(active)
     print(f"<icon>{ICON}</icon>")
     print("<css>#genmon_imagebutton, .genmon_imagebutton, #genmon_image, .genmon_image "
           f"{{ opacity: {OPACITY_ON if active else OPACITY_OFF}; }}</css>")
@@ -1322,7 +1334,9 @@ PANEL_CHANNEL = "xfce4-panel"
 # Opciones del selector de workspaces: las mismas propiedades y valores por
 # defecto que el selector nativo de xfce4-panel (y que panel-plugin/).
 PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
-                  "miniature-view": True, "rows": 1, "numbering": False}
+                  "miniature-view": True, "rows": 1, "numbering": False,
+                  # propia del plugin xfspaces: el pin de estado junto al selector
+                  "show-status": True}
 
 
 def panel_get(prop, default):
@@ -1485,6 +1499,7 @@ def cmd_preferences(args):
 
         scrolling = bool_row("Cambiar de workspace con la rueda del mouse", "workspace-scrolling")
         wrap = bool_row("Después del último, volver al primero", "wrap-workspaces")
+        bool_row("Mostrar el estado de xfspaces (pin)", "show-status")
 
         def sync(*_):
             buttons = look.get_active_id() == "buttons"
@@ -1684,7 +1699,7 @@ def main(argv):
     cmd, args = argv[1], argv[2:]
     simple = {"daemon": run_daemon, "start": cmd_start, "stop": cmd_stop,
               "status": cmd_status, "toggle": cmd_toggle, "genmon": cmd_genmon,
-              "menu": cmd_menu}
+              "menu": cmd_menu, "tooltip": cmd_tooltip}
     if cmd in simple and not args:
         return simple[cmd]()
     if cmd == "sticky":

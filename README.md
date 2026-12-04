@@ -49,6 +49,8 @@ Se puede ejecutar de nuevo sin problema: actualiza el programa y no duplica el p
 
 Un selector de workspaces igual al *Selector de áreas de trabajo* de XFCE: un botón por workspace (o miniaturas), un clic para cambiar de workspace y la rueda del mouse para recorrerlos. Agrégalo con `./install.sh --panel`, o en *Panel → Añadir nuevos elementos… → xfspaces*. Al agregarlo copia la configuración del selector de XFCE que ya tengas en el panel, así que se ve igual desde el principio.
 
+A la izquierda del selector, un pin muestra el estado de xfspaces, igual que el ícono de Generic Monitor: blanco si está activo y atenuado si está en pausa. Al pasar el mouse muestra el estado de cada característica y las apps recordadas; con un clic abre el mismo menú del ícono. Se puede ocultar en *Propiedades → General*.
+
 En su menú (clic derecho):
 
 - **Propiedades** abre las opciones de xfspaces, las mismas del menú del ícono, en un diálogo con pestañas: *General* (activo o en pausa, y las opciones del selector: botones o miniaturas, filas, números, rueda del mouse), *Ventanas fijas*, *Fondos* e *Íconos*. El diálogo también se abre con `xfspaces preferences`.
