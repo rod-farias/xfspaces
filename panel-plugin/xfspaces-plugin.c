@@ -44,6 +44,9 @@
 #define DEFAULT_SHOW_PAGER   TRUE    /* sin selector, el pin se muestra siempre */
 #define DEFAULT_BUTTON_WIDTH 0       /* 0: el del nombre más largo */
 #define MAX_BUTTON_WIDTH     1000
+/* Giro del texto de los botones en un panel vertical: 270 (de arriba hacia
+ * abajo, como el selector nativo), 90 (de abajo hacia arriba) o 0. */
+#define DEFAULT_LABEL_ANGLE  270
 
 /* El pin de estado, el mismo del ícono de Generic Monitor. */
 #define STATUS_ICON          "view-pin-symbolic"
@@ -101,6 +104,7 @@ typedef struct
   gboolean         show_status;
   gboolean         show_pager;
   guint            button_width;  /* píxeles; 0: automático */
+  guint            label_angle;   /* en panel vertical: 270, 90 o 0 */
 } Xfspaces;
 
 static void xfspaces_queue_rebuild (Xfspaces *xs);
@@ -133,10 +137,13 @@ xfspaces_load_settings (Xfspaces *xs)
   GET (show_status, "show-status",       xfconf_channel_get_bool, DEFAULT_SHOW_STATUS);
   GET (show_pager,  "show-pager",        xfconf_channel_get_bool, DEFAULT_SHOW_PAGER);
   GET (button_width, "button-width",     xfconf_channel_get_uint, DEFAULT_BUTTON_WIDTH);
+  GET (label_angle, "label-angle",       xfconf_channel_get_uint, DEFAULT_LABEL_ANGLE);
 #undef GET
 
   xs->rows = CLAMP (xs->rows, 1, 50);
   xs->button_width = MIN (xs->button_width, MAX_BUTTON_WIDTH);
+  if (xs->label_angle != 0 && xs->label_angle != 90)
+    xs->label_angle = DEFAULT_LABEL_ANGLE;
 }
 
 /* Un plugin recién agregado (sin configuración propia) copia la del primer
@@ -221,6 +228,14 @@ xfspaces_property_changed (XfconfChannel *channel,
 
 /* ------------------------------------------------------------ cambio de workspace */
 
+/* ¿Se ven los botones de abajo hacia arriba (el primer workspace abajo)? */
+static gboolean
+xfspaces_bottom_to_top (Xfspaces *xs)
+{
+  return xs->show_pager && !xs->miniature && xs->label_angle == 90
+         && xfce_panel_plugin_get_mode (xs->plugin) == XFCE_PANEL_PLUGIN_MODE_VERTICAL;
+}
+
 static gboolean
 xfspaces_scroll_event (GtkWidget      *widget,
                        GdkEventScroll *event,
@@ -251,7 +266,10 @@ xfspaces_scroll_event (GtkWidget      *widget,
     return TRUE;
 
   n = wnck_workspace_get_number (active);
-  n += (direction == GDK_SCROLL_UP || direction == GDK_SCROLL_LEFT) ? -1 : 1;
+  /* Con los botones de abajo hacia arriba, la rueda hacia arriba va al
+   * siguiente, siguiendo el orden en que se ven. */
+  n += ((direction == GDK_SCROLL_UP || direction == GDK_SCROLL_LEFT)
+        != xfspaces_bottom_to_top (xs)) ? -1 : 1;
   last = wnck_screen_get_workspace_count (xs->screen) - 1;
 
   if (xs->wrap)
@@ -323,8 +341,9 @@ xfspaces_workspace_label (WnckWorkspace *workspace,
 
   text = xs->numbering ? g_strdup_printf ("%d - %s", number + 1, name) : g_strdup (name);
   gtk_label_set_text (GTK_LABEL (label), text);
-  /* con ancho fijo el nombre puede verse acortado */
-  gtk_widget_set_tooltip_text (label, xs->button_width > 0 ? text : NULL);
+  /* si el nombre puede verse acortado, completo en el tooltip */
+  gtk_widget_set_tooltip_text (label, gtk_label_get_ellipsize (GTK_LABEL (label))
+                                      != PANGO_ELLIPSIZE_NONE ? text : NULL);
 
   g_free (text);
   g_free (fallback);
@@ -482,10 +501,17 @@ xfspaces_build_buttons (Xfspaces *xs)
       g_object_set_data (G_OBJECT (label), "xfspaces", xs);
       g_signal_connect_object (workspace, "name-changed",
                                G_CALLBACK (xfspaces_workspace_label), label, 0);
-      xfspaces_workspace_label (workspace, label);
       gtk_label_set_angle (GTK_LABEL (label),
-                           orientation == GTK_ORIENTATION_HORIZONTAL ? 0 : 270);
+                           orientation == GTK_ORIENTATION_HORIZONTAL ? 0 : xs->label_angle);
       gtk_container_add (GTK_CONTAINER (button), label);
+
+      if (orientation == GTK_ORIENTATION_VERTICAL && xs->label_angle == 0)
+        {
+          /* Texto horizontal en un panel vertical: el nombre se acorta con
+           * "…" para no ensanchar el panel. */
+          gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
+          gtk_label_set_max_width_chars (GTK_LABEL (label), 1);
+        }
 
       if (xs->button_width > 0)
         {
@@ -499,11 +525,16 @@ xfspaces_build_buttons (Xfspaces *xs)
           else
             gtk_widget_set_size_request (button, -1, xs->button_width);
         }
+      /* después de decidir si se acorta (el tooltip depende de eso) */
+      xfspaces_workspace_label (workspace, label);
 
       xs->buttons = g_slist_append (xs->buttons, button);
 
       if (orientation == GTK_ORIENTATION_HORIZONTAL)
         gtk_grid_attach (GTK_GRID (xs->pager), button, n % cols, n / cols, 1, 1);
+      else if (xfspaces_bottom_to_top (xs))
+        /* texto de abajo hacia arriba: los workspaces también, el primero abajo */
+        gtk_grid_attach (GTK_GRID (xs->pager), button, n / cols, cols - 1 - n % cols, 1, 1);
       else
         gtk_grid_attach (GTK_GRID (xs->pager), button, n / cols, n % cols, 1, 1);
     }

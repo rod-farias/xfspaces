@@ -53,7 +53,7 @@ A la izquierda del selector, un pin muestra el estado de xfspaces, igual que el 
 
 En su menú (clic derecho):
 
-- **Propiedades** abre las opciones de xfspaces, las mismas del menú del ícono, en un diálogo con pestañas: *General* (activo o en pausa, y las opciones del selector: mostrarlo u ocultarlo, botones o miniaturas, filas, números, ancho fijo de los botones, rueda del mouse), *Ventanas fijas*, *Fondos* e *Íconos*. El diálogo también se abre con `xfspaces preferences`.
+- **Propiedades** abre las opciones de xfspaces, las mismas del menú del ícono, en un diálogo con pestañas: *General* (activo o en pausa, y las opciones del selector: mostrarlo u ocultarlo, botones o miniaturas, filas, números, ancho fijo de los botones, giro del texto en paneles verticales, rueda del mouse), *Ventanas fijas*, *Fondos* e *Íconos*. El diálogo también se abre con `xfspaces preferences`.
 - **Configuración de los workspaces…** abre la configuración de XFCE para agregar, quitar o renombrar workspaces.
 
 ### El ícono de Generic Monitor (opcional)

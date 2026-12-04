@@ -1338,7 +1338,11 @@ PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   # propias del plugin xfspaces: mostrar el selector, el pin de estado
                   # (siempre visible si no hay selector) y el ancho de los botones
                   # en píxeles (0: el del nombre más largo)
-                  "show-pager": True, "show-status": True, "button-width": 0}
+                  "show-pager": True, "show-status": True, "button-width": 0,
+                  # giro del texto de los botones en un panel vertical
+                  "label-angle": 270}
+LABEL_ANGLES = [(270, "De arriba hacia abajo"), (90, "De abajo hacia arriba"),
+                (0, "Horizontal")]
 BUTTON_WIDTH = 80   # el que se propone al activar el ancho fijo
 
 
@@ -1357,6 +1361,24 @@ def panel_get(prop, default):
         return int(value)
     except ValueError:
         return default
+
+
+def plugin_vertical(base):
+    """¿Está el plugin /plugins/plugin-N en un panel vertical?"""
+    plugin_id = base.rsplit("-", 1)[1]
+    try:
+        panels = subprocess.run(["xfconf-query", "-c", PANEL_CHANNEL, "-p", "/panels"],
+                                capture_output=True, text=True, timeout=3).stdout.split()
+        for n in (p for p in panels if p.isdigit()):
+            ids = subprocess.run(["xfconf-query", "-c", PANEL_CHANNEL,
+                                  "-p", f"/panels/panel-{n}/plugin-ids"],
+                                 capture_output=True, text=True, timeout=3).stdout.split()
+            if plugin_id in ids:
+                # mode: 0 horizontal, 1 vertical, 2 deskbar (texto horizontal)
+                return panel_get(f"/panels/panel-{n}/mode", 0) == 1
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return False
 
 
 def panel_set(prop, value):
@@ -1515,6 +1537,19 @@ def cmd_preferences(args):
         grid.attach(width, 1, row, 1, 1)
         row += 1
 
+        angle_label = label("Texto de los botones")
+        angle = Gtk.ComboBoxText(halign=Gtk.Align.END, hexpand=True)
+        for value, text in LABEL_ANGLES:
+            angle.append(str(value), text)
+        if not angle.set_active_id(str(conf["label-angle"])):
+            angle.set_active_id(str(PAGER_DEFAULTS["label-angle"]))
+        angle.connect("changed", lambda w: panel_set(f"{base}/label-angle",
+                                                     int(w.get_active_id())))
+        grid.attach(angle_label, 0, row, 1, 1)
+        grid.attach(angle, 1, row, 1, 1)
+        row += 1
+        vertical = plugin_vertical(base)
+
         def width_changed(*_):
             value = int(width.get_value()) if fixed.get_active() else 0
             panel_set(f"{base}/button-width", value)
@@ -1549,8 +1584,10 @@ def cmd_preferences(args):
             pager = show_pager.get_active()
             for w in (numbering_label, numbering, fixed_label, fixed, width_label, width):
                 w.set_visible(buttons)
+            for w in (angle_label, angle):
+                w.set_visible(buttons and vertical)
             for w in (look_label, look, rows_label, rows, numbering_label, numbering,
-                      fixed_label, fixed, width_label):
+                      fixed_label, fixed, width_label, angle_label, angle):
                 w.set_sensitive(pager)
             width.set_sensitive(pager and fixed.get_active())
             wrap.set_sensitive(scrolling.get_active())
