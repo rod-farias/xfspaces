@@ -2,13 +2,10 @@
 
 Mejoras de workspaces para XFCE, sin modificar XFCE: un pequeño daemon que agrega lo que le falta al escritorio.
 
-Por ahora incluye:
-
 - **Ventanas fijas recordadas.** En XFCE, el menú de cada ventana tiene la opción *"Siempre en el espacio de trabajo visible"*, pero se pierde al cerrar la ventana. Con xfspaces, basta marcarla una vez: desde entonces, cada ventana nueva de esa aplicación se abre ya marcada.
+- **Fondos por workspace.** Los servicios de fondos de pantalla (Variety, WallpaperDownloader, wallutils, tus propios scripts) ponen la misma imagen en todos los workspaces. xfspaces decide dónde se aplica cada fondo nuevo: en algunos workspaces, por turnos, o solo en el que estás viendo.
 
-En desarrollo (ver [prototypes/](prototypes/)):
-
-- **Fondo de pantalla por workspace** compatible con servicios como Variety: cada fondo nuevo puede ir a algunos workspaces, intercalarse entre ellos o aplicarse solo al workspace visible.
+Cada característica se activa por separado. Las ventanas fijas vienen activadas; los fondos por workspace, desactivados.
 
 ## Requisitos
 
@@ -42,58 +39,96 @@ Se puede ejecutar de nuevo sin problema: actualiza el programa y no duplica el �
 
 ## Uso
 
+### El ícono del panel
+
+| Ícono          | Significado                                                     |
+|----------------|-----------------------------------------------------------------|
+| Pin blanco     | xfspaces activo                                                 |
+| Pin atenuado   | xfspaces en pausa                                               |
+| Mouse encima   | Estado de cada característica y las apps recordadas             |
+| Clic           | Menú: pausar, activar características, elegir el modo de fondos |
+
+Todo lo que se cambia en el menú rige al instante, sin reiniciar nada.
+
 ### Ventanas fijas recordadas
 
 | Quieres…                    | Haz esto                                                                  |
 |-----------------------------|---------------------------------------------------------------------------|
 | Que una app se recuerde     | Menú de la ventana → marca *Siempre en el espacio de trabajo visible*      |
-| Que una app se olvide       | Desmarca esa misma opción, o ejecuta `xfspaces sticky forget <app>`        |
-| Ver qué apps se recuerdan   | `xfspaces sticky list`, o pasa el mouse sobre el ícono del panel          |
+| Que una app se olvide       | Desmarca esa misma opción, el menú del ícono → *Aplicaciones recordadas*, o `xfspaces sticky forget <app>` |
+| Ver qué apps se recuerdan   | Pasa el mouse sobre el ícono, o `xfspaces sticky list`                    |
 
 Las ventanas nuevas de una aplicación recordada se abren ya marcadas. Las ventanas que ya estaban abiertas no cambian.
+
+### Fondos por workspace
+
+Elige un modo en el menú del ícono (*Fondos por workspace*) o con `xfspaces wallpaper`:
+
+| Modo | Qué pasa con cada fondo nuevo de un servicio externo | Comando |
+|---|---|---|
+| **Desactivado** | Se aplica en todos los workspaces, como siempre | `xfspaces wallpaper off` |
+| **Por workspace** | Se aplica en todos, salvo en los workspaces *fijos*, que conservan su fondo | `xfspaces wallpaper per-workspace CASA` |
+| **Intercalado** | Se aplica en un solo workspace, por turnos: el 1º cambio en uno, el 2º en el siguiente… | `xfspaces wallpaper interleave` (todos) o `… interleave CASA TRABAJO` |
+| **Solo el workspace visible** | Se aplica solo en el workspace que estás viendo | `xfspaces wallpaper visible` |
+
+Los workspaces se indican por nombre (como aparecen en el panel) o por número, contando desde 1.
+
+En todos los modos se respetan los cambios que haces tú: si cambias el fondo de un workspace en *Configuración → Escritorio*, o si usas la rotación automática de xfdesktop en un workspace, xfspaces no los toca. Así puedes, por ejemplo, dejar que Variety rote en TRABAJO y que CASA rote su propia carpeta de fotos.
+
+Detalles:
+
+- Al activar los fondos por workspace, xfspaces desmarca *"Aplicar a todos los espacios de trabajo"* en *Configuración → Escritorio*; sin eso, XFCE muestra un solo fondo en todos.
+- En modo intercalado, cada workspace cambia con menos frecuencia: con 2 workspaces y Variety cada 10 minutos, cada uno cambia cada 20.
+- En modo intercalado, el botón *"Siguiente"* de Variety puede cambiar el fondo de un workspace que no estás viendo. El modo *solo el workspace visible* no tiene ese efecto.
+- Muchos servicios (Variety entre ellos) borran la imagen anterior al poner una nueva. xfspaces guarda una copia de cada fondo en uso en `~/.local/share/xfspaces/wallpapers/`, para que ningún workspace quede en blanco. No borres esa carpeta mientras uses la característica.
 
 ### Activar o desactivar xfspaces
 
 - **De forma permanente:** *Configuración → Sesión e inicio → Autoarranque de aplicaciones*, casilla **"xfspaces"**. El cambio rige desde el próximo inicio de sesión.
-- **Solo en esta sesión:** haz clic en el ícono del panel, o usa `xfspaces stop` y `xfspaces start`.
-
-### Ícono del panel
-
-| Ícono          | Significado                                  |
-|----------------|----------------------------------------------|
-| Pin blanco     | Activo                                       |
-| Pin atenuado   | En pausa                                     |
-| Clic           | Pausa o reanuda                              |
-| Mouse encima   | Muestra el estado y las apps recordadas      |
-
-El ícono se actualiza al instante al hacer clic. Si cambias el estado desde la terminal, puede tardar hasta 5 segundos en reflejarlo.
+- **Solo en esta sesión:** *Pausar* en el menú del ícono, o `xfspaces stop` y `xfspaces start`.
+- **Una característica:** en el menú del ícono, o con `xfspaces sticky on|off` y `xfspaces wallpaper off`.
 
 ### Comandos
 
 ```
-xfspaces start                 inicia el daemon en esta sesión
-xfspaces stop                  detiene el daemon en esta sesión
-xfspaces toggle                pausa o reanuda (es lo que hace el clic del panel)
-xfspaces status                indica si el daemon está corriendo
-xfspaces daemon                ejecuta el daemon en primer plano (útil para depurar)
-xfspaces sticky list           muestra las aplicaciones recordadas
-xfspaces sticky forget APP     olvida una aplicación (por clase o nombre, sin distinguir mayúsculas)
+xfspaces status                          estado del daemon y de cada característica
+xfspaces start | stop | toggle           controla el daemon en esta sesión
+xfspaces daemon                          ejecuta el daemon en primer plano (útil para depurar)
+xfspaces menu                            abre el menú del ícono
+
+xfspaces sticky on | off                 activa / desactiva las ventanas fijas
+xfspaces sticky list                     muestra las aplicaciones recordadas
+xfspaces sticky forget APP               olvida una aplicación
+
+xfspaces wallpaper                       muestra el modo de fondos
+xfspaces wallpaper off                   desactiva los fondos por workspace
+xfspaces wallpaper per-workspace [WS…]   los WS indicados quedan fijos
+xfspaces wallpaper interleave [WS…]      por turnos entre los WS (o todos)
+xfspaces wallpaper visible               solo en el workspace visible
 ```
 
 ## Cómo funciona
 
-Un daemon en Python usa libwnck para observar las ventanas:
+- **Ventanas fijas:** el daemon usa libwnck para observar las ventanas. Cuando marcas o desmarcas "siempre visible" en una ventana normal, guarda o borra su clase X11 (`WM_CLASS`) en `~/.config/xfspaces/sticky.json`, y marca automáticamente las ventanas nuevas de esas clases.
+- **Fondos:** el daemon escucha los cambios de xfconf (canal `xfce4-desktop`). Un cambio que toca un solo workspace es deliberado y se respeta. Un cambio que toca varios workspaces a la vez viene de un servicio externo: se aplica donde corresponde según el modo y se deshace en el resto, en milisegundos, antes de que XFCE alcance a dibujarlo.
 
-1. Cuando marcas o desmarcas "siempre visible" en una ventana normal, guarda o borra su clase X11 (`WM_CLASS`) en `~/.config/xfspaces/sticky.json`.
-2. Cuando se abre una ventana normal cuya clase está en esa lista, la marca automáticamente.
-
-No modifica xfwm4 ni ningún archivo del sistema.
+No modifica xfwm4, xfdesktop ni ningún archivo del sistema. La configuración está en `~/.config/xfspaces/` (`features.json`, `sticky.json`, `wallpaper.json`).
 
 ## Limitaciones
 
-- **Se recuerda por aplicación, no por ventana.** Si marcas una ventana de Firefox, todas las ventanas nuevas de Firefox se abrirán fijas.
+- **Las ventanas fijas se recuerdan por aplicación, no por ventana.** Si marcas una ventana de Firefox, todas las ventanas nuevas de Firefox se abrirán fijas.
 - **Solo ventanas normales.** Los diálogos, el panel y el escritorio no se tocan.
+- **Un servicio que cambie el fondo de un solo workspace** se toma como un cambio deliberado y se respeta siempre.
 - **Solo X11.** En una sesión Wayland no funciona.
+
+## Pruebas
+
+En [tests/](tests/):
+
+- `test-wallpaper.sh`: los modos de fondos sobre un canal de xfconf de prueba (no toca tu fondo).
+- `test-sticky.sh`: las ventanas fijas con un daemon aislado (pausa el tuyo durante la prueba).
+- `menu-test.py`: el menú del ícono con teclado y mouse simulados.
+- `visual-test.sh`: graba la pantalla mientras Variety cambia el fondo y busca destellos. **Cambia tu fondo real** durante la prueba y al final le pide a Variety que vuelva a poner la imagen original.
 
 ## Desinstalación
 
@@ -101,11 +136,12 @@ No modifica xfwm4 ni ningún archivo del sistema.
 ./install.sh --remove
 ```
 
-Quita el programa, la entrada de Autoarranque y el ícono del panel. La configuración se conserva en `~/.config/xfspaces/`; bórrala a mano si no la quieres.
+Quita el programa, la entrada de Autoarranque y el ícono del panel. Se conservan la configuración (`~/.config/xfspaces/`) y las copias de fondos (`~/.local/share/xfspaces/`): si algún workspace usa una de esas copias, borrarlas lo dejaría en blanco.
 
 ## Solución de problemas
 
-- **El daemon no parece funcionar:** revisa `xfspaces status`. Para ver qué hace, detenlo y ejecútalo en primer plano con `xfspaces stop && xfspaces daemon`: muestra cada aplicación que recuerda u olvida. Cuando arranca desde el Autoarranque, sus mensajes van a `~/.xsession-errors`.
+- **El daemon no parece funcionar:** revisa `xfspaces status`. Para ver qué hace, detenlo y ejecútalo en primer plano con `xfspaces stop && xfspaces daemon`: muestra cada ventana que recuerda y cada fondo que acepta o deshace. Cuando arranca desde el Autoarranque, sus mensajes van a `~/.xsession-errors`.
+- **Un workspace quedó con el fondo en blanco:** la imagen se borró y no había copia (por ejemplo, si borraste `~/.local/share/xfspaces/`). Elige otro fondo para ese workspace en *Configuración → Escritorio* o pide la siguiente imagen a tu servicio.
 - **El panel desapareció después de instalar:** ejecuta `xfce4-panel &` en una terminal normal. Para volver a la configuración anterior, usa el respaldo `~/.config/xfspaces/panel-backup-*.txt` o simplemente `./install.sh --remove`.
 - **El instalador dice que el panel no se cerró:** probablemente el panel tiene abierto un diálogo (por ejemplo, "No se puede cargar el complemento"). Responde el diálogo y vuelve a ejecutar el instalador.
 - **Instalar desde la terminal de VS Code (snap):** el instalador ya ejecuta los comandos del panel con el entorno de la sesión XFCE. Aun así, si algo falla, conviene ejecutar `./install.sh` desde una terminal normal de XFCE.

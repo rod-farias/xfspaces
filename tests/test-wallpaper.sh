@@ -1,13 +1,18 @@
 #!/bin/bash
-# Prueba el guardián de fondos sobre un canal de xfconf de prueba.
-# No toca el fondo real. Uso: ./test-wallpaper-guard.sh [carpeta-de-trabajo]
+# Prueba los fondos por workspace del daemon de xfspaces sobre un canal de
+# xfconf de prueba. No toca el fondo real ni el daemon que esté corriendo.
+# Uso: tests/test-wallpaper.sh [carpeta-de-trabajo]
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(dirname "$HERE")
 WORK=${1:-$(mktemp -d)}
 CH=xfspaces-test
 export XFSPACES_CHANNEL=$CH XFSPACES_CONFIG=$WORK/cfg XFSPACES_STATE=$WORK/state \
-       XFSPACES_FAKE_ACTIVE=$WORK/active XFSPACES_DATA=$WORK/data
+       XFSPACES_FAKE_ACTIVE=$WORK/active XFSPACES_DATA=$WORK/data \
+       XFSPACES_PIDFILE=$WORK/xfspaces.pid
 mkdir -p "$XFSPACES_CONFIG"
+features() { echo "{\"sticky\": false, \"wallpaper\": $1}" > "$XFSPACES_CONFIG/features.json"; }
+features true
 : > "$WORK/marks.tsv"
 PASS=0 FAIL=0
 
@@ -55,7 +60,7 @@ expect() {
     else echo "  FAIL  $desc:$bad"; FAIL=$((FAIL + 1)); fi
 }
 
-start_guard() { python3 "$HERE/wallpaper-guard" 2>> "$WORK/guard.log" & GUARD=$!; sleep 0.8; }
+start_guard() { python3 "$ROOT/xfspaces" daemon 2>> "$WORK/guard.log" & GUARD=$!; sleep 1.5; }
 stop_guard() { kill $GUARD; wait $GUARD 2>/dev/null; }
 mode() { echo "$1" > "$XFSPACES_CONFIG/wallpaper.json"; rm -rf "$XFSPACES_STATE"; echo "== $2"; }
 
@@ -63,7 +68,7 @@ python3 "$HERE/xfconf-recorder.py" $CH > "$WORK/events.tsv" 2>/dev/null & REC=$!
 
 # ---------------------------------------------------------------- per-workspace
 reset_channel
-mode '{"mode": "per-workspace", "reject_external": [1]}' "Modo por workspace (ws1 rechaza)"
+mode '{"mode": "per-workspace", "fixed": [1]}' "Modo por workspace (ws1 rechaza)"
 start_guard
 variety V1.jpg;      expect "Variety V1: ws0 y ws2 la aceptan, ws1 no"   V1.jpg A.jpg  V1.jpg
 manual 1 M1.jpg;     expect "Cambio manual en ws1 se respeta"           V1.jpg M1.jpg V1.jpg
@@ -100,6 +105,24 @@ echo 1 > "$WORK/active"; variety V1.jpg; expect "Viendo ws1: solo ws1"   A.jpg  
 echo 0 > "$WORK/active"; variety V2.jpg; expect "Viendo ws0: solo ws0"   V2.jpg V1.jpg A.jpg
 echo 2 > "$WORK/active"; manual 0 M0.jpg; expect "Cambio manual en ws0 (sin estar ahí) se respeta" M0.jpg V1.jpg A.jpg
 stop_guard
+
+# ---------------------------------------------------------------- activar en vivo
+reset_channel
+mode '{"mode": "per-workspace", "fixed": [1]}' "Activar y desactivar sin reiniciar el daemon"
+features false
+start_guard
+variety V1.jpg;      expect "Desactivado: Variety cambia todos"           V1.jpg V1.jpg V1.jpg
+features true; sleep 0.5
+variety V2.jpg;      expect "Activado en vivo: ws1 fijo conserva V1"     V2.jpg V1.jpg V2.jpg
+swm=$(xfconf-query -c $CH -p /backdrop/single-workspace-mode 2>/dev/null)
+[ "$swm" = false ] && { echo "  PASS  Desmarca 'Aplicar a todos los espacios de trabajo'"; PASS=$((PASS + 1)); } \
+                   || { echo "  FAIL  single-workspace-mode = '$swm'"; FAIL=$((FAIL + 1)); }
+echo '{"mode": "interleave"}' > "$XFSPACES_CONFIG/wallpaper.json"; rm -rf "$XFSPACES_STATE"
+variety V3.jpg;      expect "Cambio de modo en vivo: intercalado, ws0"   V3.jpg V1.jpg V2.jpg
+features false; sleep 0.5
+variety V4.jpg;      expect "Desactivado en vivo: Variety cambia todos"   V4.jpg V4.jpg V4.jpg
+stop_guard
+features true
 
 # ---------------------------------------------------------------- archivos reales
 # Imita a Variety: crea una copia temporal nueva, la aplica y borra la anterior.
@@ -150,7 +173,7 @@ n=$(ls "$WORK/data" | wc -l)
 stop_guard
 
 reset_files v0
-mode '{"mode": "per-workspace", "reject_external": [1]}' "Archivos reales: por workspace, ws1 fijo"
+mode '{"mode": "per-workspace", "fixed": [1]}' "Archivos reales: por workspace, ws1 fijo"
 start_guard
 variety_file v1; expect_content "ws1 fijo conserva v0 aunque se borró"               v1 v0 v1
 variety_file v2; expect_content "Segundo cambio: ws1 sigue con v0"                   v2 v0 v2

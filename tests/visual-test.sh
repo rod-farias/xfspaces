@@ -1,10 +1,12 @@
 #!/bin/bash
-# Prueba visual del guardián de fondos sobre el escritorio REAL.
+# Prueba visual de los fondos por workspace sobre el escritorio REAL, con un
+# daemon de xfspaces aislado (su propia configuración y pidfile).
 # Respalda la configuración, muestra el escritorio, graba la pantalla a 60 fps
 # mientras Variety cambia el fondo, y al final restaura todo.
 # Uso: ./visual-test.sh carpeta-de-trabajo
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(dirname "$HERE")
 WORK=$1; mkdir -p "$WORK"
 CH=xfce4-desktop
 
@@ -15,9 +17,18 @@ mapfile -d '' SESSION_ENV < "/proc/$SP/environ"
 S() { (cd "$HOME" && exec env -i "${SESSION_ENV[@]}" "$@"); }
 stop_guard() { [ -n "${GUARD:-}" ] && kill "$GUARD" 2>/dev/null && wait "$GUARD" 2>/dev/null; GUARD=; }
 
-export XFSPACES_CONFIG=$WORK/cfg XFSPACES_STATE=$WORK/state XFSPACES_DATA=$WORK/data
+export XFSPACES_CONFIG=$WORK/cfg XFSPACES_STATE=$WORK/state XFSPACES_DATA=$WORK/data \
+       XFSPACES_PIDFILE=$WORK/xfspaces.pid
 mkdir -p "$XFSPACES_CONFIG"
+echo '{"sticky": false, "wallpaper": true}' > "$XFSPACES_CONFIG/features.json"
 GEOM=$(S xrandr --query | sed -n 's/.* connected \(primary \)\?\([0-9]*x[0-9]*\)+0+0.*/\2/p' | head -1)
+
+# Dos daemons con los fondos activados se pelearían entre sí.
+if (cd "$HOME" && env -u XFSPACES_CONFIG -u XFSPACES_PIDFILE -u XFSPACES_STATE -u XFSPACES_DATA \
+        "$ROOT/xfspaces" status 2>/dev/null | grep -q "^Daemon: activo") &&
+   grep -q '"wallpaper": true' "${XDG_CONFIG_HOME:-$HOME/.config}/xfspaces/features.json" 2>/dev/null; then
+    echo "Tu daemon de xfspaces tiene los fondos activados; desactívalos para la prueba." >&2; exit 1
+fi
 
 # ---------------------------------------------------------------- respaldo
 cp ~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml "$WORK/xfce4-desktop.xml.bak"
@@ -44,8 +55,6 @@ restore() {
     echo "Configuración restaurada."
 }
 trap restore EXIT
-# Un guardián de una ejecución anterior falsearía la prueba.
-pgrep -fx "python3 $HERE/wallpaper-guard" >/dev/null && { echo "Hay un guardián corriendo; detenlo primero." >&2; exit 1; }
 
 xfconf-query -c $CH -p /backdrop/single-workspace-mode -n -t bool -s false
 S python3 "$HERE/show-desktop.py" on
@@ -79,7 +88,8 @@ start_guard() {
     stop_guard
     # Sin pasar por la función S: un "función &" crea otra subshell y $! no sería el guardián.
     (cd "$HOME" && exec env -i "${SESSION_ENV[@]}" XFSPACES_CONFIG="$XFSPACES_CONFIG" \
-        XFSPACES_STATE="$XFSPACES_STATE" XFSPACES_DATA="$XFSPACES_DATA" python3 "$HERE/wallpaper-guard" \
+        XFSPACES_STATE="$XFSPACES_STATE" XFSPACES_DATA="$XFSPACES_DATA" \
+        XFSPACES_PIDFILE="$XFSPACES_PIDFILE" python3 "$ROOT/xfspaces" daemon \
         >/dev/null 2>> "$WORK/guard.log") & GUARD=$!
     sleep 1
 }
@@ -91,7 +101,7 @@ echo "== 0) Sin guardián: Variety cambia el fondo (referencia)"
 record 0-baseline next
 
 echo "== 1) Por workspace, TRABAJO (ws1) rechaza: no debe cambiar"
-start_guard '{"mode": "per-workspace", "reject_external": [1]}'
+start_guard '{"mode": "per-workspace", "fixed": [1]}'
 record 1-per-workspace next
 
 echo "== 2a) Intercalado, 1er turno a CASA: TRABAJO no debe cambiar"

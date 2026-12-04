@@ -1,21 +1,39 @@
 #!/usr/bin/env python3
 """xfspaces: mejoras de workspaces para XFCE.
 
-Ventanas fijas recordadas: marca "Siempre en el espacio de trabajo visible" en
-el menú de una ventana y la aplicación queda recordada; desmárcalo y se olvida.
-Las ventanas nuevas de una aplicación recordada se abren ya marcadas.
+Ventanas fijas recordadas
+    Marca "Siempre en el espacio de trabajo visible" en el menú de una ventana
+    y la aplicación queda recordada; desmárcalo y se olvida. Las ventanas
+    nuevas de una aplicación recordada se abren ya marcadas.
+
+Fondos por workspace
+    Los servicios de fondos (Variety, WallpaperDownloader, scripts...) ponen la
+    misma imagen en todos los workspaces. xfspaces decide dónde se aplica cada
+    fondo nuevo: en algunos workspaces, por turnos, o solo en el visible.
 
 Uso:
-    xfspaces daemon               ejecuta el daemon (lo usa el Autoarranque)
-    xfspaces start | stop         inicia / detiene el daemon en esta sesión
-    xfspaces toggle               pausa o reanuda el daemon (clic del panel)
-    xfspaces status               indica si el daemon está corriendo
-    xfspaces sticky list          muestra las aplicaciones recordadas
-    xfspaces sticky forget APP    olvida una aplicación (por clase o nombre)
+    xfspaces start | stop | toggle | status   controla el daemon en esta sesión
+    xfspaces daemon                           ejecuta el daemon (Autoarranque)
+    xfspaces menu                             muestra el menú (clic del panel)
+
+    xfspaces sticky on | off                  activa / desactiva las ventanas fijas
+    xfspaces sticky list                      muestra las aplicaciones recordadas
+    xfspaces sticky forget APP                olvida una aplicación
+
+    xfspaces wallpaper                        muestra el modo de fondos
+    xfspaces wallpaper off                    desactiva los fondos por workspace
+    xfspaces wallpaper per-workspace [WS...]  los WS indicados quedan fijos
+    xfspaces wallpaper interleave [WS...]     por turnos entre los WS (o todos)
+    xfspaces wallpaper visible                solo en el workspace visible
+
+WS es el nombre de un workspace (p. ej. CASA) o su número contando desde 1.
 """
 
+import hashlib
 import json
 import os
+import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -23,39 +41,135 @@ import tempfile
 import time
 
 APP = "xfspaces"
-CONFIG_DIR = os.environ.get(
-    "XFSPACES_CONFIG",
-    os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), APP),
-)
-APPS_FILE = os.path.join(CONFIG_DIR, "sticky.json")
+
+
+def _xdg(var, default, *rest):
+    return os.path.join(os.environ.get(var, os.path.expanduser(default)), *rest)
+
+
+CONFIG_DIR = os.environ.get("XFSPACES_CONFIG", _xdg("XDG_CONFIG_HOME", "~/.config", APP))
+STATE_DIR = os.environ.get("XFSPACES_STATE", _xdg("XDG_STATE_HOME", "~/.local/state", APP))
+DATA_DIR = os.environ.get("XFSPACES_DATA", _xdg("XDG_DATA_HOME", "~/.local/share", APP, "wallpapers"))
 RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
-PID_FILE = os.environ.get(
-    "XFSPACES_PIDFILE", os.path.join(RUNTIME_DIR, f"{APP}.pid")
-)
+PID_FILE = os.environ.get("XFSPACES_PIDFILE", os.path.join(RUNTIME_DIR, f"{APP}.pid"))
+NAMES_FILE = PID_FILE[:-4] + "-workspaces.json" if PID_FILE.endswith(".pid") else PID_FILE + ".ws"
+
+FEATURES_FILE = os.path.join(CONFIG_DIR, "features.json")
+STICKY_FILE = os.path.join(CONFIG_DIR, "sticky.json")
+WALLPAPER_FILE = os.path.join(CONFIG_DIR, "wallpaper.json")
+TURN_FILE = os.path.join(STATE_DIR, "wallpaper-turn.json")
+
+DESKTOP_CHANNEL = os.environ.get("XFSPACES_CHANNEL", "xfce4-desktop")
+FAKE_ACTIVE = os.environ.get("XFSPACES_FAKE_ACTIVE")   # solo para pruebas
+
+FEATURE_DEFAULTS = {"sticky": True, "wallpaper": False}
+WALLPAPER_MODES = {
+    "per-workspace": "por workspace",
+    "interleave": "intercalado",
+    "visible": "solo el workspace visible",
+}
 
 
-# ---------------------------------------------------------------- almacenamiento
+# ================================================================ archivos
+
+def read_json(path, default=None):
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else ({} if default is None else default)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {} if default is None else default
+
+
+def write_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".tmp-", suffix=".json")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False, sort_keys=True)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def load_features():
+    data = read_json(FEATURES_FILE)
+    return {k: bool(data.get(k, v)) for k, v in FEATURE_DEFAULTS.items()}
+
+
+def set_feature(name, value):
+    data = load_features()
+    data[name] = value
+    write_json(FEATURES_FILE, data)
+
 
 def load_apps():
-    """Devuelve {clase: nombre legible}."""
-    try:
-        with open(APPS_FILE, encoding="utf-8") as f:
-            data = json.load(f)
-        return data if isinstance(data, dict) else {}
-    except (FileNotFoundError, json.JSONDecodeError):
-        return {}
+    """Ventanas fijas recordadas: {clase: nombre legible}."""
+    return read_json(STICKY_FILE)
 
 
 def save_apps(apps):
-    os.makedirs(CONFIG_DIR, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=CONFIG_DIR, prefix=".sticky-", suffix=".json")
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(apps, f, indent=2, ensure_ascii=False, sort_keys=True)
-        f.write("\n")
-    os.replace(tmp, APPS_FILE)
+    write_json(STICKY_FILE, apps)
 
 
-# ---------------------------------------------------------------- pid / proceso
+def _ints(value):
+    try:
+        return sorted({int(n) for n in value or []})
+    except (TypeError, ValueError):
+        return []
+
+
+def load_wallpaper():
+    """{"mode": ..., "fixed": [ws], "interleave": [ws]} (workspaces desde 0)."""
+    data = read_json(WALLPAPER_FILE)
+    mode = data.get("mode", "per-workspace")
+    if mode not in WALLPAPER_MODES:
+        mode = "per-workspace"
+    return {"mode": mode, "fixed": _ints(data.get("fixed")),
+            "interleave": _ints(data.get("interleave"))}
+
+
+def save_wallpaper(conf):
+    write_json(WALLPAPER_FILE, conf)
+
+
+def workspace_names():
+    """Nombres de los workspaces, según el daemon (que los publica) o libwnck."""
+    names = read_json(NAMES_FILE).get("names")
+    if isinstance(names, list) and names:
+        return names
+    try:
+        import gi
+        gi.require_version("Gdk", "3.0")
+        gi.require_version("Wnck", "3.0")
+        from gi.repository import Gdk, Wnck
+        Gdk.init([])
+        screen = Wnck.Screen.get_default()
+        screen.force_update()
+        return [w.get_name() for w in screen.get_workspaces()]
+    except (ImportError, ValueError):
+        return []
+
+
+def ws_label(n, names):
+    return names[n] if 0 <= n < len(names) and names[n] else f"Workspace {n + 1}"
+
+
+def describe_wallpaper(names=None):
+    if not load_features()["wallpaper"]:
+        return "desactivado"
+    names = names if names is not None else workspace_names()
+    conf = load_wallpaper()
+    mode = conf["mode"]
+    if mode == "per-workspace":
+        fixed = [ws_label(n, names) for n in conf["fixed"]]
+        return "por workspace (fijos: " + (", ".join(fixed) if fixed else "ninguno") + ")"
+    if mode == "interleave":
+        parts = conf["interleave"] or list(range(len(names)))
+        who = ", ".join(ws_label(n, names) for n in parts) or "todos"
+        return f"intercalado entre {who}"
+    return WALLPAPER_MODES[mode]
+
+
+# ================================================================ proceso
 
 def running_pid():
     try:
@@ -70,11 +184,246 @@ def running_pid():
     return None
 
 
-# ---------------------------------------------------------------- daemon
-
 def log(msg):
-    print(f"{APP}: {msg}", file=sys.stderr, flush=True)
+    print(f"[{time.strftime('%H:%M:%S')}] {APP}: {msg}", file=sys.stderr, flush=True)
 
+
+# ================================================================ guardián de fondos
+
+KEY_RE = re.compile(r"^/backdrop/screen\d+/monitor[^/]+/workspace(\d+)/last-image$")
+QUIET_MS = 800        # una ráfaga de cambios termina tras este silencio
+XF_NAME, XF_PATH, XF_IFACE = "org.xfce.Xfconf", "/org/xfce/Xfconf", "org.xfce.Xfconf"
+
+
+def ws_of(prop):
+    return int(KEY_RE.match(prop).group(1))
+
+
+class WallpaperGuard:
+    """Decide en qué workspaces se aplica cada fondo puesto por un servicio externo.
+
+    Un cambio que toca UN solo workspace es deliberado (diálogo de Escritorio,
+    rotación propia de xfdesktop) y se respeta siempre. Un cambio que toca
+    VARIOS workspaces en ráfaga viene de un servicio externo: se aplica solo en
+    los workspaces que corresponden según el modo, y en el resto se deshace.
+
+    Muchos servicios borran la imagen anterior al poner una nueva. Por eso cada
+    imagen en uso se copia a DATA_DIR. xfconf sigue apuntando a la ruta original
+    mientras exista (la rotación de xfdesktop usa la carpeta de la imagen
+    actual); si se borra, las claves que la usaban pasan a su copia.
+    """
+
+    def __init__(self, gio, glib, active_workspace):
+        self.Gio, self.GLib = gio, glib
+        self.active_workspace = active_workspace
+        self.bus = gio.bus_get_sync(gio.BusType.SESSION, None)
+        self.enabled = False
+        self._reset()
+        self.bus.signal_subscribe(XF_NAME, XF_IFACE, "PropertyChanged", XF_PATH, None,
+                                  gio.DBusSignalFlags.NONE, self._on_signal)
+
+    def _reset(self):
+        self.current = {}    # clave -> valor vigente en xfconf
+        self.approved = {}   # clave -> último valor aceptado
+        self.own = {}        # clave -> valores escritos por nosotros, aún sin eco
+        self.burst = None
+        for mon in getattr(self, "monitors", {}).values():
+            mon.cancel()
+        self.copies = {}     # ruta original -> ruta de su copia
+        self.monitors = {}   # ruta original -> Gio.FileMonitor
+
+    # ------------------------------------------------------------ activar
+    def set_enabled(self, enabled):
+        if enabled == self.enabled:
+            return
+        self.enabled = enabled
+        self._reset()
+        if not enabled:
+            log("fondos por workspace: desactivado")
+            return
+        for prop, value in self._get_all().items():
+            if KEY_RE.match(prop) and isinstance(value, str):
+                self.current[prop] = self.approved[prop] = value
+        if self._get("/backdrop/single-workspace-mode") is not False:
+            # Con "Aplicar a todos los espacios de trabajo", xfdesktop usa un solo fondo.
+            self._call("SetProperty", self.GLib.Variant(
+                "(ssv)", (DESKTOP_CHANNEL, "/backdrop/single-workspace-mode",
+                          self.GLib.Variant("b", False))))
+            log("desmarcado 'Aplicar a todos los espacios de trabajo' en Escritorio")
+        for value in set(self.approved.values()):
+            self._backup(value)
+        self._repair()
+        log(f"fondos por workspace: {describe_wallpaper()} ({len(self.approved)} claves)")
+
+    # ------------------------------------------------------------ xfconf
+    def _call(self, method, args, reply=None):
+        return self.bus.call_sync(XF_NAME, XF_PATH, XF_IFACE, method, args, reply,
+                                  self.Gio.DBusCallFlags.NONE, 2000, None)
+
+    def _get_all(self):
+        try:
+            res = self._call("GetAllProperties",
+                             self.GLib.Variant("(ss)", (DESKTOP_CHANNEL, "/backdrop")),
+                             self.GLib.VariantType("(a{sv})"))
+            return res.unpack()[0]
+        except self.GLib.Error:
+            return {}
+
+    def _get(self, prop):
+        try:
+            return self._call("GetProperty", self.GLib.Variant("(ss)", (DESKTOP_CHANNEL, prop)),
+                              self.GLib.VariantType("(v)")).unpack()[0]
+        except self.GLib.Error:
+            return None
+
+    def _set(self, prop, value):
+        self.own.setdefault(prop, []).append(value)
+        self._call("SetProperty", self.GLib.Variant(
+            "(ssv)", (DESKTOP_CHANNEL, prop, self.GLib.Variant("s", value))))
+
+    # ------------------------------------------------------------ política
+    def _choose_accepted(self):
+        conf = load_wallpaper()
+        everyone = sorted({ws_of(p) for p in self.current})
+        mode = conf["mode"]
+        if mode == "per-workspace":
+            return set(everyone) - set(conf["fixed"]), mode
+        if mode == "visible":
+            ws = self.active_workspace()
+            return ({ws} if ws is not None else set()), mode
+        order = conf["interleave"] or everyone
+        if not order:
+            return set(), mode
+        state = read_json(TURN_FILE)
+        turn = int(state.get("turn", 0)) % len(order)
+        write_json(TURN_FILE, {"turn": (turn + 1) % len(order)})
+        return {order[turn]}, mode
+
+    # ------------------------------------------------------------ ráfagas
+    def _on_signal(self, _conn, _sender, _path, _iface, _signal, params):
+        channel, prop, value = params.unpack()
+        if channel == DESKTOP_CHANNEL and self.enabled:
+            self.on_changed(prop, value)
+
+    def on_changed(self, prop, value):
+        m = KEY_RE.match(prop)
+        if not m or not isinstance(value, str):
+            return
+        self.current[prop] = value
+        pending = self.own.get(prop)
+        if pending and pending[0] == value:
+            pending.pop(0)          # eco de nuestra propia escritura
+            return
+        if self.burst is None:
+            self.burst = {"workspaces": set(), "props": {}, "accepted": None,
+                          "timer": 0, "start": time.monotonic()}
+        b = self.burst
+        b["workspaces"].add(int(m.group(1)))
+        b["props"][prop] = value
+        if b["accepted"] is None and len(b["workspaces"]) > 1:
+            b["accepted"], mode = self._choose_accepted()
+            log(f"fondo externo ({WALLPAPER_MODES[mode]}): se aplica en workspaces "
+                f"{sorted(b['accepted'])}")
+        if b["accepted"] is not None:
+            self._enforce(b["props"], b["accepted"])
+        if b["timer"]:
+            self.GLib.source_remove(b["timer"])
+        b["timer"] = self.GLib.timeout_add(QUIET_MS, self._close_burst)
+
+    def _enforce(self, props, accepted):
+        for prop in props:
+            want = self._resolve(self.approved.get(prop))
+            if want is not None:
+                self.approved[prop] = want
+            if ws_of(prop) not in accepted and want is not None and self.current.get(prop) != want:
+                self._set(prop, want)
+
+    def _close_burst(self):
+        b, self.burst = self.burst, None
+        external = b["accepted"] is not None
+        accepted = set()
+        for prop, value in b["props"].items():
+            if (not external or ws_of(prop) in b["accepted"]) and value:
+                self.approved[prop] = value
+                accepted.add(ws_of(prop))
+                self._backup(value)
+        kind = "externa" if external else "deliberada"
+        log(f"ráfaga {kind}: aceptada en {sorted(accepted)}, "
+            f"deshecha en {sorted(b['workspaces'] - accepted)}")
+        self._repair()
+        return self.GLib.SOURCE_REMOVE
+
+    # ------------------------------------------------------------ copias de respaldo
+    @staticmethod
+    def _copy_name(path):
+        ext = os.path.splitext(path)[1].lower() or ".img"
+        return os.path.join(DATA_DIR, hashlib.sha1(path.encode()).hexdigest()[:16] + ext)
+
+    def _backup(self, path):
+        if not path or path in self.copies:
+            return
+        if os.path.dirname(path) == DATA_DIR:
+            self.copies[path] = path        # ya es una copia nuestra
+            return
+        copy = self._copy_name(path)
+        if os.path.isfile(path) and not os.path.isfile(copy):
+            os.makedirs(DATA_DIR, exist_ok=True)
+            try:
+                shutil.copyfile(path, copy + ".tmp")
+                os.replace(copy + ".tmp", copy)
+            except OSError as e:
+                log(f"no se pudo copiar {path}: {e}")
+                return
+        if not os.path.isfile(copy):
+            return
+        self.copies[path] = copy
+        mon = self.Gio.File.new_for_path(path).monitor_file(
+            self.Gio.FileMonitorFlags.WATCH_MOVES, None)
+        mon.connect("changed", self._on_file_event, path)
+        self.monitors[path] = mon
+
+    def _on_file_event(self, _mon, _file, _other, event, path):
+        E = self.Gio.FileMonitorEvent
+        if event in (E.DELETED, E.MOVED_OUT, E.RENAMED) and self.burst is None and self.enabled:
+            self._repair()                  # durante una ráfaga se repara al cerrarla
+
+    def _resolve(self, path):
+        if path and not os.path.exists(path) and os.path.isfile(self.copies.get(path, "")):
+            return self.copies[path]
+        return path
+
+    def _repair(self):
+        for prop, value in list(self.current.items()):
+            fixed = self._resolve(value)
+            if fixed != value:
+                log(f"{os.path.basename(value)} ya no existe; ws{ws_of(prop)} usa su copia")
+                self._set(prop, fixed)
+                self.current[prop] = fixed
+                if self.approved.get(prop) == value:
+                    self.approved[prop] = fixed
+                self._backup(fixed)
+        self._cleanup()
+
+    def _cleanup(self):
+        in_use = set(self.approved.values()) | set(self.current.values())
+        for path in list(self.copies):
+            if path not in in_use:
+                self.copies.pop(path)
+                mon = self.monitors.pop(path, None)
+                if mon:
+                    mon.cancel()
+        keep = set(self.copies.values()) | in_use
+        if os.path.isdir(DATA_DIR):
+            for name in os.listdir(DATA_DIR):
+                f = os.path.join(DATA_DIR, name)
+                if f not in keep:
+                    try:
+                        os.remove(f)
+                    except OSError:
+                        pass
+
+
+# ================================================================ daemon
 
 def run_daemon():
     if running_pid():
@@ -84,11 +433,39 @@ def run_daemon():
     import gi
     gi.require_version("Gtk", "3.0")
     gi.require_version("Wnck", "3.0")
-    from gi.repository import GLib, Gtk, Wnck
+    from gi.repository import Gio, GLib, Gtk, Wnck
 
     with open(PID_FILE, "w") as f:
         f.write(str(os.getpid()))
 
+    screen = Wnck.Screen.get_default()
+    screen.force_update()
+    features = load_features()
+
+    # ------------------------------------------------ nombres de workspaces
+    def publish_names(*_):
+        names = [w.get_name() for w in screen.get_workspaces()]
+        write_json(NAMES_FILE, {"names": names})
+        for w in screen.get_workspaces():
+            if not getattr(w, "_xfspaces_watched", False):
+                w.connect("name-changed", publish_names)
+                w._xfspaces_watched = True
+
+    publish_names()
+    screen.connect("workspace-created", publish_names)
+    screen.connect("workspace-destroyed", publish_names)
+
+    def active_workspace():
+        if FAKE_ACTIVE:
+            try:
+                with open(FAKE_ACTIVE) as f:
+                    return int(f.read().strip())
+            except (OSError, ValueError):
+                return None
+        ws = screen.get_active_workspace()
+        return ws.get_number() if ws else None
+
+    # ------------------------------------------------ ventanas fijas recordadas
     STICKY = Wnck.WindowState.STICKY
 
     def key_of(win):
@@ -100,7 +477,7 @@ def run_daemon():
         return win.get_window_type() == Wnck.WindowType.NORMAL and key_of(win)
 
     def on_state_changed(win, changed, new_state):
-        if not (changed & STICKY) or not is_candidate(win):
+        if not features["sticky"] or not (changed & STICKY) or not is_candidate(win):
             return
         key = key_of(win)
         apps = load_apps()
@@ -108,31 +485,57 @@ def run_daemon():
             if key not in apps:
                 apps[key] = win.get_class_group_name() or key
                 save_apps(apps)
-                log(f"recordada: {key}")
+                log(f"ventana fija recordada: {key}")
         elif key in apps:
             del apps[key]
             save_apps(apps)
-            log(f"olvidada: {key}")
-
-    def watch(win):
-        win.connect("state-changed", on_state_changed)
+            log(f"ventana fija olvidada: {key}")
 
     def apply_if_remembered(win):
-        if is_candidate(win) and not win.is_sticky() and key_of(win) in load_apps():
+        if (features["sticky"] and is_candidate(win) and not win.is_sticky()
+                and key_of(win) in load_apps()):
             win.stick()
         return False
 
     def on_window_opened(_screen, win):
-        watch(win)
+        win.connect("state-changed", on_state_changed)
         # Se aplica en el siguiente ciclo, cuando xfwm4 ya gestiona la ventana.
         GLib.idle_add(apply_if_remembered, win)
 
-    screen = Wnck.Screen.get_default()
-    screen.force_update()
     for win in screen.get_windows():
-        watch(win)  # las ya abiertas se vigilan, pero no se modifican al iniciar
+        win.connect("state-changed", on_state_changed)  # las abiertas no se modifican
     screen.connect("window-opened", on_window_opened)
 
+    # ------------------------------------------------ fondos por workspace
+    guard = WallpaperGuard(Gio, GLib, active_workspace)
+    guard.set_enabled(features["wallpaper"])
+
+    # ------------------------------------------------ cambios de configuración
+    def reload_features():
+        new = load_features()
+        if new == features:
+            return False
+        for name in new:
+            if new[name] != features[name]:
+                log(f"{name}: {'activado' if new[name] else 'desactivado'}")
+        features.update(new)
+        guard.set_enabled(features["wallpaper"])
+        return False
+
+    os.makedirs(CONFIG_DIR, exist_ok=True)
+    config_monitor = Gio.File.new_for_path(CONFIG_DIR).monitor_directory(
+        Gio.FileMonitorFlags.WATCH_MOVES, None)
+
+    def on_config_event(_mon, file, other, _event):
+        names = {f.get_basename() for f in (file, other) if f is not None}
+        if "features.json" in names:
+            GLib.timeout_add(100, reload_features)
+        if "wallpaper.json" in names and features["wallpaper"]:
+            log(f"fondos por workspace: {describe_wallpaper()}")
+
+    config_monitor.connect("changed", on_config_event)
+
+    # ------------------------------------------------ bucle principal
     def quit_(*_):
         Gtk.main_quit()
         return GLib.SOURCE_REMOVE
@@ -146,32 +549,30 @@ def run_daemon():
     signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, quit_)
     signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, quit_)
 
-    log("iniciado")
+    log(f"iniciado (ventanas fijas: {'sí' if features['sticky'] else 'no'}, "
+        f"fondos: {describe_wallpaper()})")
     try:
         Gtk.main()
     finally:
         if running_pid() in (None, os.getpid()):
-            try:
-                os.remove(PID_FILE)
-            except FileNotFoundError:
-                pass
+            for f in (PID_FILE, NAMES_FILE):
+                try:
+                    os.remove(f)
+                except FileNotFoundError:
+                    pass
         log("detenido")
     return 0
 
 
-# ---------------------------------------------------------------- comandos
+# ================================================================ comandos: daemon
 
 def cmd_start():
     if running_pid():
         print("El daemon ya está corriendo.")
         return 0
-    subprocess.Popen(
-        [sys.executable, os.path.abspath(__file__), "daemon"],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        start_new_session=True,
-    )
+    subprocess.Popen([sys.executable, os.path.abspath(__file__), "daemon"],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
     for _ in range(30):
         time.sleep(0.1)
         if running_pid():
@@ -197,22 +598,44 @@ def cmd_stop():
 
 def cmd_status():
     pid = running_pid()
-    print(f"Activo (pid {pid})." if pid else "Detenido.")
+    f = load_features()
+    print(f"Daemon: {'activo (pid %d)' % pid if pid else 'detenido'}")
+    print(f"Ventanas fijas recordadas: {'activado' if f['sticky'] else 'desactivado'} "
+          f"({len(load_apps())} apps)")
+    print(f"Fondos por workspace: {describe_wallpaper()}")
     return 0 if pid else 3
 
 
-def cmd_list():
-    apps = load_apps()
-    if not apps:
-        print("No hay aplicaciones recordadas.")
+def cmd_toggle():
+    rc = cmd_stop() if running_pid() else cmd_start()
+    refresh_genmon()
+    return rc
+
+
+# ================================================================ comandos: ventanas fijas
+
+def cmd_sticky(args):
+    if args in (["on"], ["off"]):
+        set_feature("sticky", args[0] == "on")
+        print(f"Ventanas fijas recordadas: {'activado' if args[0] == 'on' else 'desactivado'}.")
+        refresh_genmon()
         return 0
-    width = max(len(k) for k in apps)
-    for key, name in sorted(apps.items()):
-        print(f"{key:<{width}}  {name}" if name.lower() != key else key)
-    return 0
+    if args == ["list"]:
+        apps = load_apps()
+        if not apps:
+            print("No hay aplicaciones recordadas.")
+            return 0
+        width = max(len(k) for k in apps)
+        for key, name in sorted(apps.items()):
+            print(f"{key:<{width}}  {name}" if name.lower() != key else key)
+        return 0
+    if len(args) == 2 and args[0] == "forget":
+        return sticky_forget(args[1])
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
 
 
-def cmd_forget(target):
+def sticky_forget(target):
     apps = load_apps()
     t = target.lower()
     matches = [k for k, name in apps.items() if t in (k, str(name).lower())]
@@ -223,8 +646,71 @@ def cmd_forget(target):
         del apps[k]
         print(f"Olvidada: {k}")
     save_apps(apps)
+    refresh_genmon()
     return 0
 
+
+# ================================================================ comandos: fondos
+
+def parse_workspaces(tokens, names):
+    """Nombres o números (desde 1) -> números internos (desde 0)."""
+    result = []
+    for t in tokens:
+        if t.isdigit() and 1 <= int(t) <= max(len(names), 1):
+            result.append(int(t) - 1)
+            continue
+        match = [i for i, n in enumerate(names) if n.lower() == t.lower()]
+        if not match:
+            known = ", ".join(names) or "ninguno"
+            raise ValueError(f"No conozco el workspace '{t}' (hay: {known}).")
+        result.append(match[0])
+    return sorted(set(result))
+
+
+def set_wallpaper_mode(mode, workspaces=None):
+    """mode: off | per-workspace | interleave | visible."""
+    if mode == "off":
+        set_feature("wallpaper", False)
+        return
+    conf = load_wallpaper()
+    conf["mode"] = mode
+    if mode == "per-workspace" and workspaces is not None:
+        conf["fixed"] = workspaces
+    if mode == "interleave" and workspaces is not None:
+        conf["interleave"] = workspaces
+    save_wallpaper(conf)
+    set_feature("wallpaper", True)
+
+
+def cmd_wallpaper(args):
+    if not args:
+        print(f"Fondos por workspace: {describe_wallpaper()}")
+        return 0
+    mode, rest = args[0], args[1:]
+    if mode not in ("off", *WALLPAPER_MODES):
+        print(f"Modo desconocido '{mode}'. Usa: off, per-workspace, interleave o visible.",
+              file=sys.stderr)
+        return 2
+    if mode in ("off", "visible") and rest:
+        print(f"'{mode}' no lleva workspaces.", file=sys.stderr)
+        return 2
+    try:
+        ws = parse_workspaces(rest, workspace_names()) if rest else None
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 1
+    if mode == "interleave" and ws is not None and len(ws) < 2:
+        print("Para intercalar hacen falta al menos dos workspaces.", file=sys.stderr)
+        return 1
+    set_wallpaper_mode(mode, ws)
+    print(f"Fondos por workspace: {describe_wallpaper()}")
+    if not running_pid():
+        print("Aviso: el daemon no está corriendo (xfspaces start).")
+    refresh_genmon()
+    return 0
+
+
+# ================================================================ panel
 
 ICON = "view-pin-symbolic"
 # En pausa se muestra el mismo pin atenuado (muchos temas no tienen un "unpin" distinto).
@@ -234,10 +720,8 @@ OPACITY_ON, OPACITY_OFF = "1.0", "0.35"
 def refresh_genmon():
     """Pide a los Generic Monitor de xfspaces que se actualicen ya."""
     try:
-        out = subprocess.run(
-            ["xfconf-query", "-c", "xfce4-panel", "-l", "-v"],
-            capture_output=True, text=True, timeout=3,
-        ).stdout
+        out = subprocess.run(["xfconf-query", "-c", "xfce4-panel", "-l", "-v"],
+                             capture_output=True, text=True, timeout=3).stdout
     except (OSError, subprocess.TimeoutExpired):
         return
     ids = []
@@ -249,61 +733,173 @@ def refresh_genmon():
                       capture_output=True).returncode != 0:
         return  # sin panel, xfce4-panel --plugin-event se quedaría esperando
     for pid in ids:
-        # Sin esperar: el ícono se actualiza solo en el siguiente ciclo si esto falla.
-        subprocess.Popen(
-            ["timeout", "3", "xfce4-panel",
-             f"--plugin-event=genmon-{pid.split('-')[1]}:refresh:bool:true"],
-            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL, start_new_session=True,
-        )
-
-
-def cmd_toggle():
-    rc = cmd_stop() if running_pid() else cmd_start()
-    refresh_genmon()
-    return rc
+        # Sin esperar: si falla, el ícono se actualiza solo en el siguiente ciclo.
+        subprocess.Popen(["timeout", "3", "xfce4-panel",
+                          f"--plugin-event=genmon-{pid.split('-')[1]}:refresh:bool:true"],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 def cmd_genmon():
     from xml.sax.saxutils import escape
 
     active = running_pid() is not None
+    f = load_features()
     apps = load_apps()
-    head = "xfspaces: activo" if active else "xfspaces: en pausa"
-    if apps:
-        body = "\n".join(f"  • {name}" for name in sorted(apps.values(), key=str.lower))
-        body = f"Ventanas fijas recordadas:\n{body}"
+    lines = ["xfspaces: " + ("activo" if active else "en pausa"), ""]
+    if f["sticky"]:
+        names = sorted(apps.values(), key=str.lower)
+        lines.append("Ventanas fijas recordadas: " + (", ".join(names) if names else "ninguna"))
     else:
-        body = "Ventanas fijas recordadas: ninguna."
-    action = "Clic para pausar" if active else "Clic para reanudar"
+        lines.append("Ventanas fijas recordadas: desactivado")
+    lines.append(f"Fondos por workspace: {describe_wallpaper()}")
+    lines += ["", "Clic para opciones"]
     print(f"<icon>{ICON}</icon>")
-    print(f"<css>#genmon_imagebutton, .genmon_imagebutton, #genmon_image, .genmon_image {{ opacity: {OPACITY_ON if active else OPACITY_OFF}; }}</css>")
-    print(f"<iconclick>{escape(os.path.abspath(__file__))} toggle</iconclick>")
-    print(f"<tool>{escape(head)}\n\n{escape(body)}\n\n{action}</tool>")
+    print("<css>#genmon_imagebutton, .genmon_imagebutton, #genmon_image, .genmon_image "
+          f"{{ opacity: {OPACITY_ON if active else OPACITY_OFF}; }}</css>")
+    print(f"<iconclick>{escape(os.path.abspath(__file__))} menu</iconclick>")
+    print(f"<tool>{escape(chr(10).join(lines))}</tool>")
     return 0
 
+
+def cmd_menu():
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, GLib, Gtk
+
+    names = workspace_names()
+    f = load_features()
+    wp = load_wallpaper()
+    active = running_pid() is not None
+    menu = Gtk.Menu()
+
+    def add(item, submenu=None):
+        (submenu or menu).append(item)
+        return item
+
+    def title(text):
+        item = Gtk.MenuItem(label=text)
+        item.get_child().set_markup(f"<b>{GLib.markup_escape_text(text)}</b>")
+        item.set_sensitive(False)
+        return item
+
+    def action(fn, *args):
+        def run(*_):
+            fn(*args)
+            refresh_genmon()
+        return run
+
+    add(title("xfspaces: " + ("activo" if active else "en pausa")))
+    pause = add(Gtk.MenuItem(label="Pausar" if active else "Reanudar"))
+    pause.connect("activate", lambda *_: cmd_toggle())
+    add(Gtk.SeparatorMenuItem())
+
+    # Ventanas fijas
+    add(title("Ventanas fijas recordadas"))
+    sticky = add(Gtk.CheckMenuItem(label="Activado"))
+    sticky.set_active(f["sticky"])
+    sticky.connect("toggled", lambda w: (set_feature("sticky", w.get_active()), refresh_genmon()))
+    apps = load_apps()
+    remembered = add(Gtk.MenuItem(label=f"Aplicaciones recordadas ({len(apps)})"))
+    sub = Gtk.Menu()
+    if apps:
+        for key, name in sorted(apps.items(), key=lambda kv: kv[1].lower()):
+            item = add(Gtk.MenuItem(label=f"Olvidar {name}"), sub)
+            item.connect("activate", action(sticky_forget, key))
+    else:
+        add(Gtk.MenuItem(label="Ninguna"), sub).set_sensitive(False)
+    remembered.set_submenu(sub)
+    add(Gtk.SeparatorMenuItem())
+
+    # Fondos por workspace
+    add(title("Fondos por workspace"))
+    group = None
+    current = wp["mode"] if f["wallpaper"] else "off"
+    for mode, label in [("off", "Desactivado")] + [
+            (m, WALLPAPER_MODES[m].capitalize()) for m in WALLPAPER_MODES]:
+        item = Gtk.RadioMenuItem(label=label, group=group)
+        group = group or item
+        item.set_active(mode == current)
+        item.connect("toggled", lambda w, m=mode: w.get_active()
+                     and (set_wallpaper_mode(m), refresh_genmon()))
+        add(item)
+
+    def workspace_checks(label, selected, key):
+        parent = add(Gtk.MenuItem(label=label))
+        sub = Gtk.Menu()
+        for n in range(len(names)):
+            item = add(Gtk.CheckMenuItem(label=ws_label(n, names)), sub)
+            item.set_active(n in selected)
+
+            def toggled(w, n=n):
+                conf = load_wallpaper()
+                chosen = set(conf[key] or (range(len(names)) if key == "interleave" else []))
+                chosen = chosen | {n} if w.get_active() else chosen - {n}
+                conf[key] = sorted(chosen)
+                save_wallpaper(conf)
+                refresh_genmon()
+            item.connect("toggled", toggled)
+        parent.set_submenu(sub)
+        parent.set_sensitive(f["wallpaper"] and wp["mode"] == ("per-workspace" if key == "fixed"
+                                                               else "interleave"))
+
+    workspace_checks("Workspaces fijos (por workspace)", wp["fixed"], "fixed")
+    workspace_checks("Participan (intercalado)",
+                     wp["interleave"] or range(len(names)), "interleave")
+
+    menu.show_all()
+    menu.connect("deactivate", lambda *_: GLib.idle_add(Gtk.main_quit))
+    # Una ventana mínima bajo el puntero, para anclar el menú sin un evento de clic.
+    win = Gtk.Window(type=Gtk.WindowType.POPUP)
+    win.resize(1, 1)
+    seat = Gdk.Display.get_default().get_default_seat()
+    _, x, y = seat.get_pointer().get_position()
+    win.move(x, y)
+    win.show()
+
+    def popup():
+        # Evento de clic sintético: sin él, GTK abre el menú pero a veces no toma
+        # el teclado ni el mouse (Escape o un clic afuera no lo cerrarían).
+        event = Gdk.Event.new(Gdk.EventType.BUTTON_PRESS)
+        event.button.window = win.get_window()
+        event.button.button = 1
+        event.button.time = Gdk.CURRENT_TIME
+        event.set_device(seat.get_pointer())
+        menu.popup_at_widget(win, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, event)
+        GLib.timeout_add(50, ensure_grab, [20])
+        return False
+
+    def ensure_grab(tries):
+        """Reintenta tomar teclado y mouse para el menú (un cliente puede re-tomarlos)."""
+        top = menu.get_toplevel().get_window()
+        if top is None or not menu.get_visible():
+            return False
+        status = seat.grab(top, Gdk.SeatCapabilities.ALL, True, None, None, None, None)
+        tries[0] -= 1
+        return status != Gdk.GrabStatus.SUCCESS and tries[0] > 0
+
+    GLib.idle_add(popup)
+    Gtk.main()
+    return 0
+
+
+# ================================================================ main
 
 def main(argv):
     if len(argv) < 2 or argv[1] in ("-h", "--help", "help"):
         print(__doc__.strip())
         return 0
     cmd, args = argv[1], argv[2:]
-    if cmd == "daemon":
-        return run_daemon()
-    if cmd == "start":
-        return cmd_start()
-    if cmd == "stop":
-        return cmd_stop()
-    if cmd == "status":
-        return cmd_status()
-    if cmd == "toggle":
-        return cmd_toggle()
-    if cmd == "genmon":
-        return cmd_genmon()
-    if cmd == "sticky" and args[:1] == ["list"] and len(args) == 1:
-        return cmd_list()
-    if cmd == "sticky" and args[:1] == ["forget"] and len(args) == 2:
-        return cmd_forget(args[1])
+    simple = {"daemon": run_daemon, "start": cmd_start, "stop": cmd_stop,
+              "status": cmd_status, "toggle": cmd_toggle, "genmon": cmd_genmon,
+              "menu": cmd_menu}
+    if cmd in simple and not args:
+        return simple[cmd]()
+    if cmd == "sticky":
+        return cmd_sticky(args)
+    if cmd == "wallpaper":
+        return cmd_wallpaper(args)
     print(__doc__.strip(), file=sys.stderr)
     return 2
 

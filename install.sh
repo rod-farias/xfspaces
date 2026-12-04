@@ -208,7 +208,7 @@ migrate_old
     echo "[Desktop Entry]"
     echo "Type=Application"
     echo "Name=xfspaces"
-    echo "Comment=Mejoras de workspaces para XFCE: ventanas fijas recordadas"
+    echo "Comment=Mejoras de workspaces para XFCE: ventanas fijas recordadas y fondos por workspace"
     echo "Exec=$BIN daemon"
     echo "Icon=view-pin"
     echo "Terminal=false"
