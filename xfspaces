@@ -1340,7 +1340,10 @@ PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   # en píxeles (0: el del nombre más largo)
                   "show-pager": True, "show-status": True, "button-width": 0,
                   # giro del texto de los botones en un panel vertical
-                  "label-angle": 270}
+                  "label-angle": 270,
+                  # botón único con el workspace activo (manda sobre miniature-view)
+                  # y lo que hace su clic: "next" (el siguiente) o "list" (la lista)
+                  "single-button": False, "click-action": "next"}
 LABEL_ANGLES = [(270, "De arriba hacia abajo"), (90, "De abajo hacia arriba"),
                 (0, "Horizontal")]
 BUTTON_WIDTH = 80   # el que se propone al activar el ancho fijo
@@ -1530,9 +1533,20 @@ def cmd_preferences(args):
         look = Gtk.ComboBoxText()
         look.append("buttons", "Botones")
         look.append("miniatures", "Miniaturas")
-        look.set_active_id("miniatures" if conf["miniature-view"] else "buttons")
+        look.append("single", "Botón único (el workspace activo)")
+        look.set_active_id("single" if conf["single-button"] else
+                           "miniatures" if conf["miniature-view"] else "buttons")
         grid_row("Apariencia", look)
         look_label = grid.get_child_at(0, row - 1)
+
+        click = Gtk.ComboBoxText()
+        click.append("next", "Ir al siguiente workspace")
+        click.append("list", "Mostrar la lista de workspaces")
+        if not click.set_active_id(conf["click-action"]):
+            click.set_active_id("next")
+        click.connect("changed", lambda w: panel_set(f"{base}/click-action", w.get_active_id()))
+        grid_row("Al hacer clic", click)
+        click_label = indented(grid.get_child_at(0, row - 1))
 
         rows = Gtk.SpinButton.new_with_range(1, max(len(names), 1), 1)
         rows.set_value(conf["rows"])
@@ -1605,14 +1619,20 @@ def cmd_preferences(args):
 
         def sync(*_):
             nonlocal syncing
-            buttons = look.get_active_id() == "buttons"
+            single = look.get_active_id() == "single"
+            # el botón único también es un botón con texto
+            buttons = look.get_active_id() == "buttons" or single
             pager = show_pager.get_active()
             for w in (numbering_label, numbering, fixed_label, fixed, width_label, width):
                 w.set_visible(buttons)
             for w in (angle_label, angle):
                 w.set_visible(buttons and vertical)
-            for w in (look_label, look, rows_label, rows, numbering_label, numbering,
-                      fixed_label, fixed, width_label, angle_label, angle):
+            for w in (click_label, click):
+                w.set_visible(single)
+            for w in (rows_label, rows):
+                w.set_visible(not single)
+            for w in (look_label, look, click_label, click, rows_label, rows, numbering_label,
+                      numbering, fixed_label, fixed, width_label, angle_label, angle):
                 w.set_sensitive(pager)
             width.set_sensitive(pager and fixed.get_active())
             wrap.set_sensitive(scrolling.get_active())
@@ -1623,7 +1643,10 @@ def cmd_preferences(args):
             status_label.set_sensitive(pager)
 
         def look_changed(w):
-            panel_set(f"{base}/miniature-view", w.get_active_id() == "miniatures")
+            # miniature-view es del selector nativo: el botón único va aparte
+            panel_set(f"{base}/single-button", w.get_active_id() == "single")
+            if w.get_active_id() != "single":
+                panel_set(f"{base}/miniature-view", w.get_active_id() == "miniatures")
             sync()
         look.connect("changed", look_changed)
         scrolling.connect("notify::active", sync)

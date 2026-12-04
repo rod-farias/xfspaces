@@ -1,10 +1,11 @@
 /*
  * xfspaces - Plugin del panel de Xfce para administrar xfspaces.
  *
- * Por ahora es un selector de workspaces igual al "Selector de áreas de
- * trabajo" de xfce4-panel 4.20 (plugins/pager): un botón con el nombre de
- * cada workspace, o miniaturas, en una o más filas, y cambio de workspace con
- * la rueda del mouse. Usa las mismas propiedades de xfconf que el selector
+ * Es un selector de workspaces igual al "Selector de áreas de trabajo" de
+ * xfce4-panel 4.20 (plugins/pager): un botón con el nombre de cada workspace,
+ * o miniaturas, en una o más filas, y cambio de workspace con la rueda del
+ * mouse. Además tiene un tercer modo: un botón único con el workspace activo,
+ * que con un clic pasa al siguiente o muestra la lista de workspaces. Usa las mismas propiedades de xfconf que el selector
  * nativo; al agregarlo al panel copia la configuración de ese selector, si lo
  * hay.
  *
@@ -50,6 +51,10 @@
 #define DEFAULT_LABEL_ANGLE  270
 #define DEFAULT_CUSTOM_STYLE FALSE   /* FALSE: el estilo del tema */
 #define DEFAULT_SEPARATORS   FALSE   /* líneas entre los botones y en los bordes */
+/* Botón único: manda sobre miniature-view (que es del selector nativo). */
+#define DEFAULT_SINGLE       FALSE
+#define CLICK_NEXT           "next"  /* clic: ir al siguiente workspace */
+#define CLICK_LIST           "list"  /* clic: la lista de workspaces */
 
 /* Los separadores: líneas de 1 px del color de la letra del panel, tenue, un
  * poco más cortas que el panel. */
@@ -124,6 +129,10 @@ typedef struct
   guint            label_angle;   /* en panel vertical: 270, 90 o 0 */
   gboolean         custom_style;
   gboolean         separators;
+  gboolean         single;        /* botón único con el workspace activo */
+  gboolean         click_list;    /* su clic muestra la lista (si no, el siguiente) */
+  GtkWidget       *single_button;
+  GtkWidget       *single_stack;  /* un nombre por workspace: mide lo del más largo */
   GtkWidget       *sep_start;     /* en los bordes del plugin, y entre el pin */
   GtkWidget       *sep_status;    /* y el selector */
   GtkWidget       *sep_end;
@@ -165,6 +174,7 @@ xfspaces_load_settings (Xfspaces *xs)
   GET (label_angle, "label-angle",       xfconf_channel_get_uint, DEFAULT_LABEL_ANGLE);
   GET (custom_style, "custom-style",     xfconf_channel_get_bool, DEFAULT_CUSTOM_STYLE);
   GET (separators,  "separators",        xfconf_channel_get_bool, DEFAULT_SEPARATORS);
+  GET (single,      "single-button",     xfconf_channel_get_bool, DEFAULT_SINGLE);
 #undef GET
 
   {
@@ -182,6 +192,15 @@ xfspaces_load_settings (Xfspaces *xs)
           g_free (name);
         }
   }
+
+  p = xfspaces_prop (xs, "click-action");
+  {
+    gchar *action = xfconf_channel_get_string (xs->channel, p, CLICK_NEXT);
+
+    xs->click_list = g_strcmp0 (action, CLICK_LIST) == 0;
+    g_free (action);
+  }
+  g_free (p);
 
   xs->rows = CLAMP (xs->rows, 1, 50);
   xs->button_width = MIN (xs->button_width, MAX_BUTTON_WIDTH);
@@ -275,7 +294,7 @@ xfspaces_property_changed (XfconfChannel *channel,
 static gboolean
 xfspaces_bottom_to_top (Xfspaces *xs)
 {
-  return xs->show_pager && !xs->miniature && xs->label_angle == 90
+  return xs->show_pager && !xs->miniature && !xs->single && xs->label_angle == 90
          && xfce_panel_plugin_get_mode (xs->plugin) == XFCE_PANEL_PLUGIN_MODE_VERTICAL;
 }
 
@@ -368,6 +387,14 @@ xfspaces_active_workspace_changed (WnckScreen    *screen,
 
   for (li = xs->buttons, n = 0; li != NULL; li = li->next, n++)
     gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (li->data), n == n_active);
+
+  if (xs->single_stack != NULL && active != NULL)
+    {
+      gchar *child = g_strdup_printf ("%d", n_active);
+
+      gtk_stack_set_visible_child_name (GTK_STACK (xs->single_stack), child);
+      g_free (child);
+    }
 }
 
 static void
@@ -645,6 +672,138 @@ xfspaces_build_buttons (Xfspaces *xs)
           gtk_grid_attach (GTK_GRID (xs->pager), sep, 0, 2 * c + 1, lines, 1);
       }
   g_clear_object (&same_size);
+}
+
+/* ---- botón único */
+
+static void
+xfspaces_single_menu_activate (GtkMenuItem   *item,
+                               WnckWorkspace *workspace)
+{
+  if (gtk_check_menu_item_get_active (GTK_CHECK_MENU_ITEM (item)))
+    wnck_workspace_activate (workspace, gtk_get_current_event_time ());
+}
+
+/* El menú se cierra (deactivate) antes de que el ítem elegido se active: se
+ * destruye después, con el ciclo libre. */
+static gboolean
+xfspaces_destroy_idle (gpointer menu)
+{
+  gtk_widget_destroy (menu);
+  return G_SOURCE_REMOVE;
+}
+
+static void
+xfspaces_single_menu_closed (GtkMenuShell *menu,
+                             gpointer      data)
+{
+  g_idle_add (xfspaces_destroy_idle, menu);
+}
+
+static void
+xfspaces_single_clicked (GtkButton *button,
+                         Xfspaces  *xs)
+{
+  WnckWorkspace *active = wnck_screen_get_active_workspace (xs->screen);
+  gint count = wnck_screen_get_workspace_count (xs->screen);
+  GtkWidget *menu;
+  GList *li;
+
+  if (!xs->click_list)
+    {
+      /* el siguiente; después del último, el primero (si no, el clic no haría nada) */
+      gint next = active != NULL ? (wnck_workspace_get_number (active) + 1) % MAX (count, 1) : 0;
+      WnckWorkspace *target = wnck_screen_get_workspace (xs->screen, next);
+
+      if (target != NULL && target != active)
+        wnck_workspace_activate (target, gtk_get_current_event_time ());
+      return;
+    }
+
+  menu = gtk_menu_new ();
+  for (li = wnck_screen_get_workspaces (xs->screen); li != NULL; li = li->next)
+    {
+      WnckWorkspace *workspace = li->data;
+      const gchar *name = wnck_workspace_get_name (workspace);
+      gint number = wnck_workspace_get_number (workspace);
+      gchar *text = name != NULL && *name != '\0'
+                    ? g_strdup_printf ("%d - %s", number + 1, name)
+                    : g_strdup_printf ("Espacio de trabajo %d", number + 1);
+      GtkWidget *item = gtk_check_menu_item_new_with_label (text);
+
+      g_free (text);
+      gtk_check_menu_item_set_draw_as_radio (GTK_CHECK_MENU_ITEM (item), TRUE);
+      gtk_check_menu_item_set_active (GTK_CHECK_MENU_ITEM (item), workspace == active);
+      g_signal_connect (item, "activate", G_CALLBACK (xfspaces_single_menu_activate), workspace);
+      gtk_menu_shell_append (GTK_MENU_SHELL (menu), item);
+    }
+  gtk_widget_show_all (menu);
+  g_signal_connect (menu, "deactivate", G_CALLBACK (xfspaces_single_menu_closed), NULL);
+  /* lo ubica junto al botón según el panel y bloquea su ocultamiento */
+  xfce_panel_plugin_popup_menu (xs->plugin, GTK_MENU (menu), GTK_WIDGET (button), NULL);
+}
+
+static void
+xfspaces_build_single (Xfspaces *xs)
+{
+  GtkOrientation orientation = xfspaces_orientation (xs);
+  WnckWorkspace *active = wnck_screen_get_active_workspace (xs->screen);
+  GList *li;
+
+  /* sin botones por workspace, no hay layout que fijar */
+  xfspaces_release_layout (xs);
+
+  /* una grilla como en la vista de botones: lleva el nombre al que apunta el
+   * estilo personalizado */
+  xs->pager = gtk_grid_new ();
+  gtk_box_pack_start (GTK_BOX (xs->box), xs->pager, FALSE, FALSE, 0);
+
+  xs->single_button = xfce_panel_create_button ();
+  /* se ve como el botón del workspace activo (estilo del tema y personalizado) */
+  gtk_widget_set_state_flags (xs->single_button, GTK_STATE_FLAG_CHECKED, FALSE);
+  gtk_widget_add_events (xs->single_button, GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
+  g_signal_connect (xs->single_button, "clicked", G_CALLBACK (xfspaces_single_clicked), xs);
+  xfce_panel_plugin_add_action_widget (xs->plugin, xs->single_button);
+  gtk_widget_set_hexpand (xs->single_button, TRUE);
+  gtk_widget_set_vexpand (xs->single_button, TRUE);
+  gtk_grid_attach (GTK_GRID (xs->pager), xs->single_button, 0, 0, 1, 1);
+
+  xs->single_stack = gtk_stack_new ();
+  gtk_stack_set_homogeneous (GTK_STACK (xs->single_stack), TRUE);
+  gtk_container_add (GTK_CONTAINER (xs->single_button), xs->single_stack);
+
+  for (li = wnck_screen_get_workspaces (xs->screen); li != NULL; li = li->next)
+    {
+      WnckWorkspace *workspace = li->data;
+      GtkWidget *label = gtk_label_new (NULL);
+      gchar *child = g_strdup_printf ("%d", wnck_workspace_get_number (workspace));
+
+      g_object_set_data (G_OBJECT (label), "xfspaces", xs);
+      g_signal_connect_object (workspace, "name-changed",
+                               G_CALLBACK (xfspaces_workspace_label), label, 0);
+      gtk_label_set_angle (GTK_LABEL (label),
+                           orientation == GTK_ORIENTATION_HORIZONTAL ? 0 : xs->label_angle);
+      if ((orientation == GTK_ORIENTATION_VERTICAL && xs->label_angle == 0)
+          || xs->button_width > 0)
+        {
+          gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
+          gtk_label_set_max_width_chars (GTK_LABEL (label), 1);
+        }
+      xfspaces_workspace_label (workspace, label);
+      gtk_stack_add_named (GTK_STACK (xs->single_stack), label, child);
+      gtk_widget_show (label);
+      if (workspace == active)
+        gtk_stack_set_visible_child (GTK_STACK (xs->single_stack), label);
+      g_free (child);
+    }
+
+  if (xs->button_width > 0)
+    {
+      if (orientation == GTK_ORIENTATION_HORIZONTAL)
+        gtk_widget_set_size_request (xs->single_button, xs->button_width, -1);
+      else
+        gtk_widget_set_size_request (xs->single_button, -1, xs->button_width);
+    }
 }
 
 /* ------------------------------------------------------------ estilo de los botones */
@@ -943,6 +1102,8 @@ xfspaces_apply_style (Xfspaces *xs)
 
           if (xs->style[st][STYLE_HOVER] != NULL && *xs->style[st][STYLE_HOVER] != '\0')
             continue;
+          if (xs->single_button != NULL)
+            sample = st == STYLE_ACTIVE ? xs->single_button : NULL;
           for (li = xs->buttons; li != NULL && sample == NULL; li = li->next)
             if (gtk_toggle_button_get_active (li->data) == (st == STYLE_ACTIVE))
               sample = li->data;
@@ -985,6 +1146,8 @@ xfspaces_rebuild (gpointer data)
   if (xs->pager != NULL)
     gtk_widget_destroy (xs->pager);
   xs->pager = NULL;
+  xs->single_button = NULL;
+  xs->single_stack = NULL;
   g_clear_pointer (&xs->buttons, g_slist_free);
 
   gtk_orientable_set_orientation (GTK_ORIENTABLE (xs->box), xfspaces_orientation (xs));
@@ -1008,7 +1171,9 @@ xfspaces_rebuild (gpointer data)
       return G_SOURCE_REMOVE;
     }
 
-  if (xs->miniature)
+  if (xs->single)
+    xfspaces_build_single (xs);
+  else if (xs->miniature)
     xfspaces_build_miniatures (xs);
   else
     xfspaces_build_buttons (xs);
