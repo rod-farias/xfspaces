@@ -17,8 +17,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORK = sys.argv[1]
 CFG = os.path.join(WORK, "cfg")
 os.makedirs(CFG, exist_ok=True)
+DESK = os.path.join(WORK, "Escritorio")
+os.makedirs(DESK, exist_ok=True)
+open(os.path.join(DESK, "uno.txt"), "w").close()
+# Escritorio y carpetas de íconos falsos: el menú nunca toca los tuyos.
 env = dict(os.environ, XFSPACES_CONFIG=CFG, XFSPACES_STATE=os.path.join(WORK, "state"),
-           XFSPACES_PIDFILE=os.path.join(WORK, "x.pid"))
+           XFSPACES_PIDFILE=os.path.join(WORK, "x.pid"), XFSPACES_DESKTOP=DESK,
+           XFSPACES_DESKTOPS=os.path.join(WORK, "desktops"))
 d = display.Display()
 root = d.screen().root
 start = root.query_pointer()
@@ -111,6 +116,21 @@ try:
     p = open_menu(); key("Down", 4); key("Return")
     closed(p)
     check("Elegir 'Desactivado' apaga los fondos", conf("features.json").get("wallpaper") is False)
+
+    # Con los fondos desactivados, sus submenús no son seleccionables: el 8º es
+    # "Activado" de los íconos y el 9º, "Comunes a todos los workspaces".
+    p = open_menu(); key("Down", 8); key("Return")
+    closed(p)
+    check("Marcar 'Activado' activa los íconos por workspace",
+          conf("features.json").get("icons") is True)
+
+    p = open_menu(); key("Down", 9); key("Right"); key("Return")
+    closed(p)
+    check("Marcar un archivo como común a todos", conf("icons.json").get("shared") == ["uno.txt"])
+
+    p = open_menu(); key("Down", 8); key("Return")
+    closed(p)
+    check("Desmarcar 'Activado' desactiva los íconos", conf("features.json").get("icons") is False)
 finally:
     root.warp_pointer(start.root_x, start.root_y)
     d.sync()

@@ -191,7 +191,14 @@ migrate_panel() {
 
 if [ "${1:-}" = "--remove" ]; then
     panel_remove
-    if [ -x "$BIN" ]; then in_session "$BIN" stop || true; fi
+    if [ -x "$BIN" ]; then
+        # Los íconos guardados de otros workspaces vuelven al escritorio.
+        if grep -q '"icons": true' "$APP_CONF/features.json" 2>/dev/null ||
+           [ -d "${XDG_DATA_HOME:-$HOME/.local/share}/xfspaces/desktops" ]; then
+            in_session "$BIN" icons off || true
+        fi
+        in_session "$BIN" stop || true
+    fi
     rm -f "$BIN" "$AUTOSTART"
     echo "Desinstalado. La configuración sigue en $APP_CONF"
     exit 0
@@ -208,7 +215,7 @@ migrate_old
     echo "[Desktop Entry]"
     echo "Type=Application"
     echo "Name=xfspaces"
-    echo "Comment=Mejoras de workspaces para XFCE: ventanas fijas recordadas y fondos por workspace"
+    echo "Comment=Mejoras de workspaces para XFCE: ventanas fijas recordadas, fondos e íconos por workspace"
     echo "Exec=$BIN daemon"
     echo "Icon=view-pin"
     echo "Terminal=false"

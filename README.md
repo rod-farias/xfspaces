@@ -4,8 +4,9 @@ Mejoras de workspaces para XFCE, sin modificar XFCE: un pequeño daemon que agre
 
 - **Ventanas fijas recordadas.** En XFCE, el menú de cada ventana tiene la opción *"Siempre en el espacio de trabajo visible"*, pero se pierde al cerrar la ventana. Con xfspaces, basta marcarla una vez: desde entonces, cada ventana nueva de esa aplicación se abre ya marcada.
 - **Fondos por workspace.** Los servicios de fondos de pantalla (Variety, WallpaperDownloader, wallutils, tus propios scripts) ponen la misma imagen en todos los workspaces. xfspaces decide dónde se aplica cada fondo nuevo: en algunos workspaces, por turnos, o solo en el que estás viendo.
+- **Íconos por workspace.** XFCE muestra los mismos archivos en el escritorio de todos los workspaces. Con xfspaces, cada workspace tiene los suyos: lo que dejas en el escritorio de CASA no aparece en TRABAJO.
 
-Cada característica se activa por separado. Las ventanas fijas vienen activadas; los fondos por workspace, desactivados.
+Cada característica se activa por separado. Las ventanas fijas vienen activadas; los fondos y los íconos por workspace, desactivados.
 
 ## Requisitos
 
@@ -46,7 +47,7 @@ Se puede ejecutar de nuevo sin problema: actualiza el programa y no duplica el �
 | Pin blanco     | xfspaces activo                                                 |
 | Pin atenuado   | xfspaces en pausa                                               |
 | Mouse encima   | Estado de cada característica y las apps recordadas             |
-| Clic           | Menú: pausar, activar características, elegir el modo de fondos |
+| Clic           | Menú: pausar, activar características, elegir el modo de fondos, íconos comunes |
 
 Todo lo que se cambia en el menú rige al instante, sin reiniciar nada.
 
@@ -82,11 +83,35 @@ Detalles:
 - En modo intercalado, el botón *"Siguiente"* de Variety puede cambiar el fondo de un workspace que no estás viendo. El modo *solo el workspace visible* no tiene ese efecto.
 - Muchos servicios (Variety entre ellos) borran la imagen anterior al poner una nueva. xfspaces guarda una copia de cada fondo en uso en `~/.local/share/xfspaces/wallpapers/`, para que ningún workspace quede en blanco. No borres esa carpeta mientras uses la característica.
 
+### Íconos por workspace
+
+Actívalos en el menú del ícono (*Íconos por workspace → Activado*) o con `xfspaces icons on`. Los íconos que ya están en el escritorio quedan en el workspace en que estás al activarlos; los demás workspaces empiezan vacíos.
+
+Desde entonces, cada workspace tiene su propio escritorio: lo que guardes, crees o arrastres al escritorio queda en el workspace en que estás.
+
+| Quieres…                                   | Haz esto                                                          |
+|--------------------------------------------|-------------------------------------------------------------------|
+| Un ícono en todos los workspaces           | Menú del ícono → *Comunes a todos los workspaces*, o `xfspaces icons share NOMBRE` |
+| Que vuelva a ser solo del workspace actual | Desmárcalo en ese mismo menú, o `xfspaces icons unshare NOMBRE`   |
+| Ver cuántos íconos guarda cada workspace   | `xfspaces icons`                                                  |
+| Volver a tener todo junto                  | Desmarca *Activado*, o `xfspaces icons off`: todos los íconos vuelven al escritorio |
+
+Detalles:
+
+- Para que se vean los íconos, en *Configuración → Escritorio → Íconos* el tipo de ícono debe ser *"Archivos e iniciadores"*.
+- **Los archivos no se copian ni se borran: se mueven.** Los íconos de los otros workspaces quedan en `~/.local/share/xfspaces/desktops/1`, `…/2`, etc. (uno por workspace, numerados como en el panel). Si buscas un archivo que no ves, está ahí.
+- **Un archivo abierto no se mueve.** Si tienes abierto un documento del escritorio (o hay una descarga en curso hacia él) y cambias de workspace, se queda a la vista en todos hasta que lo cierres; en el siguiente cambio vuelve a su workspace.
+- Si dos workspaces tienen un archivo con el mismo nombre y uno de ellos está abierto, el otro aparece como `nombre (2)`. Nunca se pisa un archivo.
+- La posición de cada ícono se conserva.
+- Los archivos ocultos (los que empiezan con punto) no se mueven.
+- Si eliminas un workspace, sus íconos pasan al escritorio del workspace en que estás.
+- Si pausas xfspaces, el escritorio se queda con los íconos del workspace en que estabas, y los nuevos se suman a ese workspace.
+
 ### Activar o desactivar xfspaces
 
 - **De forma permanente:** *Configuración → Sesión e inicio → Autoarranque de aplicaciones*, casilla **"xfspaces"**. El cambio rige desde el próximo inicio de sesión.
 - **Solo en esta sesión:** *Pausar* en el menú del ícono, o `xfspaces stop` y `xfspaces start`.
-- **Una característica:** en el menú del ícono, o con `xfspaces sticky on|off` y `xfspaces wallpaper off`.
+- **Una característica:** en el menú del ícono, o con `xfspaces sticky on|off`, `xfspaces wallpaper off` y `xfspaces icons on|off`.
 
 ### Comandos
 
@@ -105,20 +130,28 @@ xfspaces wallpaper off                   desactiva los fondos por workspace
 xfspaces wallpaper per-workspace [WS…]   los WS indicados quedan fijos
 xfspaces wallpaper interleave [WS…]      por turnos entre los WS (o todos)
 xfspaces wallpaper visible               solo en el workspace visible
+
+xfspaces icons                           estado de los íconos por workspace
+xfspaces icons on | off                  activa / desactiva (off los junta todos)
+xfspaces icons share NOMBRE              NOMBRE se ve en todos los workspaces
+xfspaces icons unshare NOMBRE            NOMBRE vuelve a ser del workspace actual
 ```
 
 ## Cómo funciona
 
 - **Ventanas fijas:** el daemon usa libwnck para observar las ventanas. Cuando marcas o desmarcas "siempre visible" en una ventana normal, guarda o borra su clase X11 (`WM_CLASS`) en `~/.config/xfspaces/sticky.json`, y marca automáticamente las ventanas nuevas de esas clases.
 - **Fondos:** el daemon escucha los cambios de xfconf (canal `xfce4-desktop`). Un cambio que toca un solo workspace es deliberado y se respeta. Un cambio que toca varios workspaces a la vez viene de un servicio externo: se aplica donde corresponde según el modo y se deshace en el resto, en milisegundos, antes de que XFCE alcance a dibujarlo.
+- **Íconos:** al cambiar de workspace, el daemon mueve los archivos del escritorio a la carpeta del workspace que dejas y trae los del que entras. Es un cambio de nombre dentro del mismo disco: no copia nada, tarda unos 40 ms y xfdesktop dibuja los íconos nuevos junto con el fondo nuevo, sin parpadeo. Antes de cada paso guarda en disco por dónde va, para terminar un cambio interrumpido (por ejemplo, si se apaga el equipo) la próxima vez que arranque.
 
-No modifica xfwm4, xfdesktop ni ningún archivo del sistema. La configuración está en `~/.config/xfspaces/` (`features.json`, `sticky.json`, `wallpaper.json`).
+No modifica xfwm4, xfdesktop ni ningún archivo del sistema. La configuración está en `~/.config/xfspaces/` (`features.json`, `sticky.json`, `wallpaper.json`, `icons.json`).
 
 ## Limitaciones
 
 - **Las ventanas fijas se recuerdan por aplicación, no por ventana.** Si marcas una ventana de Firefox, todas las ventanas nuevas de Firefox se abrirán fijas.
 - **Solo ventanas normales.** Los diálogos, el panel y el escritorio no se tocan.
 - **Un servicio que cambie el fondo de un solo workspace** se toma como un cambio deliberado y se respeta siempre.
+- **Los íconos se reparten moviendo archivos reales.** Un programa que guarde una ruta a un archivo del escritorio (por ejemplo, "documentos recientes") no lo encontrará mientras estés en otro workspace.
+- **La carpeta `~/.local/share/xfspaces/desktops` debe estar en el mismo disco que el escritorio**; si no, xfspaces no activa los íconos por workspace.
 - **Solo X11.** En una sesión Wayland no funciona.
 
 ## Pruebas
@@ -127,8 +160,10 @@ En [tests/](tests/):
 
 - `test-wallpaper.sh`: los modos de fondos sobre un canal de xfconf de prueba (no toca tu fondo).
 - `test-sticky.sh`: las ventanas fijas con un daemon aislado (pausa el tuyo durante la prueba).
+- `test-icons.py`: los íconos por workspace sobre un escritorio falso, con la clase directamente y con el daemon completo (no toca tu escritorio).
 - `menu-test.py`: el menú del ícono con teclado y mouse simulados.
 - `visual-test.sh`: graba la pantalla mientras Variety cambia el fondo y busca destellos. **Cambia tu fondo real** durante la prueba y al final le pide a Variety que vuelva a poner la imagen original.
+- `visual-icons.sh`: graba la pantalla mientras cambia de workspace con íconos de prueba y mide cuánto tardan en cambiar. Tus archivos del escritorio no se mueven, pero **cambia de workspace y oculta tus ventanas** durante unos segundos.
 
 ## Desinstalación
 
@@ -136,12 +171,13 @@ En [tests/](tests/):
 ./install.sh --remove
 ```
 
-Quita el programa, la entrada de Autoarranque y el ícono del panel. Se conservan la configuración (`~/.config/xfspaces/`) y las copias de fondos (`~/.local/share/xfspaces/`): si algún workspace usa una de esas copias, borrarlas lo dejaría en blanco.
+Primero devuelve al escritorio los íconos de todos los workspaces. Luego quita el programa, la entrada de Autoarranque y el ícono del panel. Se conservan la configuración (`~/.config/xfspaces/`) y las copias de fondos (`~/.local/share/xfspaces/`): si algún workspace usa una de esas copias, borrarlas lo dejaría en blanco.
 
 ## Solución de problemas
 
 - **El daemon no parece funcionar:** revisa `xfspaces status`. Para ver qué hace, detenlo y ejecútalo en primer plano con `xfspaces stop && xfspaces daemon`: muestra cada ventana que recuerda y cada fondo que acepta o deshace. Cuando arranca desde el Autoarranque, sus mensajes van a `~/.xsession-errors`.
 - **Un workspace quedó con el fondo en blanco:** la imagen se borró y no había copia (por ejemplo, si borraste `~/.local/share/xfspaces/`). Elige otro fondo para ese workspace en *Configuración → Escritorio* o pide la siguiente imagen a tu servicio.
+- **Falta un archivo del escritorio:** probablemente es de otro workspace. Búscalo en `~/.local/share/xfspaces/desktops/` o ejecuta `xfspaces icons off` para juntar todos los íconos en el escritorio.
 - **El panel desapareció después de instalar:** ejecuta `xfce4-panel &` en una terminal normal. Para volver a la configuración anterior, usa el respaldo `~/.config/xfspaces/panel-backup-*.txt` o simplemente `./install.sh --remove`.
 - **El instalador dice que el panel no se cerró:** probablemente el panel tiene abierto un diálogo (por ejemplo, "No se puede cargar el complemento"). Responde el diálogo y vuelve a ejecutar el instalador.
 - **Instalar desde la terminal de VS Code (snap):** el instalador ya ejecuta los comandos del panel con el entorno de la sesión XFCE. Aun así, si algo falla, conviene ejecutar `./install.sh` desde una terminal normal de XFCE.
