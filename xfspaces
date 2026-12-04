@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""sticky-windows: recuerda qué aplicaciones se muestran en todos los workspaces.
+"""xfspaces: mejoras de workspaces para XFCE.
 
-Marca "Siempre en el espacio de trabajo visible" en el menú de una ventana y
-la aplicación queda recordada; desmárcalo y se olvida. Las ventanas nuevas de
-una aplicación recordada se abren ya marcadas.
+Ventanas fijas recordadas: marca "Siempre en el espacio de trabajo visible" en
+el menú de una ventana y la aplicación queda recordada; desmárcalo y se olvida.
+Las ventanas nuevas de una aplicación recordada se abren ya marcadas.
 
 Uso:
-    sticky-windows daemon            ejecuta el daemon (lo usa el Autoarranque)
-    sticky-windows start | stop      inicia / detiene el daemon en esta sesión
-    sticky-windows toggle            pausa o reanuda el daemon (clic del panel)
-    sticky-windows status            indica si el daemon está corriendo
-    sticky-windows list              muestra las aplicaciones recordadas
-    sticky-windows forget APP        olvida una aplicación (por clase o nombre)
+    xfspaces daemon               ejecuta el daemon (lo usa el Autoarranque)
+    xfspaces start | stop         inicia / detiene el daemon en esta sesión
+    xfspaces toggle               pausa o reanuda el daemon (clic del panel)
+    xfspaces status               indica si el daemon está corriendo
+    xfspaces sticky list          muestra las aplicaciones recordadas
+    xfspaces sticky forget APP    olvida una aplicación (por clase o nombre)
 """
 
 import json
@@ -22,15 +22,15 @@ import sys
 import tempfile
 import time
 
-APP = "sticky-windows"
+APP = "xfspaces"
 CONFIG_DIR = os.environ.get(
-    "STICKY_WINDOWS_CONFIG",
+    "XFSPACES_CONFIG",
     os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), APP),
 )
-APPS_FILE = os.path.join(CONFIG_DIR, "apps.json")
+APPS_FILE = os.path.join(CONFIG_DIR, "sticky.json")
 RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
 PID_FILE = os.environ.get(
-    "STICKY_WINDOWS_PIDFILE", os.path.join(RUNTIME_DIR, f"{APP}.pid")
+    "XFSPACES_PIDFILE", os.path.join(RUNTIME_DIR, f"{APP}.pid")
 )
 
 
@@ -48,7 +48,7 @@ def load_apps():
 
 def save_apps(apps):
     os.makedirs(CONFIG_DIR, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=CONFIG_DIR, prefix=".apps-", suffix=".json")
+    fd, tmp = tempfile.mkstemp(dir=CONFIG_DIR, prefix=".sticky-", suffix=".json")
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(apps, f, indent=2, ensure_ascii=False, sort_keys=True)
         f.write("\n")
@@ -177,7 +177,7 @@ def cmd_start():
         if running_pid():
             print("Daemon iniciado.")
             return 0
-    print("No se pudo iniciar el daemon (prueba: sticky-windows daemon).", file=sys.stderr)
+    print("No se pudo iniciar el daemon (prueba: xfspaces daemon).", file=sys.stderr)
     return 1
 
 
@@ -217,7 +217,7 @@ def cmd_forget(target):
     t = target.lower()
     matches = [k for k, name in apps.items() if t in (k, str(name).lower())]
     if not matches:
-        print(f"'{target}' no está en la lista. Usa: sticky-windows list", file=sys.stderr)
+        print(f"'{target}' no está en la lista. Usa: xfspaces sticky list", file=sys.stderr)
         return 1
     for k in matches:
         del apps[k]
@@ -232,7 +232,7 @@ OPACITY_ON, OPACITY_OFF = "1.0", "0.35"
 
 
 def refresh_genmon():
-    """Pide a los Generic Monitor de sticky-windows que se actualicen ya."""
+    """Pide a los Generic Monitor de xfspaces que se actualicen ya."""
     try:
         out = subprocess.run(
             ["xfconf-query", "-c", "xfce4-panel", "-l", "-v"],
@@ -269,15 +269,12 @@ def cmd_genmon():
 
     active = running_pid() is not None
     apps = load_apps()
-    if active:
-        head = "Ventanas fijas recordadas: activo"
-    else:
-        head = "Ventanas fijas recordadas: en pausa"
+    head = "xfspaces: activo" if active else "xfspaces: en pausa"
     if apps:
         body = "\n".join(f"  • {name}" for name in sorted(apps.values(), key=str.lower))
-        body = f"Aplicaciones recordadas:\n{body}"
+        body = f"Ventanas fijas recordadas:\n{body}"
     else:
-        body = "No hay aplicaciones recordadas."
+        body = "Ventanas fijas recordadas: ninguna."
     action = "Clic para pausar" if active else "Clic para reanudar"
     print(f"<icon>{ICON}</icon>")
     print(f"<css>#genmon_imagebutton, .genmon_imagebutton, #genmon_image, .genmon_image {{ opacity: {OPACITY_ON if active else OPACITY_OFF}; }}</css>")
@@ -303,10 +300,10 @@ def main(argv):
         return cmd_toggle()
     if cmd == "genmon":
         return cmd_genmon()
-    if cmd == "list":
+    if cmd == "sticky" and args[:1] == ["list"] and len(args) == 1:
         return cmd_list()
-    if cmd == "forget" and len(args) == 1:
-        return cmd_forget(args[0])
+    if cmd == "sticky" and args[:1] == ["forget"] and len(args) == 2:
+        return cmd_forget(args[1])
     print(__doc__.strip(), file=sys.stderr)
     return 2
 

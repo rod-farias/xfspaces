@@ -1,14 +1,20 @@
 #!/bin/bash
-# Instala sticky-windows para el usuario actual.
+# Instala xfspaces para el usuario actual. Si encuentra una instalación de
+# sticky-windows (el nombre anterior del proyecto), la migra.
 #   ./install.sh            instala y arranca el daemon
 #   ./install.sh --panel    además agrega el ícono al panel (Generic Monitor)
-#   ./install.sh --remove   detiene y desinstala todo (conserva la lista recordada)
+#   ./install.sh --remove   detiene y desinstala todo (conserva la configuración)
 set -eu
 
 SRC_DIR=$(cd "$(dirname "$0")" && pwd)
-BIN="$HOME/.local/bin/sticky-windows"
+BIN="$HOME/.local/bin/xfspaces"
 CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
-AUTOSTART="$CONF_DIR/autostart/sticky-windows.desktop"
+APP_CONF="$CONF_DIR/xfspaces"
+AUTOSTART="$CONF_DIR/autostart/xfspaces.desktop"
+# Instalación anterior, con el nombre sticky-windows.
+OLD_BIN="$HOME/.local/bin/sticky-windows"
+OLD_CONF="$CONF_DIR/sticky-windows"
+OLD_AUTOSTART="$CONF_DIR/autostart/sticky-windows.desktop"
 XQ="xfconf-query -c xfce4-panel"
 
 # Ejecuta un comando con el entorno real de la sesión XFCE. Evita heredar
@@ -26,28 +32,47 @@ in_session() {
     fi
 }
 
-# Reinicia el panel y comprueba que vuelva; si no, lo lanza de nuevo.
-restart_panel() {
-    in_session timeout 10 xfce4-panel -r || true
-    for _ in 1 2 3 4 5 6 7 8 9 10; do
-        sleep 0.5
-        pgrep -u "$USER" -x xfce4-panel >/dev/null && return 0
-    done
-    echo "El panel no volvió solo; lanzándolo de nuevo..."
+panel_running() { pgrep -u "$USER" -x xfce4-panel >/dev/null; }
+
+# Cierra el panel, ejecuta la edición dada y lo vuelve a abrir.
+# El panel guarda toda su configuración desde memoria al cerrarse o reiniciarse:
+# un cambio hecho en xfconf con el panel abierto se pierde. Por eso se edita con
+# el panel cerrado (y después de que guardó su estado).
+with_panel_stopped() {
+    local was_running=no
+    if panel_running; then
+        was_running=yes
+        in_session timeout 10 xfce4-panel --quit || true
+        for _ in $(seq 40); do panel_running || break; sleep 0.25; done
+        if panel_running; then
+            echo "ERROR: el panel no se cerró; no lo modifico." >&2
+            return 1
+        fi
+    fi
+    "$@"
+    [ "$was_running" = yes ] || return 0
     in_session setsid -f xfce4-panel >/dev/null 2>&1
-    sleep 2
-    pgrep -u "$USER" -x xfce4-panel >/dev/null || {
-        echo "ERROR: el panel no arrancó. Ejecuta 'xfce4-panel &' a mano." >&2
-        return 1
-    }
+    for _ in $(seq 40); do panel_running && return 0; sleep 0.25; done
+    echo "ERROR: el panel no volvió a arrancar. Ejecuta 'xfce4-panel &' a mano." >&2
+    return 1
 }
 
-# Id del plugin genmon que ejecuta sticky-windows, si existe.
-panel_plugin_id() {
-    $XQ -l -v 2>/dev/null | awk -v b="$BIN" '
+backup_panel() {
+    mkdir -p "$APP_CONF"
+    PANEL_BACKUP="$APP_CONF/panel-backup-$(date +%Y%m%d-%H%M%S).txt"
+    $XQ -l -v > "$PANEL_BACKUP"
+}
+
+# Id del plugin genmon que ejecuta el comando dado ("<ruta> genmon"), si existe.
+genmon_plugin_id() {
+    $XQ -l -v 2>/dev/null | awk -v b="$1" '
         $1 ~ /^\/plugins\/plugin-[0-9]+\/command$/ && index($0, b " genmon") {
             split($1, p, "/"); sub("plugin-", "", p[3]); print p[3]; exit }'
 }
+panel_plugin_id() { genmon_plugin_id "$BIN"; }
+
+# Nombres de los paneles (panel-1, panel-2...). /panels guarda solo los números.
+panel_names() { $XQ -p /panels 2>/dev/null | grep -E '^[0-9]+$' | sed 's/^/panel-/'; }
 
 # Reemplaza el arreglo plugin-ids de un panel por los ids dados.
 set_plugin_ids() {
@@ -58,17 +83,24 @@ set_plugin_ids() {
     $XQ -p "/panels/$panel/plugin-ids" --force-array $args
 }
 
-panel_remove() {
+edit_remove() {
+    local id panel ids
+    backup_panel
     id=$(panel_plugin_id)
     [ -n "$id" ] || return 0
-    for panel in $($XQ -p /panels | grep -o 'panel-[0-9]*' || true); do
+    for panel in $(panel_names); do
         ids=$($XQ -p "/panels/$panel/plugin-ids" 2>/dev/null | grep -E '^[0-9]+$' || true)
         echo "$ids" | grep -qx "$id" || continue
+        # shellcheck disable=SC2046
         set_plugin_ids "$panel" $(echo "$ids" | grep -vx "$id")
     done
     $XQ -p "/plugins/plugin-$id" -r -R
-    restart_panel
-    echo "Ícono quitado del panel."
+}
+
+panel_remove() {
+    [ -n "$(panel_plugin_id)" ] || return 0
+    with_panel_stopped edit_remove
+    echo "Ícono quitado del panel. Respaldo del panel: $PANEL_BACKUP"
 }
 
 panel_add() {
@@ -76,10 +108,12 @@ panel_add() {
         echo "El ícono ya está en el panel."
         return 0
     fi
-    mkdir -p "$CONF_DIR/sticky-windows"
-    backup="$CONF_DIR/sticky-windows/panel-backup-$(date +%Y%m%d-%H%M%S).txt"
-    $XQ -l -v > "$backup"
+    with_panel_stopped edit_add
+    echo "Ícono agregado en $target (plugin-$new). Respaldo del panel: $PANEL_BACKUP"
+}
 
+edit_add() {
+    backup_panel
     # Nuevo id: el mayor existente + 1.
     new=$($XQ -l | sed -n 's|^/plugins/plugin-\([0-9]*\)$|\1|p' | sort -n | tail -1)
     new=$((new + 1))
@@ -89,7 +123,7 @@ panel_add() {
         sub("/plugins/plugin-", "", $1); print $1; exit }')
     target=panel-1
     if [ -n "$tray" ]; then
-        for panel in $($XQ -p /panels | grep -o 'panel-[0-9]*'); do
+        for panel in $(panel_names); do
             if $XQ -p "/panels/$panel/plugin-ids" | grep -qx "$tray"; then target=$panel; break; fi
         done
     fi
@@ -109,38 +143,86 @@ panel_add() {
     [ $placed = yes ] || newids="$newids $new"
     # shellcheck disable=SC2086
     set_plugin_ids "$target" $newids
+}
 
-    restart_panel
-    echo "Ícono agregado en $target (plugin-$new). Respaldo del panel: $backup"
+# ¿Se desactivó el Autoarranque? XFCE lo marca con Hidden=true en el .desktop.
+autostart_hidden() {
+    local f
+    for f in "$AUTOSTART" "$OLD_AUTOSTART"; do
+        [ -f "$f" ] && grep -qi '^Hidden=true' "$f" && return 0
+    done
+    return 1
+}
+
+# Migra una instalación de sticky-windows: lista, respaldos, panel y Autoarranque.
+migrate_old() {
+    [ -e "$OLD_BIN" ] || [ -d "$OLD_CONF" ] || [ -e "$OLD_AUTOSTART" ] || return 0
+    echo "Migrando la instalación anterior (sticky-windows)..."
+    if [ -x "$OLD_BIN" ]; then in_session "$OLD_BIN" stop >/dev/null 2>&1 || true; fi
+    if [ -d "$OLD_CONF" ]; then
+        mkdir -p "$APP_CONF"
+        if [ -f "$OLD_CONF/apps.json" ] && [ ! -f "$APP_CONF/sticky.json" ]; then
+            cp "$OLD_CONF/apps.json" "$APP_CONF/sticky.json"
+            echo "  lista de ventanas fijas → $APP_CONF/sticky.json"
+        fi
+        for f in "$OLD_CONF"/panel-backup-*.txt; do
+            if [ -f "$f" ]; then mv "$f" "$APP_CONF/"; fi
+        done
+        if [ -f "$APP_CONF/sticky.json" ]; then rm -f "$OLD_CONF/apps.json"; fi
+        rmdir "$OLD_CONF" 2>/dev/null || echo "  (quedan archivos en $OLD_CONF; no los borro)"
+    fi
+    rm -f "$OLD_BIN" "$OLD_AUTOSTART"
+}
+
+# El ícono del panel de sticky-windows pasa a ejecutar el comando nuevo.
+edit_migrate() {
+    local old
+    backup_panel
+    old=$(genmon_plugin_id "$OLD_BIN")
+    [ -n "$old" ] || return 0
+    $XQ -p "/plugins/plugin-$old/command" -s "$BIN genmon"
+}
+
+migrate_panel() {
+    [ -n "$(genmon_plugin_id "$OLD_BIN")" ] || return 0
+    with_panel_stopped edit_migrate
+    echo "  ícono del panel → $BIN genmon (respaldo: $PANEL_BACKUP)"
 }
 
 if [ "${1:-}" = "--remove" ]; then
     panel_remove
-    [ -x "$BIN" ] && "$BIN" stop || true
+    if [ -x "$BIN" ]; then in_session "$BIN" stop || true; fi
     rm -f "$BIN" "$AUTOSTART"
-    echo "Desinstalado. La lista sigue en $CONF_DIR/sticky-windows/apps.json"
+    echo "Desinstalado. La configuración sigue en $APP_CONF"
     exit 0
 fi
 
+HIDDEN=no
+if autostart_hidden; then HIDDEN=yes; fi
+
 mkdir -p "$(dirname "$BIN")" "$(dirname "$AUTOSTART")"
-install -m 755 "$SRC_DIR/sticky-windows" "$BIN"
+install -m 755 "$SRC_DIR/xfspaces" "$BIN"
+migrate_old
 
-cat > "$AUTOSTART" <<EOF
-[Desktop Entry]
-Type=Application
-Name=Ventanas fijas recordadas
-Comment=Recuerda qué apps se muestran en todos los workspaces
-Exec=$BIN daemon
-Icon=view-pin
-Terminal=false
-OnlyShowIn=XFCE;
-X-GNOME-Autostart-enabled=true
-EOF
+{
+    echo "[Desktop Entry]"
+    echo "Type=Application"
+    echo "Name=xfspaces"
+    echo "Comment=Mejoras de workspaces para XFCE: ventanas fijas recordadas"
+    echo "Exec=$BIN daemon"
+    echo "Icon=view-pin"
+    echo "Terminal=false"
+    echo "OnlyShowIn=XFCE;"
+    echo "X-GNOME-Autostart-enabled=true"
+    if [ "$HIDDEN" = yes ]; then echo "Hidden=true"; fi
+} > "$AUTOSTART"
+if [ "$HIDDEN" = yes ]; then echo "El Autoarranque estaba desactivado; lo dejo desactivado."; fi
 
-"$BIN" stop >/dev/null
+in_session "$BIN" stop >/dev/null
 in_session "$BIN" start
 
-[ "${1:-}" = "--panel" ] && panel_add
+migrate_panel
+if [ "${1:-}" = "--panel" ]; then panel_add; fi
 
 case ":$PATH:" in
     *":$HOME/.local/bin:"*) ;;
