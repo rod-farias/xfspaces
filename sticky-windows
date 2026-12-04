@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+"""sticky-windows: recuerda qué aplicaciones se muestran en todos los workspaces.
+
+Marca "Siempre en el espacio de trabajo visible" en el menú de una ventana y
+la aplicación queda recordada; desmárcalo y se olvida. Las ventanas nuevas de
+una aplicación recordada se abren ya marcadas.
+
+Uso:
+    sticky-windows daemon            ejecuta el daemon (lo usa el Autoarranque)
+    sticky-windows start | stop      inicia / detiene el daemon en esta sesión
+    sticky-windows toggle            pausa o reanuda el daemon (clic del panel)
+    sticky-windows status            indica si el daemon está corriendo
+    sticky-windows list              muestra las aplicaciones recordadas
+    sticky-windows forget APP        olvida una aplicación (por clase o nombre)
+"""
+
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+APP = "sticky-windows"
+CONFIG_DIR = os.environ.get(
+    "STICKY_WINDOWS_CONFIG",
+    os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), APP),
+)
+APPS_FILE = os.path.join(CONFIG_DIR, "apps.json")
+RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
+PID_FILE = os.environ.get(
+    "STICKY_WINDOWS_PIDFILE", os.path.join(RUNTIME_DIR, f"{APP}.pid")
+)
+
+
+# ---------------------------------------------------------------- almacenamiento
+
+def load_apps():
+    """Devuelve {clase: nombre legible}."""
+    try:
+        with open(APPS_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
+def save_apps(apps):
+    os.makedirs(CONFIG_DIR, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=CONFIG_DIR, prefix=".apps-", suffix=".json")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(apps, f, indent=2, ensure_ascii=False, sort_keys=True)
+        f.write("\n")
+    os.replace(tmp, APPS_FILE)
+
+
+# ---------------------------------------------------------------- pid / proceso
+
+def running_pid():
+    try:
+        with open(PID_FILE) as f:
+            pid = int(f.read().strip())
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            cmdline = f.read()
+    except (FileNotFoundError, ValueError, ProcessLookupError, PermissionError):
+        return None
+    if APP.encode() in cmdline and b"daemon" in cmdline:
+        return pid
+    return None
+
+
+# ---------------------------------------------------------------- daemon
+
+def log(msg):
+    print(f"{APP}: {msg}", file=sys.stderr, flush=True)
+
+
+def run_daemon():
+    if running_pid():
+        log("ya hay un daemon corriendo")
+        return 0
+
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Wnck", "3.0")
+    from gi.repository import GLib, Gtk, Wnck
+
+    with open(PID_FILE, "w") as f:
+        f.write(str(os.getpid()))
+
+    STICKY = Wnck.WindowState.STICKY
+
+    def key_of(win):
+        """Identificador estable de la aplicación: su clase X11 (WM_CLASS)."""
+        name = win.get_class_group_name() or win.get_class_instance_name()
+        return name.lower() if name else None
+
+    def is_candidate(win):
+        return win.get_window_type() == Wnck.WindowType.NORMAL and key_of(win)
+
+    def on_state_changed(win, changed, new_state):
+        if not (changed & STICKY) or not is_candidate(win):
+            return
+        key = key_of(win)
+        apps = load_apps()
+        if new_state & STICKY:
+            if key not in apps:
+                apps[key] = win.get_class_group_name() or key
+                save_apps(apps)
+                log(f"recordada: {key}")
+        elif key in apps:
+            del apps[key]
+            save_apps(apps)
+            log(f"olvidada: {key}")
+
+    def watch(win):
+        win.connect("state-changed", on_state_changed)
+
+    def apply_if_remembered(win):
+        if is_candidate(win) and not win.is_sticky() and key_of(win) in load_apps():
+            win.stick()
+        return False
+
+    def on_window_opened(_screen, win):
+        watch(win)
+        # Se aplica en el siguiente ciclo, cuando xfwm4 ya gestiona la ventana.
+        GLib.idle_add(apply_if_remembered, win)
+
+    screen = Wnck.Screen.get_default()
+    screen.force_update()
+    for win in screen.get_windows():
+        watch(win)  # las ya abiertas se vigilan, pero no se modifican al iniciar
+    screen.connect("window-opened", on_window_opened)
+
+    def quit_(*_):
+        Gtk.main_quit()
+        return GLib.SOURCE_REMOVE
+
+    try:
+        gi.require_version("GLibUnix", "2.0")
+        from gi.repository import GLibUnix
+        signal_add = GLibUnix.signal_add
+    except (ImportError, ValueError):
+        signal_add = GLib.unix_signal_add
+    signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, quit_)
+    signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, quit_)
+
+    log("iniciado")
+    try:
+        Gtk.main()
+    finally:
+        if running_pid() in (None, os.getpid()):
+            try:
+                os.remove(PID_FILE)
+            except FileNotFoundError:
+                pass
+        log("detenido")
+    return 0
+
+
+# ---------------------------------------------------------------- comandos
+
+def cmd_start():
+    if running_pid():
+        print("El daemon ya está corriendo.")
+        return 0
+    subprocess.Popen(
+        [sys.executable, os.path.abspath(__file__), "daemon"],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    for _ in range(30):
+        time.sleep(0.1)
+        if running_pid():
+            print("Daemon iniciado.")
+            return 0
+    print("No se pudo iniciar el daemon (prueba: sticky-windows daemon).", file=sys.stderr)
+    return 1
+
+
+def cmd_stop():
+    pid = running_pid()
+    if not pid:
+        print("El daemon no está corriendo.")
+        return 0
+    os.kill(pid, signal.SIGTERM)
+    for _ in range(30):
+        time.sleep(0.1)
+        if not running_pid():
+            break
+    print("Daemon detenido.")
+    return 0
+
+
+def cmd_status():
+    pid = running_pid()
+    print(f"Activo (pid {pid})." if pid else "Detenido.")
+    return 0 if pid else 3
+
+
+def cmd_list():
+    apps = load_apps()
+    if not apps:
+        print("No hay aplicaciones recordadas.")
+        return 0
+    width = max(len(k) for k in apps)
+    for key, name in sorted(apps.items()):
+        print(f"{key:<{width}}  {name}" if name.lower() != key else key)
+    return 0
+
+
+def cmd_forget(target):
+    apps = load_apps()
+    t = target.lower()
+    matches = [k for k, name in apps.items() if t in (k, str(name).lower())]
+    if not matches:
+        print(f"'{target}' no está en la lista. Usa: sticky-windows list", file=sys.stderr)
+        return 1
+    for k in matches:
+        del apps[k]
+        print(f"Olvidada: {k}")
+    save_apps(apps)
+    return 0
+
+
+ICON = "view-pin-symbolic"
+# En pausa se muestra el mismo pin atenuado (muchos temas no tienen un "unpin" distinto).
+OPACITY_ON, OPACITY_OFF = "1.0", "0.35"
+
+
+def refresh_genmon():
+    """Pide a los Generic Monitor de sticky-windows que se actualicen ya."""
+    try:
+        out = subprocess.run(
+            ["xfconf-query", "-c", "xfce4-panel", "-l", "-v"],
+            capture_output=True, text=True, timeout=3,
+        ).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return
+    ids = []
+    for line in out.splitlines():
+        parts = line.split(None, 1)
+        if len(parts) == 2 and parts[0].endswith("/command") and APP in parts[1]:
+            ids.append(parts[0].split("/")[2])  # /plugins/plugin-N/command
+    if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "xfce4-panel"],
+                      capture_output=True).returncode != 0:
+        return  # sin panel, xfce4-panel --plugin-event se quedaría esperando
+    for pid in ids:
+        # Sin esperar: el ícono se actualiza solo en el siguiente ciclo si esto falla.
+        subprocess.Popen(
+            ["timeout", "3", "xfce4-panel",
+             f"--plugin-event=genmon-{pid.split('-')[1]}:refresh:bool:true"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, start_new_session=True,
+        )
+
+
+def cmd_toggle():
+    rc = cmd_stop() if running_pid() else cmd_start()
+    refresh_genmon()
+    return rc
+
+
+def cmd_genmon():
+    from xml.sax.saxutils import escape
+
+    active = running_pid() is not None
+    apps = load_apps()
+    if active:
+        head = "Ventanas fijas recordadas: activo"
+    else:
+        head = "Ventanas fijas recordadas: en pausa"
+    if apps:
+        body = "\n".join(f"  • {name}" for name in sorted(apps.values(), key=str.lower))
+        body = f"Aplicaciones recordadas:\n{body}"
+    else:
+        body = "No hay aplicaciones recordadas."
+    action = "Clic para pausar" if active else "Clic para reanudar"
+    print(f"<icon>{ICON}</icon>")
+    print(f"<css>#genmon_imagebutton, .genmon_imagebutton, #genmon_image, .genmon_image {{ opacity: {OPACITY_ON if active else OPACITY_OFF}; }}</css>")
+    print(f"<iconclick>{escape(os.path.abspath(__file__))} toggle</iconclick>")
+    print(f"<tool>{escape(head)}\n\n{escape(body)}\n\n{action}</tool>")
+    return 0
+
+
+def main(argv):
+    if len(argv) < 2 or argv[1] in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return 0
+    cmd, args = argv[1], argv[2:]
+    if cmd == "daemon":
+        return run_daemon()
+    if cmd == "start":
+        return cmd_start()
+    if cmd == "stop":
+        return cmd_stop()
+    if cmd == "status":
+        return cmd_status()
+    if cmd == "toggle":
+        return cmd_toggle()
+    if cmd == "genmon":
+        return cmd_genmon()
+    if cmd == "list":
+        return cmd_list()
+    if cmd == "forget" and len(args) == 1:
+        return cmd_forget(args[0])
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
