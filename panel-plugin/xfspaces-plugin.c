@@ -608,63 +608,68 @@ xfspaces_text_width (PangoLayout                *layout,
   return width;
 }
 
-/* ¿Se distinguen los nombres acortados con "…" en max_w? No si lo que se
- * alcanza a ver es solo lo que todos tienen en común al principio, como en
- * "Área de trabajo 1", "Área de trabajo 2"… (ahí va mejor el número). */
+/* ¿Sirven los nombres acortados con "…" en max_w? Se tienen que ver al
+ * menos SHORT_MIN_CHARS letras de cada uno (si no, "CA…" dice poco) y más
+ * de lo que todos tienen en común al principio, como en "Área de trabajo 1",
+ * "Área de trabajo 2"… Si no, va mejor el número. */
+#define SHORT_MIN_CHARS 3
+
 static gboolean
-xfspaces_short_distinct (Xfspaces                    *xs,
-                         PangoLayout                 *layout,
-                         PangoFontDescription *const *fonts,
-                         gdouble                      scale,
-                         gint                         max_w)
+xfspaces_short_fits (Xfspaces                    *xs,
+                     PangoLayout                 *layout,
+                     PangoFontDescription *const *fonts,
+                     gdouble                      scale,
+                     gint                         max_w)
 {
   gint n, count = wnck_screen_get_workspace_count (xs->screen);
-  gchar *first = NULL, *shown;
-  glong common = -1;
-  gboolean distinct = TRUE;
-  guint st;
+  GPtrArray *texts = g_ptr_array_new_with_free_func (g_free);
+  glong common = G_MAXLONG, need;
+  gboolean fits = TRUE;
+  guint i, st;
 
   for (n = 0; n < count; n++)
     {
       WnckWorkspace *workspace = wnck_screen_get_workspace (xs->screen, n);
-      gchar *text = workspace != NULL ? xfspaces_label_text (xs, workspace, NAME_FULL) : NULL;
-      const gchar *a, *b;
+
+      if (workspace != NULL)
+        g_ptr_array_add (texts, xfspaces_label_text (xs, workspace, NAME_FULL));
+    }
+  /* lo que todos tienen en común al principio (con uno solo, nada) */
+  if (texts->len < 2)
+    common = 0;
+  for (i = 1; i < texts->len; i++)
+    {
+      const gchar *a = texts->pdata[0], *b = texts->pdata[i];
       glong same = 0;
 
-      if (text == NULL)
-        continue;
-      if (first == NULL)
-        {
-          first = text;
-          common = g_utf8_strlen (first, -1);
-          continue;
-        }
-      for (a = first, b = text; *a != '\0' && *b != '\0' && same < common;
+      for (; *a != '\0' && *b != '\0' && same < common;
            a = g_utf8_next_char (a), b = g_utf8_next_char (b), same++)
         if (g_utf8_get_char (a) != g_utf8_get_char (b))
           break;
       common = MIN (common, same);
-      g_free (text);
     }
-  if (first == NULL || common < 0 || count < 2)
+  need = MAX (common + 1, SHORT_MIN_CHARS);
+
+  for (i = 0; i < texts->len && fits; i++)
     {
-      g_free (first);
-      return TRUE;
+      const gchar *text = texts->pdata[i];
+      gchar *shown;
+
+      if (g_utf8_strlen (text, -1) <= need)
+        shown = g_strdup (text);
+      else
+        {
+          gchar *head = g_strndup (text, g_utf8_offset_to_pointer (text, need) - text);
+
+          shown = g_strconcat (head, "…", NULL);
+          g_free (head);
+        }
+      for (st = 0; st < N_STYLE_STATES && fits; st++)
+        fits = xfspaces_text_width (layout, fonts[st], scale, shown) <= max_w;
+      g_free (shown);
     }
-
-  /* lo común, la primera letra distinta y el "…" */
-  {
-    const gchar *end = g_utf8_offset_to_pointer (first, MIN (common + 1, g_utf8_strlen (first, -1)));
-    gchar *head = g_strndup (first, end - first);
-
-    shown = g_strconcat (head, "…", NULL);
-    g_free (head);
-  }
-  for (st = 0; st < N_STYLE_STATES && distinct; st++)
-    distinct = xfspaces_text_width (layout, fonts[st], scale, shown) <= max_w;
-  g_free (shown);
-  g_free (first);
-  return distinct;
+  g_ptr_array_unref (texts);
+  return fits;
 }
 
 /* Las etiquetas con texto que puede no caber (en un panel vertical con
@@ -722,9 +727,9 @@ xfspaces_fit (gpointer data)
 
   layout = gtk_widget_create_pango_layout (xs->pager, NULL);
   xfspaces_state_fonts (xs, layout, fonts);
-  /* acortados, si así se distinguen; si no, el número */
+  /* acortados, si así se leen y se distinguen; si no, el número */
   if (forms[1] == NAME_SHORT
-      && !xfspaces_short_distinct (xs, layout, fonts, scale, avail))
+      && !xfspaces_short_fits (xs, layout, fonts, scale, avail))
     forms[1] = NAME_NUMBER;
   for (f = 0; f < 2; f++)
     for (i = 0; i < (gint) G_N_ELEMENTS (name_scales); i++)
@@ -1815,11 +1820,10 @@ xfspaces_mini_name_fit (Xfspaces                    *xs,
 
   if (max_w < 6 || max_h < 6)
     return FALSE;
-  /* acortados solo si así se distinguen; si no, el número */
+  /* acortados solo si así se leen y se distinguen; si no, el número */
   if (forms[1] == NAME_SHORT
-      && (max_w < 24 || !xfspaces_short_distinct (xs, layout, fonts,
-                                                  name_scales[G_N_ELEMENTS (name_scales) - 1],
-                                                  max_w)))
+      && !xfspaces_short_fits (xs, layout, fonts,
+                               name_scales[G_N_ELEMENTS (name_scales) - 1], max_w))
     forms[1] = NAME_NUMBER;
   for (f = 0; f < 2; f++)
     for (i = 0; i < (gint) G_N_ELEMENTS (name_scales); i++)
