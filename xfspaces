@@ -1,15 +1,11 @@
 #!/usr/bin/env python3
 """xfspaces: mejoras de workspaces para XFCE.
 
-Ventanas fijas recordadas
-    Marca "Siempre en el espacio de trabajo visible" en el menú de una ventana
-    y la aplicación queda recordada; desmárcalo y se olvida. Las ventanas
-    nuevas de una aplicación recordada se abren ya marcadas.
-
 Workspace de cada aplicación
     Una aplicación se abre siempre en su workspace, aunque la lances desde
-    otro o se inicie sola al iniciar sesión (solo su primera ventana: las
-    siguientes quedan donde las abras).
+    otro o se inicie sola al iniciar sesión (normalmente solo su primera
+    ventana: las siguientes quedan donde las abras), o siempre visible, en
+    todos los workspaces (todas sus ventanas).
 
 Abrir donde se lanzó
     Si lanzas una aplicación y te cambias de workspace mientras carga, su
@@ -33,14 +29,12 @@ Uso:
     xfspaces preferences                      muestra las opciones en un diálogo
                                               (Propiedades del plugin del panel)
 
-    xfspaces sticky on | off                  activa / desactiva las ventanas fijas
-    xfspaces sticky list                      muestra las aplicaciones recordadas
-    xfspaces sticky forget APP                olvida una aplicación
-
     xfspaces assign on | off                  activa / desactiva el workspace de
                                               cada aplicación
     xfspaces assign list                      muestra las aplicaciones y su workspace
     xfspaces assign APP WS                    APP se abre siempre en WS
+    xfspaces assign APP siempre               APP se abre siempre visible (en
+                                              todos los workspaces)
     xfspaces assign forget APP                APP se abre donde se lance
 
     xfspaces launch on | off                  activa / desactiva abrir cada
@@ -99,7 +93,7 @@ DESKTOPS_DIR = os.environ.get("XFSPACES_DESKTOPS",
 DESKTOP_CHANNEL = os.environ.get("XFSPACES_CHANNEL", "xfce4-desktop")
 FAKE_ACTIVE = os.environ.get("XFSPACES_FAKE_ACTIVE")   # solo para pruebas
 
-FEATURE_DEFAULTS = {"sticky": True, "assign": True, "launch": True,
+FEATURE_DEFAULTS = {"assign": True, "launch": True,
                     "wallpaper": False, "icons": False,
                     # el workspace de cada aplicación, solo para su primera ventana
                     "assign-first-only": True}
@@ -147,24 +141,46 @@ def set_feature(name, value):
     write_json(FEATURES_FILE, data)
 
 
-def load_apps():
-    """Ventanas fijas recordadas: {clase: nombre legible}."""
-    return read_json(STICKY_FILE)
+STICKY = "sticky"   # el "workspace" de una aplicación siempre visible
 
 
-def save_apps(apps):
-    write_json(STICKY_FILE, apps)
+def valid_target(ws):
+    return ws == STICKY or (isinstance(ws, int) and not isinstance(ws, bool) and ws >= 0)
+
+
+def migrate_sticky():
+    """Las ventanas fijas recordadas de antes (sticky.json, {clase: nombre})
+    pasan a la lista de aplicaciones como siempre visibles. Queda un respaldo."""
+    old = read_json(STICKY_FILE)
+    if not os.path.exists(STICKY_FILE):
+        return
+    rules = read_json(ASSIGN_FILE)
+    for key, name in old.items():
+        if key not in rules:
+            rules[key] = {"name": str(name or key), "workspace": STICKY}
+    write_json(ASSIGN_FILE, rules)
+    try:
+        os.replace(STICKY_FILE, STICKY_FILE + ".migrado")
+    except FileNotFoundError:
+        pass                                # otro proceso ya la migró
 
 
 def load_assign():
     """Workspace de cada aplicación: {clase: {"name": nombre, "workspace": n}}
-    (workspaces desde 0). Las entradas que no sirven se ignoran."""
+    (workspaces desde 0, o "sticky": siempre visible). Las entradas que no
+    sirven se ignoran."""
+    if os.path.exists(STICKY_FILE):
+        migrate_sticky()
     rules = {}
     for key, rule in read_json(ASSIGN_FILE).items():
-        if isinstance(rule, dict) and isinstance(rule.get("workspace"), int) \
-                and rule["workspace"] >= 0:
+        if isinstance(rule, dict) and valid_target(rule.get("workspace")):
             rules[key] = {"name": str(rule.get("name") or key), "workspace": rule["workspace"]}
     return rules
+
+
+def target_label(ws, names):
+    """Cómo se muestra el workspace de una aplicación."""
+    return "siempre visible" if ws == STICKY else ws_label(ws, names)
 
 
 def save_assign(rules):
@@ -884,8 +900,8 @@ def run_daemon():
         ws = screen.get_active_workspace()
         return ws.get_number() if ws else None
 
-    # ------------------------------------------------ ventanas fijas recordadas
-    STICKY = Wnck.WindowState.STICKY
+    # ------------------------------------------------ workspace de cada aplicación
+    load_assign()     # al arrancar, las ventanas fijas de antes pasan a la lista
 
     def key_of(win):
         """Identificador estable de la aplicación: su clase X11 (WM_CLASS)."""
@@ -895,47 +911,20 @@ def run_daemon():
     def is_candidate(win):
         return win.get_window_type() == Wnck.WindowType.NORMAL and key_of(win)
 
-    def on_state_changed(win, changed, new_state):
-        if not features["sticky"] or not (changed & STICKY) or not is_candidate(win):
-            return
-        key = key_of(win)
-        apps = load_apps()
-        if new_state & STICKY:
-            if key not in apps:
-                apps[key] = win.get_class_group_name() or key
-                save_apps(apps)
-                log(f"ventana fija recordada: {key}")
-        elif key in apps:
-            del apps[key]
-            save_apps(apps)
-            log(f"ventana fija olvidada: {key}")
-
-    def apply_if_remembered(win):
-        if (features["sticky"] and is_candidate(win) and not win.is_sticky()
-                and key_of(win) in load_apps()):
-            win.stick()
-        return False
-
-    def on_window_opened(_screen, win):
-        win.connect("state-changed", on_state_changed)
-        # Se aplica en el siguiente ciclo, cuando xfwm4 ya gestiona la ventana.
-        GLib.idle_add(apply_if_remembered, win)
-
-    for win in screen.get_windows():
-        win.connect("state-changed", on_state_changed)  # las abiertas no se modifican
-    screen.connect("window-opened", on_window_opened)
-
-    # ------------------------------------------------ workspace de cada aplicación
     def assign_target(win):
-        """El workspace al que va la ventana, o None. Normalmente solo la
-        primera ventana de la aplicación (las siguientes quedan donde se
-        abran), y no las fijas (están en todos)."""
+        """El workspace al que va la ventana, STICKY si va siempre visible, o
+        None. Siempre visibles, todas las ventanas nuevas de la aplicación; a
+        un workspace, normalmente solo la primera (las siguientes quedan donde
+        se abran). Marcar o desmarcar "siempre visible" en el menú de una
+        ventana no cambia nada aquí: lo que vale es la lista."""
         if not features["assign"] or not is_candidate(win) or win.is_sticky():
             return None
         key = key_of(win)
         rule = load_assign().get(key)
-        if rule is None or (features["sticky"] and key in load_apps()):
+        if rule is None:
             return None
+        if rule["workspace"] == STICKY:
+            return STICKY
         ws = screen.get_workspace(rule["workspace"])
         if ws is None or win.get_workspace() == ws:
             return None
@@ -945,9 +934,13 @@ def run_daemon():
         return ws
 
     def apply_assign(win):
-        """Lleva la ventana al workspace de su aplicación. ¿La movió?"""
+        """Lleva la ventana al workspace de su aplicación, o la deja siempre
+        visible. ¿Hizo algo?"""
         ws = assign_target(win)
-        if ws is not None:
+        if ws == STICKY:
+            win.stick()
+            log(f"{key_of(win)}: abierta siempre visible")
+        elif ws is not None:
             win.move_to_workspace(ws)
             log(f"{key_of(win)}: abierta en {ws.get_name()}")
         return ws is not None
@@ -1088,8 +1081,7 @@ def run_daemon():
     signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, quit_)
     signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, quit_)
 
-    log(f"iniciado (ventanas fijas: {'sí' if features['sticky'] else 'no'}, "
-        f"workspace por aplicación: {'sí' if features['assign'] else 'no'}, "
+    log(f"iniciado (workspace por aplicación: {'sí' if features['assign'] else 'no'}, "
         f"abrir donde se lanzó: {'sí' if features['launch'] else 'no'}, "
         f"fondos: {describe_wallpaper()}, íconos: {describe_icons()})")
     try:
@@ -1141,8 +1133,6 @@ def cmd_status():
     pid = running_pid()
     f = load_features()
     print(f"Daemon: {'activo (pid %d)' % pid if pid else 'detenido'}")
-    print(f"Ventanas fijas recordadas: {'activado' if f['sticky'] else 'desactivado'} "
-          f"({len(load_apps())} apps)")
     print(f"Workspace de cada aplicación: {'activado' if f['assign'] else 'desactivado'} "
           f"({len(load_assign())} apps)")
     print(f"Abrir donde se lanzó: {'activado' if f['launch'] else 'desactivado'}")
@@ -1155,44 +1145,6 @@ def cmd_toggle():
     rc = cmd_stop() if running_pid() else cmd_start()
     refresh_genmon()
     return rc
-
-
-# ================================================================ comandos: ventanas fijas
-
-def cmd_sticky(args):
-    if args in (["on"], ["off"]):
-        set_feature("sticky", args[0] == "on")
-        print(f"Ventanas fijas recordadas: {'activado' if args[0] == 'on' else 'desactivado'}.")
-        refresh_genmon()
-        return 0
-    if args == ["list"]:
-        apps = load_apps()
-        if not apps:
-            print("No hay aplicaciones recordadas.")
-            return 0
-        width = max(len(k) for k in apps)
-        for key, name in sorted(apps.items()):
-            print(f"{key:<{width}}  {name}" if name.lower() != key else key)
-        return 0
-    if len(args) == 2 and args[0] == "forget":
-        return sticky_forget(args[1])
-    print(__doc__.strip(), file=sys.stderr)
-    return 2
-
-
-def sticky_forget(target):
-    apps = load_apps()
-    t = target.lower()
-    matches = [k for k, name in apps.items() if t in (k, str(name).lower())]
-    if not matches:
-        print(f"'{target}' no está en la lista. Usa: xfspaces sticky list", file=sys.stderr)
-        return 1
-    for k in matches:
-        del apps[k]
-        print(f"Olvidada: {k}")
-    save_apps(apps)
-    refresh_genmon()
-    return 0
 
 
 # ================================================================ comandos: workspace de cada aplicación
@@ -1211,18 +1163,22 @@ def cmd_assign(args):
         names = workspace_names()
         width = max(len(r["name"]) for r in rules.values())
         for key, rule in sorted(rules.items(), key=lambda kv: kv[1]["name"].lower()):
-            print(f"{rule['name']:<{width}}  {ws_label(rule['workspace'], names)}")
+            print(f"{rule['name']:<{width}}  {target_label(rule['workspace'], names)}")
         return 0
     if len(args) == 2 and args[0] == "forget":
         return assign_forget(args[1])
     if len(args) == 2:
-        try:
-            ws = parse_workspaces([args[1]], workspace_names())[0]
-        except ValueError as e:
-            print(e, file=sys.stderr)
-            return 1
+        if args[1].lower() in ("siempre", "sticky", "todos"):
+            ws = STICKY
+        else:
+            try:
+                ws = parse_workspaces([args[1]], workspace_names())[0]
+            except ValueError as e:
+                print(e, file=sys.stderr)
+                return 1
         assign_set(args[0].lower(), args[0], ws)
-        print(f"{args[0]} se abre en {ws_label(ws, workspace_names())}.")
+        where = "siempre visible" if ws == STICKY else f"en {ws_label(ws, workspace_names())}"
+        print(f"{args[0]} se abre {where}.")
         return 0
     print(__doc__.strip(), file=sys.stderr)
     return 2
@@ -1417,16 +1373,12 @@ def status_lines(active):
     """Estado de xfspaces para un tooltip (ícono de genmon y plugin del panel)."""
     f = load_features()
     lines = ["xfspaces: " + ("activo" if active else "en pausa"), ""]
-    if f["sticky"]:
-        names = sorted(load_apps().values(), key=str.lower)
-        lines.append("Ventanas fijas recordadas: " + (", ".join(names) if names else "ninguna"))
-    else:
-        lines.append("Ventanas fijas recordadas: desactivado")
     if f["assign"]:
         names = workspace_names()
         rules = sorted(load_assign().values(), key=lambda r: r["name"].lower())
         lines.append("Workspace de cada aplicación: " + (", ".join(
-            f"{r['name']} → {ws_label(r['workspace'], names)}" for r in rules) or "ninguna"))
+            f"{r['name']} → {target_label(r['workspace'], names)}" for r in rules)
+            or "ninguna"))
     else:
         lines.append("Workspace de cada aplicación: desactivado")
     lines.append("Abrir donde se lanzó: " + ("activado" if f["launch"] else "desactivado"))
@@ -1487,23 +1439,6 @@ def cmd_menu():
     pause.connect("activate", lambda *_: cmd_toggle())
     add(Gtk.SeparatorMenuItem())
 
-    # Ventanas fijas
-    add(title("Ventanas fijas recordadas"))
-    sticky = add(Gtk.CheckMenuItem(label="Activado"))
-    sticky.set_active(f["sticky"])
-    sticky.connect("toggled", lambda w: (set_feature("sticky", w.get_active()), refresh_genmon()))
-    apps = load_apps()
-    remembered = add(Gtk.MenuItem(label=f"Aplicaciones recordadas ({len(apps)})"))
-    sub = Gtk.Menu()
-    if apps:
-        for key, name in sorted(apps.items(), key=lambda kv: kv[1].lower()):
-            item = add(Gtk.MenuItem(label=f"Olvidar {name}"), sub)
-            item.connect("activate", action(sticky_forget, key))
-    else:
-        add(Gtk.MenuItem(label="Ninguna"), sub).set_sensitive(False)
-    remembered.set_submenu(sub)
-    add(Gtk.SeparatorMenuItem())
-
     # Workspace de cada aplicación
     add(title("Workspace de cada aplicación"))
     assign = add(Gtk.CheckMenuItem(label="Activado"))
@@ -1518,7 +1453,7 @@ def cmd_menu():
     if rules:
         for key, rule in sorted(rules.items(), key=lambda kv: kv[1]["name"].lower()):
             item = add(Gtk.MenuItem(
-                label=f"Olvidar {rule['name']} ({ws_label(rule['workspace'], names)})"), sub)
+                label=f"Olvidar {rule['name']} ({target_label(rule['workspace'], names)})"), sub)
             item.connect("activate", action(assign_forget, key))
     else:
         add(Gtk.MenuItem(label="Ninguna"), sub).set_sensitive(False)
@@ -1810,9 +1745,9 @@ def cmd_preferences(args):
         state = label("", dim=True, wrap=True)
 
         def show_state(active):
-            state.set_text("Recuerda las ventanas fijas y administra los fondos y los íconos."
-                           if active else
-                           "En pausa: no recuerda ventanas ni administra fondos ni íconos.")
+            state.set_text("Abre las aplicaciones en su workspace y administra los fondos y "
+                           "los íconos." if active else
+                           "En pausa: no mueve ventanas ni administra fondos ni íconos.")
 
         def set_active(on):
             if on != (running_pid() is not None):
@@ -2139,41 +2074,6 @@ def cmd_preferences(args):
         box.pack_start(settings, False, False, 0)
         box.connect("map", sync)
 
-    # ------------------------------------------------ Ventanas fijas
-    def build_sticky(nb):
-        f = load_features()
-        box = page(nb, "Ventanas fijas")
-        box.pack_start(heading("Ventanas fijas recordadas"), False, False, 0)
-        box.pack_start(label("Marca «Siempre en el espacio de trabajo visible» en el menú de una "
-                             "ventana y su aplicación queda recordada: sus ventanas nuevas se "
-                             "abren ya marcadas.", dim=True, wrap=True), False, False, 0)
-        switch_row(box, "Activado", f["sticky"], after(lambda on: set_feature("sticky", on)))
-
-        box.pack_start(heading("Aplicaciones recordadas"), False, False, 6)
-        listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
-        placeholder = label("Ninguna", dim=True)
-        placeholder.set_margin_start(6)
-        placeholder.show()
-        listbox.set_placeholder(placeholder)
-
-        def forget(button, key, row):
-            apps = load_apps()
-            apps.pop(key, None)
-            save_apps(apps)
-            refresh_genmon()
-            listbox.remove(row)
-
-        for key, name in sorted(load_apps().items(), key=lambda kv: str(kv[1]).lower()):
-            row = Gtk.ListBoxRow()
-            line = Gtk.Box(spacing=12, border_width=4)
-            line.pack_start(label(str(name)), True, True, 6)
-            button = Gtk.Button(label="Olvidar")
-            button.connect("clicked", forget, key, row)
-            line.pack_end(button, False, False, 0)
-            row.add(line)
-            listbox.add(row)
-        box.pack_start(scrolled(listbox, 160), True, True, 0)
-
     # ------------------------------------------------ Workspace de cada aplicación
     def open_apps():
         """Las aplicaciones con ventanas abiertas: {clase: nombre}, como las ve el daemon."""
@@ -2197,15 +2097,20 @@ def cmd_preferences(args):
         box = page(nb, "Aplicaciones")
         box.pack_start(heading("Workspace de cada aplicación"), False, False, 0)
         box.pack_start(label("Cada aplicación de la lista se abre en su workspace, aunque la "
-                             "lances desde otro o se inicie sola al iniciar sesión. También se "
-                             "elige con el clic derecho en un ícono del selector (vista de "
-                             "íconos).", dim=True, wrap=True), False, False, 0)
+                             "lances desde otro o se inicie sola al iniciar sesión, o siempre "
+                             "visible, en todos los workspaces. El workspace también se elige "
+                             "con el clic derecho en un ícono del selector (vista de íconos). "
+                             "Marcar «Siempre en el espacio de trabajo visible» en el menú de "
+                             "una ventana vale solo para esa ventana.", dim=True, wrap=True),
+                       False, False, 0)
         switch_row(box, "Activado", f["assign"], after(lambda on: set_feature("assign", on)))
 
         # Solo la primera ventana: desmarcarlo lleva también las ventanas que abras
         # a propósito en otro workspace; se pide confirmar y queda una advertencia.
         first_row = Gtk.Box(spacing=12)
         first_row.pack_start(label("Solo la primera ventana de cada aplicación"), True, True, 0)
+        first_row.set_tooltip_text("Las aplicaciones siempre visibles lo son con todas sus "
+                                   "ventanas.")
         first_only = Gtk.Switch(active=f["assign-first-only"], valign=Gtk.Align.CENTER)
         first_row.pack_end(first_only, False, False, 0)
         box.pack_start(first_row, False, False, 0)
@@ -2274,11 +2179,18 @@ def cmd_preferences(args):
         listbox.set_placeholder(placeholder)
 
         def workspace_combo(selected):
+            """Los workspaces y "Siempre visible" (en todos)."""
             combo = Gtk.ComboBoxText(valign=Gtk.Align.CENTER)
-            for n in range(max(len(names), selected + 1)):
+            count = max(len(names), selected + 1 if isinstance(selected, int) else 0)
+            for n in range(count):
                 combo.append(str(n), ws_label(n, names))
+            combo.append(STICKY, "Siempre visible")
             combo.set_active_id(str(selected))
             return combo
+
+        def combo_target(combo):
+            value = combo.get_active_id()
+            return value if value == STICKY else int(value)
 
         rows = {}
 
@@ -2288,7 +2200,7 @@ def cmd_preferences(args):
             line.pack_start(label(rule["name"]), True, True, 6)
             combo = workspace_combo(rule["workspace"])
             combo.connect("changed", lambda w: (
-                assign_set(key, rule["name"], int(w.get_active_id())), refresh_genmon()))
+                assign_set(key, rule["name"], combo_target(w)), refresh_genmon()))
             button = Gtk.Button(label="Olvidar")
 
             def forget(_b):
@@ -2335,7 +2247,7 @@ def cmd_preferences(args):
             key = apps_combo.get_active_id()
             if key is None:
                 return
-            rule = {"name": running[key], "workspace": int(ws_combo.get_active_id())}
+            rule = {"name": running[key], "workspace": combo_target(ws_combo)}
             assign_set(key, rule["name"], rule["workspace"])
             add_row(key, rule)
             fill_apps()
@@ -2540,7 +2452,7 @@ def cmd_preferences(args):
         dialog.connect("response", lambda d, _r: d.destroy())
         nb = Gtk.Notebook(border_width=6)
         for build in (build_general, build_style if base else None,
-                      build_sticky, build_assign, build_wallpaper, build_icons):
+                      build_assign, build_wallpaper, build_icons):
             if build:
                 build(nb)
         dialog.get_content_area().pack_start(nb, True, True, 0)
@@ -2562,8 +2474,6 @@ def main(argv):
               "menu": cmd_menu, "tooltip": cmd_tooltip}
     if cmd in simple and not args:
         return simple[cmd]()
-    if cmd == "sticky":
-        return cmd_sticky(args)
     if cmd == "assign":
         return cmd_assign(args)
     if cmd == "launch" and args in (["on"], ["off"]):

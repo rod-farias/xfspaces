@@ -211,7 +211,7 @@ with open(ACTIVE, "w") as f:
 env = dict(os.environ, XFSPACES_FAKE_ACTIVE=ACTIVE)
 BIN = [sys.executable, os.path.join(ROOT, "xfspaces")]
 xf.write_json(os.path.join(CFG, "features.json"),
-              {"sticky": False, "wallpaper": False, "icons": False})
+              {"assign": False, "launch": False, "wallpaper": False, "icons": False})
 daemon = subprocess.Popen(BIN + ["daemon"], env=env,
                           stderr=open(os.path.join(WORK, "daemon.log"), "w"))
 time.sleep(1.5)

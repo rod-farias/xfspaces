@@ -11,7 +11,7 @@ export XFSPACES_CHANNEL=$CH XFSPACES_CONFIG=$WORK/cfg XFSPACES_STATE=$WORK/state
        XFSPACES_FAKE_ACTIVE=$WORK/active XFSPACES_DATA=$WORK/data \
        XFSPACES_PIDFILE=$WORK/xfspaces.pid
 mkdir -p "$XFSPACES_CONFIG"
-features() { echo "{\"sticky\": false, \"wallpaper\": $1}" > "$XFSPACES_CONFIG/features.json"; }
+features() { echo "{\"assign\": false, \"launch\": false, \"wallpaper\": $1}" > "$XFSPACES_CONFIG/features.json"; }
 features true
 : > "$WORK/marks.tsv"
 PASS=0 FAIL=0

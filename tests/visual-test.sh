@@ -20,7 +20,7 @@ stop_guard() { [ -n "${GUARD:-}" ] && kill "$GUARD" 2>/dev/null && wait "$GUARD"
 export XFSPACES_CONFIG=$WORK/cfg XFSPACES_STATE=$WORK/state XFSPACES_DATA=$WORK/data \
        XFSPACES_PIDFILE=$WORK/xfspaces.pid
 mkdir -p "$XFSPACES_CONFIG"
-echo '{"sticky": false, "wallpaper": true}' > "$XFSPACES_CONFIG/features.json"
+echo '{"assign": false, "launch": false, "wallpaper": true}' > "$XFSPACES_CONFIG/features.json"
 GEOM=$(S xrandr --query | sed -n 's/.* connected \(primary \)\?\([0-9]*x[0-9]*\)+0+0.*/\2/p' | head -1)
 
 # Dos daemons con los fondos activados se pelearían entre sí.

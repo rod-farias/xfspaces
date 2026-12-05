@@ -2116,8 +2116,11 @@ xfspaces_app_name (WnckWindow *window)
   return name != NULL && *name != '\0' ? name : NULL;
 }
 
+#define ASSIGNED_NONE   -1
+#define ASSIGNED_STICKY -2   /* siempre visible, en todos los workspaces */
+
 /* El workspace (desde 0) en que se abre la aplicación, según assign.json de
- * xfspaces, o -1. */
+ * xfspaces, ASSIGNED_STICKY o ASSIGNED_NONE. */
 static gint
 xfspaces_assigned_workspace (const gchar *app)
 {
@@ -2128,22 +2131,23 @@ xfspaces_assigned_workspace (const gchar *app)
   gchar *contents = NULL, *key, *escaped, *pattern;
   GMatchInfo *match = NULL;
   GRegex *regex;
-  gint result = -1;
+  gint result = ASSIGNED_NONE;
 
   if (!g_file_get_contents (path, &contents, NULL, NULL))
     {
       g_free (path);
-      return -1;
+      return ASSIGNED_NONE;
     }
   key = g_utf8_strdown (app, -1);
   escaped = g_regex_escape_string (key, -1);
-  pattern = g_strdup_printf ("\"%s\"\\s*:\\s*\\{[^}]*\"workspace\"\\s*:\\s*(\\d+)", escaped);
+  pattern = g_strdup_printf ("\"%s\"\\s*:\\s*\\{[^}]*\"workspace\"\\s*:\\s*(\\d+|\"sticky\")",
+                             escaped);
   regex = g_regex_new (pattern, 0, 0, NULL);
   if (regex != NULL && g_regex_match (regex, contents, 0, &match))
     {
       gchar *number = g_match_info_fetch (match, 1);
 
-      result = (gint) g_ascii_strtoll (number, NULL, 10);
+      result = number[0] == '"' ? ASSIGNED_STICKY : (gint) g_ascii_strtoll (number, NULL, 10);
       g_free (number);
     }
   g_match_info_free (match);
@@ -2240,6 +2244,8 @@ xfspaces_assign_menu_item (Xfspaces   *xs,
   text = other != NULL
          ? g_strdup_printf ("Abrir siempre en este workspace (ahora: %s)",
                             wnck_workspace_get_name (other))
+         : assigned == ASSIGNED_STICKY
+         ? g_strdup ("Abrir siempre en este workspace (ahora: siempre visible)")
          : g_strdup ("Abrir siempre en este workspace");
   item = gtk_check_menu_item_new_with_label (text);
   g_free (text);

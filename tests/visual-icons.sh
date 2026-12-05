@@ -25,7 +25,7 @@ export XFSPACES_CONFIG=$WORK/cfg XFSPACES_STATE=$WORK/state XFSPACES_PIDFILE=$WO
 # Mismo disco que el escritorio (mover entre discos no es instantáneo).
 export XFSPACES_DESKTOPS=$(mktemp -d "$HOME/.cache/xfspaces-visual-XXXX")
 mkdir -p "$XFSPACES_CONFIG"
-echo '{"sticky": false, "wallpaper": false, "icons": true}' > "$XFSPACES_CONFIG/features.json"
+echo '{"assign": false, "launch": false, "wallpaper": false, "icons": true}' > "$XFSPACES_CONFIG/features.json"
 python3 - "$DESK" "$XFSPACES_CONFIG/icons.json" <<'PYEND'
 import json, os, sys
 names = [n for n in os.listdir(sys.argv[1]) if not n.startswith(".")]
