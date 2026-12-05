@@ -8,6 +8,7 @@ Mejoras de workspaces para XFCE, sin modificar XFCE: un pequeño daemon que agre
 - **Abrir donde se lanzó.** Si lanzas una aplicación y te cambias de workspace mientras carga, su ventana se abre en el workspace donde la lanzaste, no en el que estás viendo.
 - **Fondos por workspace.** Los servicios de fondos de pantalla (Variety, WallpaperDownloader, wallutils, tus propios scripts) ponen la misma imagen en todos los workspaces. xfspaces decide dónde se aplica cada fondo nuevo: en algunos workspaces, por turnos, o solo en el que estás viendo.
 - **Atajos de workspaces.** Encuentra los atajos de teclado de XFCE relacionados con los workspaces (ir a uno, mover la ventana, agregar o quitar workspaces…) y los muestra en sus menús y en Propiedades.
+- **Volver al workspace anterior.** `xfspaces back`, en un atajo de teclado, te lleva al workspace en que estabas antes; si lo vuelves a apretar, de vuelta a donde estabas.
 - **Íconos por workspace.** XFCE muestra los mismos archivos en el escritorio de todos los workspaces. Con xfspaces, cada workspace tiene los suyos: lo que dejas en el escritorio de CASA no aparece en TRABAJO.
 
 Cada característica se activa por separado. El workspace de cada aplicación y abrir donde se lanzó vienen activados; los fondos y los íconos por workspace, desactivados.
@@ -95,6 +96,7 @@ En la vista de **íconos**:
 - **Separación entre workspaces:** un relleno a sus lados, propio de los botones y de la vista de íconos. Las miniaturas no llevan: miden en proporción a la pantalla.
 - **Separadores:** líneas tenues entre los workspaces y en los bordes del plugin.
 - **Rueda del mouse** para cambiar de workspace, y si después del último se vuelve al primero.
+- **Marcar los workspaces con ventanas que piden atención** (activado de fábrica): cuando una ventana de otro workspace pide atención (un mensaje nuevo, una descarga terminada, un diálogo que quiere el foco), su workspace muestra un puntito del color de advertencia del tema, en la esquina de arriba a la derecha. En la vista de íconos el punto va sobre el ícono de esa aplicación; con el botón único, sobre el botón (y junto al workspace en su lista). Desaparece al ir a ese workspace o cuando la ventana deja de pedirla. Las ventanas siempre visibles no cuentan.
 - **Estilo** (pestaña aparte): el del sistema o uno personalizado para el selector (botones, miniaturas e íconos), con fondo (con transparencia), fondo con el mouse encima (elegido, o calculado para que el texto se siga leyendo), letra y color de la letra distintos para el workspace activo y los demás.
 
 #### Nombres que no caben
@@ -152,6 +154,14 @@ Están en:
 - `xfspaces shortcuts`.
 
 Se cambian en el mismo XFCE: *Configuración → Gestor de ventanas → Teclado*, o *Configuración → Teclado → Atajos de aplicaciones* para los comandos.
+
+### Volver al workspace anterior
+
+`xfspaces back` va al workspace en que estabas antes del actual, esté donde esté: si lo vuelves a usar, regresa. Está pensado para un atajo de teclado. Lo más simple: *Propiedades → Atajos* avisa cuando no tiene y ofrece un botón que lo crea, o `xfspaces back --bind`. Los dos usan la primera tecla libre de Super+Tab, Super+Retroceso, Super+Escape, Ctrl+Super+Tab y Alt+Super+Tab (XFCE usa Super+Tab de fábrica para cambiar entre las ventanas de una aplicación); una tecla está ocupada si la usa cualquier atajo del gestor de ventanas o de aplicaciones, personalizado o de fábrica. A mano: en *Configuración → Teclado → Atajos de aplicaciones → Añadir*, el comando `xfspaces back` y una tecla. Después el atajo aparece como *Volver al workspace anterior* entre los atajos de workspaces.
+
+Si el atajo no hace nada, probablemente `~/.local/bin` no está en el `PATH` de tu sesión: escribe la ruta completa, `/home/tú/.local/bin/xfspaces back` (XFCE no expande `~` en los atajos).
+
+El workspace anterior lo anota el daemon: no funciona mientras xfspaces está en pausa, y recién iniciado no hay ninguno hasta que cambies una vez.
 
 ### Fondos por workspace
 
@@ -213,6 +223,8 @@ xfspaces start | stop | toggle           controla el daemon en esta sesión
 xfspaces daemon                          ejecuta el daemon en primer plano (útil para depurar)
 xfspaces menu                            abre el menú de xfspaces
 xfspaces preferences                     abre las opciones en un diálogo
+xfspaces back                            vuelve al workspace anterior
+xfspaces back --bind                     le asigna un atajo de teclado (la primera tecla libre)
 xfspaces --version                       muestra la versión
 
 xfspaces assign on | off                 activa / desactiva el workspace de cada aplicación
@@ -241,6 +253,8 @@ xfspaces shortcuts                       muestra los atajos de teclado de XFCE r
 
 - **Workspace de cada aplicación:** el daemon usa libwnck para observar las ventanas. Cuando aparece una ventana normal de una aplicación de la lista (por su clase X11, `WM_CLASS`, guardada en `~/.config/xfspaces/assign.json`), la marca siempre visible o, si es la única de esa aplicación, la mueve a su workspace. Las ventanas fijas de versiones anteriores (`sticky.json`) pasan solas a esa lista como siempre visibles; queda un respaldo, `sticky.json.migrado`.
 - **Abrir donde se lanzó:** el daemon anota en qué workspace estabas en cada momento, y escucha los avisos de inicio que mandan el panel, los menús y los lanzadores al abrir una aplicación (`_NET_STARTUP_INFO`, con su identificador, su programa, su `.desktop` y a veces su workspace). Cuando aparece una ventana, averigua cuándo y desde dónde se lanzó su aplicación, por orden: por su identificador de inicio (`_NET_STARTUP_ID`), si llegó su aviso o trae la hora del lanzamiento; por un aviso reciente de su misma aplicación (su clase de ventana, la de su `.desktop` o su programa), aunque la ventana no traiga identificador; o por la hora en que arrancó su proceso (`_NET_WM_PID`). Si en ese momento estabas en otro workspace, o el aviso pedía otro, la lleva ahí.
+- **Volver al workspace anterior:** el daemon anota el último workspace distinto del actual en `$XDG_RUNTIME_DIR/xfspaces-previous.json`; `xfspaces back` lo lee y cambia a ese con libwnck.
+- **Avisos de atención:** el plugin del panel le pregunta a libwnck qué ventanas piden atención (`_NET_WM_STATE_DEMANDS_ATTENTION` o la marca de urgencia de `WM_HINTS`) y se vuelve a dibujar cuando eso cambia.
 - **Fondos:** el daemon escucha los cambios de xfconf (canal `xfce4-desktop`). Un cambio que toca un solo workspace es deliberado y se respeta. Un cambio que toca varios workspaces a la vez viene de un servicio externo: se aplica donde corresponde según el modo y se deshace en el resto, en milisegundos, antes de que XFCE alcance a dibujarlo.
 - **Íconos:** al cambiar de workspace, el daemon mueve los archivos del escritorio a la carpeta del workspace que dejas y trae los del que entras. Es un cambio de nombre dentro del mismo disco: no copia nada, tarda unos 40 ms y xfdesktop dibuja los íconos nuevos junto con el fondo nuevo, sin parpadeo. Antes de cada paso guarda en disco por dónde va, para terminar un cambio interrumpido (por ejemplo, si se apaga el equipo) la próxima vez que arranque.
 
@@ -278,6 +292,8 @@ En [tests/](tests/):
 - `test-icons.py`: los íconos por workspace sobre un escritorio falso, con la clase directamente y con el daemon completo (no toca tu escritorio).
 - `menu-test.py`: el menú de xfspaces con teclado y mouse simulados.
 - `test-launch.py`: abrir donde se lanzó, con un daemon aislado y ventanas propias, también lanzadas desde un `.desktop` como desde un menú. **Cambia de workspace** durante unos segundos y al final vuelve al de antes.
+- `test-back.py`: `xfspaces back`, con un daemon aislado. **Cambia de workspace** un momento y al final vuelve al de antes.
+- `test-attention.py`: los avisos de atención en tu panel real: una ventana de prueba en el workspace siguiente pide atención, y se captura cada panel antes, con el aviso y después. No cambia de workspace.
 - `visual-test.sh`: graba la pantalla mientras Variety cambia el fondo y busca destellos. **Cambia tu fondo real** durante la prueba y al final le pide a Variety que vuelva a poner la imagen original.
 - `visual-icons.sh`: graba la pantalla mientras cambia de workspace con íconos de prueba y mide cuánto tardan en cambiar. Tus archivos del escritorio no se mueven, pero **cambia de workspace y oculta tus ventanas** durante unos segundos.
 

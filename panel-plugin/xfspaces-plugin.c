@@ -71,6 +71,11 @@
 #define DEFAULT_ICONS_DRAG   TRUE    /* arrastrar un ícono a otro workspace */
 #define DEFAULT_HIDE_MINIMIZED TRUE  /* sin las ventanas minimizadas (si no, atenuadas) */
 #define MINIMIZED_ALPHA      0.45
+/* Avisos: un punto en la esquina de los workspaces (que no son el activo) con
+ * una ventana que pide atención (urgente, o que pide el foco). En la vista de
+ * íconos va sobre el ícono de esa aplicación. */
+#define DEFAULT_ATTENTION    TRUE
+#define ATTENTION_FALLBACK   "#f57900"  /* si el tema no tiene warning_color */
 /* Separación: relleno a los lados de cada workspace (izquierda y derecha en un
  * panel horizontal, arriba y abajo en uno vertical). Sin la propiedad, en la
  * vista de íconos es ICONS_PADDING y en las demás no se agrega nada. */
@@ -190,6 +195,7 @@ typedef struct
   gboolean         window_menu;   /* y con el menú de la ventana en el clic derecho */
   gboolean         icons_drag;    /* y arrastrando un ícono se mueve su ventana */
   gboolean         hide_minimized;/* y sin las ventanas minimizadas */
+  gboolean         attention;     /* avisos de las ventanas que piden atención */
   gint             padding;       /* separación de los botones; -1: la del tema */
   gint             icons_padding; /* separación en la vista de íconos; -1: la por defecto */
   gboolean         mini_icons;    /* se dibujan íconos (= icon_view) */
@@ -287,6 +293,7 @@ xfspaces_load_settings (Xfspaces *xs)
   GET (padding,     "button-padding",    xfspaces_get_number, -1);
   GET (icons_padding, "icons-padding",   xfspaces_get_number, -1);
   GET (single,      "single-button",     xfconf_channel_get_bool, DEFAULT_SINGLE);
+  GET (attention,   "attention",         xfconf_channel_get_bool, DEFAULT_ATTENTION);
 #undef GET
 
   {
@@ -1026,12 +1033,83 @@ static GdkRGBA xfspaces_mix (const GdkRGBA *a, const GdkRGBA *b, gdouble f);
  * (en todos los workspaces) se pueden ocultar: si no, salen en todos. Si no
  * caben, el último lugar muestra "+N". */
 
+/* ------------------------------------------------------------ avisos */
+
+/* ¿Pide atención la ventana en un workspace que no es el activo? Las siempre
+ * visibles ya se ven en el activo. */
+static gboolean
+xfspaces_window_attention (Xfspaces   *xs,
+                           WnckWindow *window)
+{
+  WnckWorkspace *workspace;
+  WnckWindowType type;
+
+  if (!xs->attention || !wnck_window_needs_attention (window) || wnck_window_is_pinned (window))
+    return FALSE;
+  type = wnck_window_get_window_type (window);
+  if (type == WNCK_WINDOW_DESKTOP || type == WNCK_WINDOW_DOCK)
+    return FALSE;
+  workspace = wnck_window_get_workspace (window);
+  return workspace != NULL && workspace != wnck_screen_get_active_workspace (xs->screen);
+}
+
+/* ¿Tiene el workspace una ventana que pide atención? NULL: cualquiera. */
+static gboolean
+xfspaces_workspace_attention (Xfspaces      *xs,
+                              WnckWorkspace *workspace)
+{
+  GList *li;
+
+  for (li = wnck_screen_get_windows (xs->screen); li != NULL; li = li->next)
+    if (xfspaces_window_attention (xs, li->data)
+        && (workspace == NULL || wnck_window_get_workspace (li->data) == workspace))
+      return TRUE;
+  return FALSE;
+}
+
+static void
+xfspaces_attention_color (GtkWidget *widget,
+                          GdkRGBA   *color)
+{
+  if (!gtk_style_context_lookup_color (gtk_widget_get_style_context (widget),
+                                       "warning_color", color))
+    gdk_rgba_parse (color, ATTENTION_FALLBACK);
+  color->alpha = 1;
+}
+
+/* El punto, en la esquina de arriba a la derecha del rectángulo, con un borde
+ * del color de lo que tapa para que se distinga sobre cualquier fondo. */
+static void
+xfspaces_draw_attention (cairo_t            *cr,
+                         GtkWidget          *widget,
+                         const GdkRectangle *r,
+                         const GdkRGBA      *under)
+{
+  gdouble radius = CLAMP (MIN (r->width, r->height) / 6.0, 2.5, 4.0);
+  gdouble inset = MIN (r->width, r->height) >= 16 ? 2 : 0;
+  gdouble x = r->x + r->width - radius - inset;
+  gdouble y = r->y + radius + inset;
+  GdkRGBA dot;
+
+  xfspaces_attention_color (widget, &dot);
+  cairo_save (cr);
+  cairo_new_path (cr);
+  cairo_arc (cr, x, y, radius + 1, 0, 2 * G_PI);
+  gdk_cairo_set_source_rgba (cr, under);
+  cairo_fill (cr);
+  cairo_arc (cr, x, y, radius, 0, 2 * G_PI);
+  gdk_cairo_set_source_rgba (cr, &dot);
+  cairo_fill (cr);
+  cairo_restore (cr);
+}
+
 typedef struct
 {
   WnckWindow   *window;   /* NULL: el lugar del "+N" */
   GdkRectangle  r;
   gboolean      active;   /* la aplicación tiene la ventana activa */
   gboolean      minimized;/* todas sus ventanas están minimizadas */
+  gboolean      attention;/* una de sus ventanas pide atención */
 } XfspacesMiniIcon;
 
 /* ¿Lleva ícono la ventana en ese workspace? Como en las miniaturas, salvo
@@ -1082,7 +1160,7 @@ xfspaces_mini_icons (Xfspaces           *xs,
           key = li->data;
         if (!g_ptr_array_find (groups, key, NULL))
           {
-            XfspacesMiniIcon icon = { NULL, { 0, 0, 0, 0 }, FALSE, TRUE };
+            XfspacesMiniIcon icon = { NULL, { 0, 0, 0, 0 }, FALSE, TRUE, FALSE };
 
             g_ptr_array_add (groups, key);
             g_array_append_val (icons, icon);
@@ -1106,6 +1184,7 @@ xfspaces_mini_icons (Xfspaces           *xs,
               icon->window = li->data;
             icon->minimized &= minimized;
             icon->active |= li->data == active_window;
+            icon->attention |= xfspaces_window_attention (xs, li->data);
           }
       }
 
@@ -1134,6 +1213,7 @@ xfspaces_mini_icons (Xfspaces           *xs,
     {
       g_array_index (icons, XfspacesMiniIcon, shown).window = NULL;
       g_array_index (icons, XfspacesMiniIcon, shown).minimized = FALSE;
+      g_array_index (icons, XfspacesMiniIcon, shown).attention = FALSE;
     }
 
   /* el bloque, centrado en lo que queda bajo el nombre */
@@ -1207,7 +1287,8 @@ xfspaces_draw_window_icon (cairo_t            *cr,
   g_object_unref (scaled);
 }
 
-static void
+/* ¿Marcó el aviso en alguno de los íconos? */
+static gboolean
 xfspaces_mini_draw_icons (Xfspaces           *xs,
                           cairo_t            *cr,
                           GtkWidget          *area,
@@ -1219,6 +1300,7 @@ xfspaces_mini_draw_icons (Xfspaces           *xs,
   gint more, scale = gtk_widget_get_scale_factor (area);
   GdkRectangle inner;
   GArray *icons;
+  gboolean marked = FALSE;
 
   xfspaces_mini_icon_area (xs, n, ws, &inner);
   icons = xfspaces_mini_icons (xs, n, &inner, &more);
@@ -1277,8 +1359,16 @@ xfspaces_mini_draw_icons (Xfspaces           *xs,
         }
       else
         xfspaces_draw_window_icon (cr, icon->window, r, scale);
+      if (icon->attention)
+        {
+          GdkRectangle corner = { r->x + 2, r->y - 2, r->width, r->height };
+
+          xfspaces_draw_attention (cr, area, &corner, fill);
+          marked = TRUE;
+        }
     }
   g_array_unref (icons);
+  return marked;
 }
 
 /* La ventana de arriba bajo el punto, en el workspace n. */
@@ -1942,6 +2032,7 @@ xfspaces_mini_draw (GtkWidget *area,
       XfspacesMiniColors c;
       GdkRectangle r, in, wr;
       GdkRGBA fill, win_fill;
+      gboolean marked = FALSE;
 
       xfspaces_mini_rect (xs, w, h, n, &r);
       if (r.width <= 0 || r.height <= 0)
@@ -1980,7 +2071,7 @@ xfspaces_mini_draw (GtkWidget *area,
       cairo_clip (cr);
       win_fill = xfspaces_mix (&fill, &c.text, 0.25);
       if (xs->mini_icons)
-        xfspaces_mini_draw_icons (xs, cr, area, n, &in, &fill, &c.text);
+        marked = xfspaces_mini_draw_icons (xs, cr, area, n, &in, &fill, &c.text);
       else for (li = stacked; li != NULL; li = li->next)
         if (xfspaces_mini_shows (li->data, workspace)
             && !(xs->dragging && li->data == xs->press_window))
@@ -2014,6 +2105,10 @@ xfspaces_mini_draw (GtkWidget *area,
           cairo_rectangle (cr, r.x + lw / 2.0, r.y + lw / 2.0, r.width - lw, r.height - lw);
           cairo_stroke (cr);
         }
+      /* el aviso del workspace, si no quedó en el ícono de su aplicación
+       * (puede estar oculta, minimizada, o en el "+N") */
+      else if (!marked && xfspaces_workspace_attention (xs, workspace))
+        xfspaces_draw_attention (cr, area, &r, &fill);
     }
 
   /* los separadores: entre cada workspace y el siguiente de su línea, en el
@@ -2946,6 +3041,71 @@ xfspaces_separator_new (GtkOrientation panel)
   return sep;
 }
 
+/* Botones y botón único: el aviso, sobre el botón ya dibujado. El del botón
+ * único avisa de cualquier otro workspace. */
+static gboolean
+xfspaces_button_draw_attention (GtkWidget     *button,
+                                cairo_t       *cr,
+                                WnckWorkspace *workspace)
+{
+  Xfspaces *xs = g_object_get_data (G_OBJECT (button), "xfspaces");
+  GdkRectangle r = { 0, 0, gtk_widget_get_allocated_width (button),
+                     gtk_widget_get_allocated_height (button) };
+  GtkWidget *toplevel = gtk_widget_get_toplevel (button);
+  GdkRGBA under = { 0.2, 0.2, 0.2, 1 }, *bg;
+
+  if (xs == NULL || !xfspaces_workspace_attention (xs, workspace))
+    return FALSE;
+  if (gtk_widget_is_toplevel (toplevel))
+    {
+      GtkStyleContext *top = gtk_widget_get_style_context (toplevel);
+
+      gtk_style_context_get (top, gtk_style_context_get_state (top),
+                             GTK_STYLE_PROPERTY_BACKGROUND_COLOR, &bg, NULL);
+      under = *bg;
+      under.alpha = 1;
+      gdk_rgba_free (bg);
+    }
+  xfspaces_draw_attention (cr, button, &r, &under);
+  return FALSE;
+}
+
+/* Botones y botón único: se vuelven a dibujar cuando una ventana empieza o
+ * deja de pedir atención, o cambia de workspace. (Las miniaturas ya lo hacen.) */
+static void
+xfspaces_attention_watch_window (WnckWindow *window,
+                                 GtkWidget  *pager)
+{
+  g_signal_connect_object (window, "state-changed", G_CALLBACK (gtk_widget_queue_draw),
+                           pager, G_CONNECT_SWAPPED);
+  g_signal_connect_object (window, "workspace-changed", G_CALLBACK (gtk_widget_queue_draw),
+                           pager, G_CONNECT_SWAPPED);
+}
+
+static void
+xfspaces_attention_window_opened (WnckScreen *screen,
+                                  WnckWindow *window,
+                                  GtkWidget  *pager)
+{
+  xfspaces_attention_watch_window (window, pager);
+  gtk_widget_queue_draw (pager);
+}
+
+static void
+xfspaces_attention_watch (Xfspaces *xs)
+{
+  GList *li;
+
+  g_signal_connect_object (xs->screen, "window-opened",
+                           G_CALLBACK (xfspaces_attention_window_opened), xs->pager, 0);
+  g_signal_connect_object (xs->screen, "window-closed", G_CALLBACK (gtk_widget_queue_draw),
+                           xs->pager, G_CONNECT_SWAPPED);
+  g_signal_connect_object (xs->screen, "active-workspace-changed",
+                           G_CALLBACK (gtk_widget_queue_draw), xs->pager, G_CONNECT_SWAPPED);
+  for (li = wnck_screen_get_windows (xs->screen); li != NULL; li = li->next)
+    xfspaces_attention_watch_window (li->data, xs->pager);
+}
+
 static void
 xfspaces_build_buttons (Xfspaces *xs)
 {
@@ -3003,6 +3163,8 @@ xfspaces_build_buttons (Xfspaces *xs)
       g_signal_connect (button, "toggled", G_CALLBACK (xfspaces_button_toggled), workspace);
       g_signal_connect (button, "button-press-event",
                         G_CALLBACK (xfspaces_button_press_event), xs);
+      g_signal_connect_after (button, "draw", G_CALLBACK (xfspaces_button_draw_attention),
+                              workspace);
       xfce_panel_plugin_add_action_widget (xs->plugin, button);
 
       label = gtk_label_new (NULL);
@@ -3056,6 +3218,8 @@ xfspaces_build_buttons (Xfspaces *xs)
       else
         gtk_grid_attach (GTK_GRID (xs->pager), button, n / cols, step * (n % cols), 1, 1);
     }
+
+  xfspaces_attention_watch (xs);
 
   /* Una línea entre cada par de botones, a lo largo de todas las filas. */
   if (xs->separators)
@@ -3129,6 +3293,22 @@ xfspaces_single_clicked (GtkButton *button,
                     : g_strdup_printf (_("Workspace %d"), number + 1);
       GtkWidget *item = gtk_check_menu_item_new_with_label (text);
 
+      if (xfspaces_workspace_attention (xs, workspace))
+        {
+          /* el mismo aviso: un punto después del nombre */
+          GdkRGBA dot;
+          gchar *color, *escaped = g_markup_escape_text (text, -1), *markup;
+
+          xfspaces_attention_color (xs->single_button, &dot);
+          color = g_strdup_printf ("#%02x%02x%02x", (guint) (dot.red * 255 + 0.5),
+                                   (guint) (dot.green * 255 + 0.5),
+                                   (guint) (dot.blue * 255 + 0.5));
+          markup = g_strdup_printf ("%s  <span foreground=\"%s\">●</span>", escaped, color);
+          gtk_label_set_markup (GTK_LABEL (gtk_bin_get_child (GTK_BIN (item))), markup);
+          g_free (markup);
+          g_free (color);
+          g_free (escaped);
+        }
       g_free (text);
       gtk_check_menu_item_set_draw_as_radio (GTK_CHECK_MENU_ITEM (item), TRUE);
       gtk_check_menu_item_set_active (GTK_CHECK_MENU_ITEM (item), workspace == active);
@@ -3161,6 +3341,9 @@ xfspaces_build_single (Xfspaces *xs)
   gtk_widget_set_state_flags (xs->single_button, GTK_STATE_FLAG_CHECKED, FALSE);
   gtk_widget_add_events (xs->single_button, GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
   g_signal_connect (xs->single_button, "clicked", G_CALLBACK (xfspaces_single_clicked), xs);
+  g_object_set_data (G_OBJECT (xs->single_button), "xfspaces", xs);
+  g_signal_connect_after (xs->single_button, "draw",
+                          G_CALLBACK (xfspaces_button_draw_attention), NULL);
   xfce_panel_plugin_add_action_widget (xs->plugin, xs->single_button);
   gtk_widget_set_hexpand (xs->single_button, TRUE);
   gtk_widget_set_vexpand (xs->single_button, TRUE);
@@ -3195,6 +3378,8 @@ xfspaces_build_single (Xfspaces *xs)
         gtk_stack_set_visible_child (GTK_STACK (xs->single_stack), label);
       g_free (child);
     }
+
+  xfspaces_attention_watch (xs);
 
   if (xs->button_width > 0)
     {

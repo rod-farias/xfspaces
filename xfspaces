@@ -71,6 +71,11 @@ Usage:
                                               plugin tooltip)
     xfspaces preferences                      show the options in a dialog
                                               (panel plugin Properties)
+    xfspaces back                             go back to the previous workspace
+                                              (for a keyboard shortcut)
+    xfspaces back --bind                      give it a keyboard shortcut (the
+                                              first free one of Super+Tab,
+                                              Super+BackSpace, Super+Escape...)
 
     xfspaces assign on | off                  turn application workspaces
                                               on / off
@@ -112,6 +117,9 @@ DATA_DIR = os.environ.get("XFSPACES_DATA", _xdg("XDG_DATA_HOME", "~/.local/share
 RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
 PID_FILE = os.environ.get("XFSPACES_PIDFILE", os.path.join(RUNTIME_DIR, f"{APP}.pid"))
 NAMES_FILE = PID_FILE[:-4] + "-workspaces.json" if PID_FILE.endswith(".pid") else PID_FILE + ".ws"
+# El workspace anterior, para xfspaces back (lo anota el daemon).
+PREVIOUS_FILE = (PID_FILE[:-4] + "-previous.json" if PID_FILE.endswith(".pid")
+                 else PID_FILE + ".prev")
 
 FEATURES_FILE = os.path.join(CONFIG_DIR, "features.json")
 STICKY_FILE = os.path.join(CONFIG_DIR, "sticky.json")
@@ -1110,9 +1118,16 @@ def run_daemon():
     # lanzaste una aplicación que tardó en abrir.
     history = [(time.time(), active_workspace())]
 
+    # El workspace anterior (el último distinto del activo), para xfspaces back.
+    visited = {"current": active_workspace(), "previous": None}
+
     def on_active_changed(*_):
         now = time.time()
         history.append((now, active_workspace()))
+        current = active_workspace()
+        if current is not None and current != visited["current"]:
+            visited["previous"], visited["current"] = visited["current"], current
+            write_json(PREVIOUS_FILE, {"previous": visited["previous"]})
         while len(history) > 2 and history[1][0] < now - 2 * LAUNCH_MAX_SECONDS:
             history.pop(0)
 
@@ -1292,7 +1307,7 @@ def run_daemon():
         Gtk.main()
     finally:
         if running_pid() in (None, os.getpid()):
-            for f in (PID_FILE, NAMES_FILE):
+            for f in (PID_FILE, NAMES_FILE, PREVIOUS_FILE):
                 try:
                     os.remove(f)
                 except FileNotFoundError:
@@ -1352,6 +1367,54 @@ def cmd_toggle():
     rc = cmd_stop() if running_pid() else cmd_start()
     refresh_genmon()
     return rc
+
+
+def cmd_back(args=()):
+    """Vuelve al workspace anterior: el último en que estuviste antes del
+    actual. Lo sabe el daemon, que anota cada cambio. Con --bind, le asigna
+    un atajo de teclado (la primera tecla libre de BACK_KEYS)."""
+    if list(args) == ["--bind"]:
+        result = bind_back_shortcut()
+        if isinstance(result, ShortcutError):
+            print(result, file=sys.stderr)
+            return 1
+        print(_("xfspaces back: {keys}").format(keys=accel_text(result)))
+        return 0
+    if args:
+        print(USAGE.strip(), file=sys.stderr)
+        return 2
+    if not running_pid():
+        print(_("xfspaces is paused: the previous workspace is only known while it runs."),
+              file=sys.stderr)
+        return 1
+    previous = read_json(PREVIOUS_FILE).get("previous")
+    if not isinstance(previous, int) or isinstance(previous, bool):
+        print(_("There is no previous workspace yet."), file=sys.stderr)
+        return 1
+
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Wnck", "3.0")
+    gi.require_version("Gdk", "3.0")
+    gi.require_version("GdkX11", "3.0")
+    from gi.repository import Gdk, GdkX11, Gtk, Wnck
+
+    screen = Wnck.Screen.get_default()
+    if screen is None:
+        print(_("No X11 screen."), file=sys.stderr)
+        return 1
+    screen.force_update()
+    ws = screen.get_workspace(previous)
+    if ws is None:
+        print(_("The previous workspace no longer exists."), file=sys.stderr)
+        return 1
+    if ws != screen.get_active_workspace():
+        # con la hora del servidor X: xfwm4 la usa para el foco
+        invisible = Gtk.Invisible()
+        invisible.realize()
+        ws.activate(GdkX11.x11_get_server_time(invisible.get_window()))
+        Gdk.Display.get_default().flush()
+    return 0
 
 
 # ================================================================ comandos: workspace de cada aplicación
@@ -1569,6 +1632,7 @@ SHORTCUTS_SETTINGS = {"xfwm4": "xfwm4-settings", "command": "xfce4-keyboard-sett
 WORKSPACE_COMMAND_RE = re.compile(
     r"\bwmctrl\b.*\s-[stD]\b|\bxdotool\b.*\b(set_desktop|get_desktop)|\bxfspaces\b"
     r"|\bxfce4-panel\b.*pager")
+BACK_COMMAND_RE = re.compile(r"\bxfspaces\s+back\s*$")
 SHORTCUT_GROUPS = ["go", "move", "manage", "window", "command"]
 
 
@@ -1657,6 +1721,8 @@ def scan_shortcuts(names=None):
                 if info == "missing":
                     missing += 1
                     continue
+            elif BACK_COMMAND_RE.search(value):
+                info = ("go", 106, _("Back to the previous workspace"))
             else:
                 info = ("command", 0, value) if WORKSPACE_COMMAND_RE.search(value) else None
             if info:
@@ -1665,6 +1731,75 @@ def scan_shortcuts(names=None):
                               "accel": accel, "keys": accel_text(accel)})
     found.sort(key=lambda s: (SHORTCUT_GROUPS.index(s["group"]), s["order"], s["label"]))
     return found, missing
+
+
+# Las teclas para xfspaces back, por orden de preferencia: se usa la primera
+# que no esté ocupada (Super+Tab la usa xfwm4 de fábrica). Todas sin teclas
+# que cambien de lugar con la distribución del teclado.
+BACK_KEYS = ["<Super>Tab", "<Super>BackSpace", "<Super>Escape", "<Primary><Super>Tab",
+             "<Alt><Super>Tab"]
+SHORTCUT_SETS = ("/xfwm4/custom/", "/xfwm4/default/", "/commands/custom/", "/commands/default/")
+
+
+def accel_id(accel):
+    """Un atajo comparable: los mismos modificadores en cualquier orden y con
+    cualquiera de sus nombres (Control/Primary, Mod4/Super), la tecla sin
+    mayúsculas."""
+    alias = {"Control": "Primary", "Ctrl": "Primary", "Mod4": "Super", "Mod1": "Alt"}
+    mods = frozenset(alias.get(m, m) for m in re.findall(r"<(\w+)>", accel))
+    return mods, re.sub(r"<\w+>", "", accel).lower()
+
+
+def back_shortcut(props=None):
+    """El atajo que ejecuta xfspaces back (como en xfconf), o None."""
+    props = read_channel(SHORTCUTS_CHANNEL) if props is None else props
+    use = "custom" if props.get("/commands/custom/override", "true") == "true" else "default"
+    prefix = f"/commands/{use}/"
+    for prop, value in props.items():
+        if prop.startswith(prefix) and prop != prefix + "override" and BACK_COMMAND_RE.search(value):
+            return prop[len(prefix):]
+    return None
+
+
+def free_back_key(props=None):
+    """La primera tecla de BACK_KEYS que no usa ningún atajo (del gestor de
+    ventanas ni de comandos, personalizado ni de fábrica), o None."""
+    props = read_channel(SHORTCUTS_CHANNEL) if props is None else props
+    used = {accel_id(prop[len(prefix):]) for prop in props for prefix in SHORTCUT_SETS
+            if prop.startswith(prefix) and prop != prefix + "override"}
+    return next((k for k in BACK_KEYS if accel_id(k) not in used), None)
+
+
+class ShortcutError(str):
+    pass
+
+
+def bind_back_shortcut():
+    """Crea el atajo de xfspaces back con la primera tecla libre. Devuelve el
+    atajo (como en xfconf): el que ya tenía, o el nuevo; o un ShortcutError."""
+    props = read_channel(SHORTCUTS_CHANNEL)
+    if not props:
+        return ShortcutError(_("Could not read the XFCE keyboard shortcuts."))
+    existing = back_shortcut(props)
+    if existing:
+        return existing
+    if props.get("/commands/custom/override", "true") != "true":
+        return ShortcutError(_("Custom application shortcuts are turned off: add it in "
+                               "Settings → Keyboard → Application Shortcuts."))
+    accel = free_back_key(props)
+    if accel is None:
+        return ShortcutError(_("The proposed keys are all taken: add it in Settings → "
+                               "Keyboard → Application Shortcuts."))
+    # sin ruta si xfspaces está en el PATH (como en el README); si no, completa
+    program = APP if shutil.which(APP) else os.path.abspath(sys.argv[0])
+    try:
+        subprocess.run(["xfconf-query", "-c", SHORTCUTS_CHANNEL, "-p",
+                        f"/commands/custom/{accel}", "-n", "-t", "string", "-s",
+                        f"{program} back"], check=True, timeout=5,
+                       capture_output=True)
+    except (OSError, subprocess.SubprocessError):
+        return ShortcutError(_("Could not save the shortcut."))
+    return accel
 
 
 def accel_text(accel):
@@ -2002,7 +2137,9 @@ PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   # por defecto de la vista, ICONS_PADDING en la de íconos)
                   "button-padding": -1, "icons-padding": -1,
                   # líneas tenues entre los workspaces y en los bordes del plugin
-                  "separators": False}
+                  "separators": False,
+                  # un punto en los workspaces con ventanas que piden atención
+                  "attention": True}
 ICONS_PADDING = 6
 MIN_LINE_BUTTONS = 20   # lo mínimo de una fila de workspaces (como el plugin)
 MIN_LINE_MINI = 24
@@ -2389,6 +2526,12 @@ def cmd_preferences(args):
 
         scrolling = bool_row(_("Switch workspaces with the mouse wheel"), "workspace-scrolling")
         wrap = bool_row(_("After the last one, go back to the first"), "wrap-workspaces")
+        attention = bool_row(_("Mark workspaces with windows that need attention"), "attention")
+        attention_label = grid.get_child_at(0, row - 1)
+        attention_label.set_tooltip_text(
+            _("A dot on the workspace (in the icon view, on the application's icon) when "
+              "one of its windows asks for attention, for example a new message. Only on "
+              "workspaces you are not viewing."))
 
         # Sin selector, el pin se muestra siempre: el interruptor se ve encendido
         # y bloqueado, sin tocar show-status, que vuelve a regir con el selector.
@@ -2458,7 +2601,8 @@ def cmd_preferences(args):
                       window_menu_label, window_menu, icons_drag_label, icons_drag,
                       hide_minimized_label, hide_minimized,
                       numbering_label, padding_label, padding,
-                      numbering, fixed_label, fixed, width_label, angle_label, angle):
+                      numbering, fixed_label, fixed, width_label, angle_label, angle,
+                      attention_label, attention):
                 w.set_sensitive(pager)
             width.set_sensitive(pager and fixed.get_active())
             wrap.set_sensitive(scrolling.get_active())
@@ -2797,35 +2941,78 @@ def cmd_preferences(args):
                                "window manager are changed in Settings → Window Manager → "
                                "Keyboard; the commands, in Settings → Keyboard → Application "
                                "Shortcuts."), dim=True, wrap=True), False, False, 0)
-        shortcuts, missing = scan_shortcuts(names)
         grid = Gtk.Grid(row_spacing=4, column_spacing=18, margin_start=6, margin_end=6)
-        row = 0
-        group = None
-        for s in shortcuts:
-            if s["group"] != group:
-                group = s["group"]
-                title = heading(shortcut_group_title(group))
-                title.set_margin_top(0 if row == 0 else 8)
-                grid.attach(title, 0, row, 2, 1)
+        missing_label = label("", dim=True, wrap=True)
+        # xfspaces back sin atajo: el aviso y un botón que lo crea
+        back_box = Gtk.Box(spacing=12)
+        back_label = label("", wrap=True)
+        back_label.set_hexpand(True)
+        back_button = Gtk.Button()
+        back_box.pack_start(back_label, True, True, 0)
+        back_box.pack_start(back_button, False, False, 0)
+        back_box.set_no_show_all(True)
+        back_label.show()
+
+        def fill():
+            for child in grid.get_children():
+                grid.remove(child)
+            shortcuts, missing = scan_shortcuts(names)
+            row = 0
+            group = None
+            for s in shortcuts:
+                if s["group"] != group:
+                    group = s["group"]
+                    title = heading(shortcut_group_title(group))
+                    title.set_margin_top(0 if row == 0 else 8)
+                    grid.attach(title, 0, row, 2, 1)
+                    row += 1
+                name = label(s["label"])
+                name.set_hexpand(True)
+                name.set_margin_start(12)
+                keys = label(s["keys"], dim=True)
+                keys.set_halign(Gtk.Align.END)
+                grid.attach(name, 0, row, 1, 1)
+                grid.attach(keys, 1, row, 1, 1)
                 row += 1
-            name = label(s["label"])
-            name.set_hexpand(True)
-            name.set_margin_start(12)
-            keys = label(s["keys"], dim=True)
-            keys.set_halign(Gtk.Align.END)
-            grid.attach(name, 0, row, 1, 1)
-            grid.attach(keys, 1, row, 1, 1)
-            row += 1
-        if not shortcuts:
-            grid.attach(label(_("There are no workspace shortcuts."), dim=True), 0, 0, 2, 1)
+            if not shortcuts:
+                grid.attach(label(_("There are no workspace shortcuts."), dim=True), 0, 0, 2, 1)
+            grid.show_all()
+            missing_label.set_text(ngettext(
+                "{n} more shortcut is for a workspace that does not exist.",
+                "{n} more shortcuts are for workspaces that do not exist.",
+                missing).format(n=missing))
+            missing_label.set_visible(bool(missing))
+
+            props = read_channel(SHORTCUTS_CHANNEL)
+            free = free_back_key(props)
+            back_box.set_visible(bool(props) and back_shortcut(props) is None)
+            if free is not None:
+                back_label.set_text(_("Back to the previous workspace (xfspaces back) has no "
+                                      "shortcut."))
+                back_button.set_label(_("Use {keys}").format(keys=accel_text(free)))
+                back_button.show()
+            else:
+                back_label.set_text(_("Back to the previous workspace (xfspaces back) has no "
+                                      "shortcut, and the proposed keys are all taken: add it "
+                                      "in Application shortcuts."))
+                back_button.hide()
+
+        def bind_back(_button):
+            result = bind_back_shortcut()
+            if isinstance(result, ShortcutError):
+                back_label.set_text(result)
+                back_button.hide()
+                return
+            fill()
+        back_button.connect("clicked", bind_back)
+
         inner = Gtk.Box(border_width=6)
         inner.pack_start(grid, True, True, 0)
         box.pack_start(scrolled(inner, 220), True, True, 0)
-        if missing:
-            box.pack_start(label(ngettext(
-                "{n} more shortcut is for a workspace that does not exist.",
-                "{n} more shortcuts are for workspaces that do not exist.",
-                missing).format(n=missing), dim=True, wrap=True), False, False, 0)
+        box.pack_start(missing_label, False, False, 0)
+        box.pack_start(back_box, False, False, 0)
+        fill()
+        missing_label.set_no_show_all(True)
         buttons = Gtk.Box(spacing=6)
         for text, kind in ((_("Window manager shortcuts…"), "xfwm4"),
                            (_("Application shortcuts…"), "command")):
@@ -2940,7 +3127,9 @@ def main(argv):
     cmd, args = argv[1], argv[2:]
     simple = {"daemon": run_daemon, "start": cmd_start, "stop": cmd_stop,
               "status": cmd_status, "toggle": cmd_toggle, "genmon": cmd_genmon,
-              "menu": cmd_menu, "tooltip": cmd_tooltip}
+              "menu": cmd_menu, "tooltip": cmd_tooltip, "back": cmd_back}
+    if cmd == "back":
+        return cmd_back(args)
     if cmd in simple and not args:
         return simple[cmd]()
     if cmd == "assign":

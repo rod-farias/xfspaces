@@ -4,6 +4,11 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+### Added
+
+- `xfspaces back`: goes back to the previous workspace (the daemon notes it), for a keyboard shortcut. The shortcut is listed as *Back to the previous workspace* among the workspace shortcuts. *Properties → Shortcuts* says when it has no shortcut and offers to create one, as does `xfspaces back --bind`: the first free key of Super+Tab, Super+BackSpace, Super+Escape, Ctrl+Super+Tab and Alt+Super+Tab.
+- Panel plugin: workspaces with a window that needs attention (urgent, or demanding focus) show a dot in the theme's warning color; in the icons view, on the application's icon. Option *Mark workspaces with windows that need attention* in Properties → General, on by default.
+
 ## [0.1] - 2026-12-05
 
 First version.
