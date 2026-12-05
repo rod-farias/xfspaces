@@ -1359,7 +1359,7 @@ PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   "icons-hide-minimized": True,
                   # separación a los lados de cada workspace, en píxeles (-1: la
                   # por defecto de la vista, ICONS_PADDING en la de íconos)
-                  "button-padding": -1,
+                  "button-padding": -1, "icons-padding": -1,
                   # líneas tenues entre los workspaces y en los bordes del plugin
                   "separators": False}
 ICONS_PADDING = 6
@@ -1650,26 +1650,31 @@ def cmd_preferences(args):
         row += 1
         vertical = plugin_vertical(base)
 
-        # Separación: sin elegirla, se muestra la por defecto de la vista y
-        # sigue a la vista hasta que se cambie a mano.
+        # Separación: propia de los botones y de la vista de íconos (las
+        # miniaturas y el botón único no llevan). Sin elegirla, se muestra la
+        # por defecto de la vista.
         padding_label = label("Separación entre workspaces (píxeles)")
         padding = Gtk.SpinButton.new_with_range(0, 50, 1)
         padding.set_halign(Gtk.Align.END)
         grid.attach(padding_label, 0, row, 1, 1)
         grid.attach(padding, 1, row, 1, 1)
         row += 1
-        padding_set = conf["button-padding"] >= 0
         padding_syncing = False
 
-        def padding_default():
-            return ICONS_PADDING if look.get_active_id() == "icons" else 0
+        def padding_key():
+            return "icons-padding" if look.get_active_id() == "icons" else "button-padding"
+
+        def padding_value():
+            value = conf[padding_key()]
+            if value >= 0:
+                return value
+            return ICONS_PADDING if padding_key() == "icons-padding" else 0
 
         def padding_changed(w):
-            nonlocal padding_set
             if not padding_syncing:
-                padding_set = True
-                panel_set(f"{base}/button-padding", int(w.get_value()))
-        padding.set_value(conf["button-padding"] if padding_set else padding_default())
+                conf[padding_key()] = int(w.get_value())
+                panel_set(f"{base}/{padding_key()}", conf[padding_key()])
+        padding.set_value(padding_value())
         padding.connect("value-changed", padding_changed)
 
         separators = Gtk.Switch(active=conf["separators"])
@@ -1711,10 +1716,9 @@ def cmd_preferences(args):
 
         def sync(*_):
             nonlocal syncing, padding_syncing
-            if not padding_set:
-                padding_syncing = True
-                padding.set_value(padding_default())
-                padding_syncing = False
+            padding_syncing = True
+            padding.set_value(padding_value())
+            padding_syncing = False
             single = look.get_active_id() == "single"
             # el botón único también es un botón con texto
             buttons = look.get_active_id() == "buttons" or single
@@ -1725,6 +1729,8 @@ def cmd_preferences(args):
             one_row = icons and not vertical and icons_row.get_active()
             for w in (fixed_label, fixed, width_label, width):
                 w.set_visible(buttons)
+            for w in (padding_label, padding):
+                w.set_visible(icons or look.get_active_id() == "buttons")
             for w in (mini_names_label, mini_names):
                 w.set_visible(miniatures or icons)
             for w in (mini_bg_label, mini_bg):
