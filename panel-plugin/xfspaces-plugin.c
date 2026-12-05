@@ -102,7 +102,7 @@ typedef struct
   gint             layout_token;  /* dueño del _NET_DESKTOP_LAYOUT (vista de botones) */
 
   GtkWidget       *box;           /* el pin de estado y el selector */
-  GtkWidget       *pager;         /* GtkGrid de botones o WnckPager */
+  GtkWidget       *pager;         /* GtkGrid de botones, o GtkDrawingArea de miniaturas */
   GSList          *buttons;       /* botones, en el orden de los workspaces */
   guint            rebuild_id;
   GSList          *child_watches; /* diálogos de Propiedades abiertos */
@@ -133,6 +133,14 @@ typedef struct
   gboolean         click_list;    /* su clic muestra la lista (si no, el siguiente) */
   GtkWidget       *single_button;
   GtkWidget       *single_stack;  /* un nombre por workspace: mide lo del más largo */
+
+  /* miniaturas: el mouse encima y el arrastre de una ventana a otro workspace */
+  gint             hover_ws;      /* -1: ninguno */
+  gint             press_ws;      /* -1: sin botón apretado */
+  WnckWindow      *press_window;  /* la ventana bajo el clic (puntero débil) */
+  gdouble          press_x, press_y;
+  gdouble          drag_x, drag_y;
+  gboolean         dragging;
   GtkWidget       *sep_start;     /* en los bordes del plugin, y entre el pin */
   GtkWidget       *sep_status;    /* y el selector */
   GtkWidget       *sep_end;
@@ -438,52 +446,431 @@ xfspaces_release_layout (Xfspaces *xs)
     }
 }
 
-/* Fondo de las miniaturas según el del panel, como el selector nativo. */
+/* ------------------------------------------------------------ miniaturas
+ *
+ * Dibujadas aquí y no con WnckPager: WnckPager solo se muestra en vertical si
+ * es dueño del layout de los workspaces (_NET_DESKTOP_LAYOUT), y si otro
+ * programa lo es (p. ej. otro selector en un panel horizontal) copia ese
+ * layout y en un panel vertical quedan columnas delgadas. Aquí la forma
+ * depende solo del panel. */
+
+/* El rectángulo de la miniatura n dentro de un área de ancho w y alto h. En un
+ * panel horizontal los workspaces van en filas (rows); en uno vertical, en
+ * columnas (rows son columnas), como WnckPager. */
 static void
-xfspaces_pager_style_updated (GtkWidget *pager,
-                              gpointer   data)
+xfspaces_mini_rect (Xfspaces     *xs,
+                    gint          w,
+                    gint          h,
+                    gint          n,
+                    GdkRectangle *r)
 {
-  GtkWidget *toplevel = gtk_widget_get_toplevel (pager);
-  GtkCssProvider *provider;
-  GdkRGBA *bg;
-  gchar *color, *css;
+  gint count = MAX (1, wnck_screen_get_workspace_count (xs->screen));
+  gint lines = MIN ((gint) xs->rows, count);
+  gint per = (count + lines - 1) / lines;
+  gint line = n / per, pos = n % per;
 
-  if (!gtk_widget_is_toplevel (toplevel))
-    return;
+  if (xfspaces_orientation (xs) == GTK_ORIENTATION_HORIZONTAL)
+    {
+      r->width = (w - (per - 1)) / per;
+      r->height = (h - (lines - 1)) / lines;
+      r->x = pos * (r->width + 1);
+      r->y = line * (r->height + 1);
+    }
+  else
+    {
+      r->width = (w - (lines - 1)) / lines;
+      r->height = (h - (per - 1)) / per;
+      r->x = line * (r->width + 1);
+      r->y = pos * (r->height + 1);
+    }
+}
 
-  gtk_style_context_get (gtk_widget_get_style_context (toplevel), GTK_STATE_FLAG_NORMAL,
-                         GTK_STYLE_PROPERTY_BACKGROUND_COLOR, &bg, NULL);
-  color = gdk_rgba_to_string (bg);
-  css = g_strdup_printf ("wnck-pager { background: %s; }"
-                         "wnck-pager:selected { background: shade(%s, 0.7); }"
-                         "wnck-pager:hover { background: shade(%s, 0.9); }",
-                         color, color, color);
+static gint
+xfspaces_mini_workspace_at (Xfspaces *xs,
+                            gdouble   x,
+                            gdouble   y)
+{
+  gint w = gtk_widget_get_allocated_width (xs->pager);
+  gint h = gtk_widget_get_allocated_height (xs->pager);
+  gint n, count = wnck_screen_get_workspace_count (xs->screen);
+  GdkRectangle r;
 
-  provider = gtk_css_provider_new ();
-  gtk_css_provider_load_from_data (provider, css, -1, NULL);
-  gtk_style_context_add_provider (gtk_widget_get_style_context (pager),
-                                  GTK_STYLE_PROVIDER (provider),
-                                  GTK_STYLE_PROVIDER_PRIORITY_THEME);
-  g_object_unref (provider);
-  gdk_rgba_free (bg);
-  g_free (color);
-  g_free (css);
+  for (n = 0; n < count; n++)
+    {
+      xfspaces_mini_rect (xs, w, h, n, &r);
+      if (x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height)
+        return n;
+    }
+  return -1;
+}
+
+/* ¿Se dibuja la ventana en la miniatura de ese workspace? */
+static gboolean
+xfspaces_mini_shows (WnckWindow    *window,
+                     WnckWorkspace *workspace)
+{
+  WnckWindowType type = wnck_window_get_window_type (window);
+
+  return type != WNCK_WINDOW_DESKTOP && type != WNCK_WINDOW_DOCK
+         && !wnck_window_is_skip_pager (window)
+         && wnck_window_is_visible_on_workspace (window, workspace);
+}
+
+/* La ventana dentro del rectángulo de su workspace, a escala de la pantalla. */
+static void
+xfspaces_mini_window_rect (Xfspaces           *xs,
+                           WnckWindow         *window,
+                           const GdkRectangle *ws,
+                           GdkRectangle       *r)
+{
+  gdouble sx = (gdouble) ws->width / MAX (1, wnck_screen_get_width (xs->screen));
+  gdouble sy = (gdouble) ws->height / MAX (1, wnck_screen_get_height (xs->screen));
+  gint x, y, w, h;
+
+  wnck_window_get_geometry (window, &x, &y, &w, &h);
+  r->x = ws->x + (gint) (x * sx + 0.5);
+  r->y = ws->y + (gint) (y * sy + 0.5);
+  r->width = MAX (1, (gint) (w * sx + 0.5));
+  r->height = MAX (1, (gint) (h * sy + 0.5));
+}
+
+/* La ventana de arriba bajo el punto, en el workspace n. */
+static WnckWindow *
+xfspaces_mini_window_at (Xfspaces *xs,
+                         gint      n,
+                         gdouble   x,
+                         gdouble   y)
+{
+  WnckWorkspace *workspace = wnck_screen_get_workspace (xs->screen, n);
+  WnckWindow *found = NULL;
+  GdkRectangle ws, r;
+  GList *li;
+
+  if (workspace == NULL)
+    return NULL;
+  xfspaces_mini_rect (xs, gtk_widget_get_allocated_width (xs->pager),
+                      gtk_widget_get_allocated_height (xs->pager), n, &ws);
+  /* de abajo hacia arriba: la última que calza es la de arriba */
+  for (li = wnck_screen_get_windows_stacked (xs->screen); li != NULL; li = li->next)
+    if (xfspaces_mini_shows (li->data, workspace))
+      {
+        xfspaces_mini_window_rect (xs, li->data, &ws, &r);
+        if (x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height)
+          found = li->data;
+      }
+  return found;
 }
 
 static void
-xfspaces_drag_begin (GtkWidget      *widget,
-                     GdkDragContext *context,
+xfspaces_cairo_color (cairo_t       *cr,
+                      const GdkRGBA *c,
+                      gdouble        alpha)
+{
+  cairo_set_source_rgba (cr, c->red, c->green, c->blue, c->alpha * alpha);
+}
+
+static GdkRGBA xfspaces_mix (const GdkRGBA *a, const GdkRGBA *b, gdouble f);
+
+static void
+xfspaces_mini_draw_window (cairo_t            *cr,
+                           WnckWindow         *window,
+                           const GdkRectangle *r,
+                           const GdkRGBA      *fill,
+                           const GdkRGBA      *border)
+{
+  GdkPixbuf *icon;
+  gint size;
+
+  gdk_cairo_set_source_rgba (cr, fill);
+  cairo_rectangle (cr, r->x, r->y, r->width, r->height);
+  cairo_fill (cr);
+  if (r->width >= 3 && r->height >= 3)
+    {
+      xfspaces_cairo_color (cr, border, 0.8);
+      cairo_set_line_width (cr, 1);
+      cairo_rectangle (cr, r->x + 0.5, r->y + 0.5, r->width - 1, r->height - 1);
+      cairo_stroke (cr);
+    }
+
+  /* el ícono, si cabe */
+  size = MIN (16, MIN (r->width, r->height) - 2);
+  icon = wnck_window_get_mini_icon (window);
+  if (icon != NULL && size >= 8)
+    {
+      GdkPixbuf *scaled = size == gdk_pixbuf_get_width (icon) ? g_object_ref (icon)
+                          : gdk_pixbuf_scale_simple (icon, size, size, GDK_INTERP_BILINEAR);
+
+      gdk_cairo_set_source_pixbuf (cr, scaled, r->x + (r->width - size) / 2,
+                                   r->y + (r->height - size) / 2);
+      cairo_paint (cr);
+      g_object_unref (scaled);
+    }
+}
+
+static gboolean
+xfspaces_mini_draw (GtkWidget *area,
+                    cairo_t   *cr,
+                    Xfspaces  *xs)
+{
+  GtkStyleContext *ctx = gtk_widget_get_style_context (GTK_WIDGET (xs->plugin));
+  GtkWidget *toplevel = gtk_widget_get_toplevel (area);
+  WnckWorkspace *active = wnck_screen_get_active_workspace (xs->screen);
+  WnckWindow *active_window = wnck_screen_get_active_window (xs->screen);
+  gint w = gtk_widget_get_allocated_width (area);
+  gint h = gtk_widget_get_allocated_height (area);
+  gint n, count = wnck_screen_get_workspace_count (xs->screen);
+  GdkRGBA fg, panel = { 0.2, 0.2, 0.2, 1 }, selected, *bg;
+  GList *stacked = wnck_screen_get_windows_stacked (xs->screen), *li;
+
+  /* colores del panel y del tema */
+  gtk_style_context_get_color (ctx, gtk_style_context_get_state (ctx), &fg);
+  if (gtk_widget_is_toplevel (toplevel))
+    {
+      GtkStyleContext *top = gtk_widget_get_style_context (toplevel);
+
+      gtk_style_context_get (top, gtk_style_context_get_state (top),
+                             GTK_STYLE_PROPERTY_BACKGROUND_COLOR, &bg, NULL);
+      panel = *bg;
+      panel.alpha = 1;
+      gdk_rgba_free (bg);
+    }
+  if (!gtk_style_context_lookup_color (gtk_widget_get_style_context (area),
+                                       "theme_selected_bg_color", &selected))
+    selected = xfspaces_mix (&panel, &fg, 0.4);
+  fg.alpha = 1;
+
+  for (n = 0; n < count; n++)
+    {
+      WnckWorkspace *workspace = wnck_screen_get_workspace (xs->screen, n);
+      gboolean is_active = workspace == active;
+      GdkRectangle r, wr;
+      GdkRGBA fill, win_fill;
+
+      xfspaces_mini_rect (xs, w, h, n, &r);
+      if (r.width <= 0 || r.height <= 0)
+        continue;
+
+      /* el workspace: un poco distinto del panel; el activo, con el color de
+       * selección del tema; con el mouse encima (o de destino al arrastrar), más
+       * claro hacia la letra */
+      fill = is_active ? xfspaces_mix (&panel, &selected, 0.5) : xfspaces_mix (&panel, &fg, 0.08);
+      if (n == xs->hover_ws)
+        fill = xfspaces_mix (&fill, &fg, 0.15);
+      gdk_cairo_set_source_rgba (cr, &fill);
+      cairo_rectangle (cr, r.x, r.y, r.width, r.height);
+      cairo_fill (cr);
+
+      cairo_save (cr);
+      cairo_rectangle (cr, r.x, r.y, r.width, r.height);
+      cairo_clip (cr);
+      win_fill = xfspaces_mix (&fill, &fg, 0.25);
+      for (li = stacked; li != NULL; li = li->next)
+        if (xfspaces_mini_shows (li->data, workspace)
+            && !(xs->dragging && li->data == xs->press_window))
+          {
+            GdkRGBA f = li->data == active_window ? xfspaces_mix (&fill, &selected, 0.7)
+                                                  : win_fill;
+
+            xfspaces_mini_window_rect (xs, li->data, &r, &wr);
+            xfspaces_mini_draw_window (cr, li->data, &wr, &f, &fg);
+          }
+      cairo_restore (cr);
+
+      if (is_active)
+        {
+          gdk_cairo_set_source_rgba (cr, &selected);
+          cairo_set_line_width (cr, 1);
+          cairo_rectangle (cr, r.x + 0.5, r.y + 0.5, r.width - 1, r.height - 1);
+          cairo_stroke (cr);
+        }
+    }
+
+  /* la ventana arrastrada, bajo el puntero */
+  if (xs->dragging && xs->press_window != NULL && xs->press_ws >= 0)
+    {
+      GdkRectangle r, wr;
+      GdkRGBA f = xfspaces_mix (&panel, &selected, 0.7);
+
+      xfspaces_mini_rect (xs, w, h, xs->press_ws, &r);
+      xfspaces_mini_window_rect (xs, xs->press_window, &r, &wr);
+      wr.x = (gint) xs->drag_x - wr.width / 2;
+      wr.y = (gint) xs->drag_y - wr.height / 2;
+      cairo_push_group (cr);
+      xfspaces_mini_draw_window (cr, xs->press_window, &wr, &f, &fg);
+      cairo_pop_group_to_source (cr);
+      cairo_paint_with_alpha (cr, 0.75);
+    }
+  return TRUE;
+}
+
+static void
+xfspaces_mini_set_hover (Xfspaces *xs,
+                         gint      n)
+{
+  if (xs->hover_ws != n)
+    {
+      xs->hover_ws = n;
+      gtk_widget_queue_draw (xs->pager);
+    }
+}
+
+/* Termina el clic o el arrastre (también si el selector se reconstruye). */
+static void
+xfspaces_mini_reset (Xfspaces *xs)
+{
+  if (xs->dragging)
+    {
+      xfce_panel_plugin_block_autohide (xs->plugin, FALSE);
+      if (xs->pager != NULL && gtk_widget_get_window (xs->pager) != NULL)
+        gdk_window_set_cursor (gtk_widget_get_window (xs->pager), NULL);
+    }
+  if (xs->press_window != NULL)
+    g_object_remove_weak_pointer (G_OBJECT (xs->press_window), (gpointer *) &xs->press_window);
+  xs->press_window = NULL;
+  xs->press_ws = -1;
+  xs->dragging = FALSE;
+}
+
+static gboolean
+xfspaces_mini_press (GtkWidget      *area,
+                     GdkEventButton *event,
                      Xfspaces       *xs)
 {
-  xfce_panel_plugin_block_autohide (xs->plugin, TRUE);
+  if (event->button != 1 || event->type != GDK_BUTTON_PRESS)
+    return FALSE;
+  xfspaces_mini_reset (xs);
+  xs->press_ws = xfspaces_mini_workspace_at (xs, event->x, event->y);
+  xs->press_x = event->x;
+  xs->press_y = event->y;
+  if (xs->press_ws >= 0)
+    {
+      xs->press_window = xfspaces_mini_window_at (xs, xs->press_ws, event->x, event->y);
+      if (xs->press_window != NULL)
+        g_object_add_weak_pointer (G_OBJECT (xs->press_window), (gpointer *) &xs->press_window);
+    }
+  return TRUE;
+}
+
+static gboolean
+xfspaces_mini_motion (GtkWidget      *area,
+                      GdkEventMotion *event,
+                      Xfspaces       *xs)
+{
+  xfspaces_mini_set_hover (xs, xfspaces_mini_workspace_at (xs, event->x, event->y));
+
+  /* arrastrar una ventana (no las fijas, que están en todos) */
+  if (xs->press_window != NULL && !xs->dragging
+      && !wnck_window_is_pinned (xs->press_window)
+      && gtk_drag_check_threshold (area, (gint) xs->press_x, (gint) xs->press_y,
+                                   (gint) event->x, (gint) event->y))
+    {
+      GdkCursor *cursor = gdk_cursor_new_from_name (gtk_widget_get_display (area), "grabbing");
+
+      xs->dragging = TRUE;
+      xfce_panel_plugin_block_autohide (xs->plugin, TRUE);
+      gdk_window_set_cursor (gtk_widget_get_window (area), cursor);
+      if (cursor != NULL)
+        g_object_unref (cursor);
+    }
+  if (xs->dragging)
+    {
+      xs->drag_x = event->x;
+      xs->drag_y = event->y;
+      gtk_widget_queue_draw (area);
+    }
+  return FALSE;
+}
+
+static gboolean
+xfspaces_mini_release (GtkWidget      *area,
+                       GdkEventButton *event,
+                       Xfspaces       *xs)
+{
+  gint n = xfspaces_mini_workspace_at (xs, event->x, event->y);
+  WnckWorkspace *target = n >= 0 ? wnck_screen_get_workspace (xs->screen, n) : NULL;
+
+  if (event->button != 1 || xs->press_ws < 0)
+    return FALSE;
+
+  if (xs->dragging)
+    {
+      /* soltar la ventana en otro workspace la lleva allá */
+      if (target != NULL && xs->press_window != NULL && n != xs->press_ws)
+        wnck_window_move_to_workspace (xs->press_window, target);
+    }
+  else if (target != NULL && n == xs->press_ws)
+    {
+      /* un clic cambia de workspace; en el activo, activa la ventana clicada */
+      if (target != wnck_screen_get_active_workspace (xs->screen))
+        wnck_workspace_activate (target, event->time);
+      else if (xs->press_window != NULL)
+        wnck_window_activate_transient (xs->press_window, event->time);
+    }
+
+  xfspaces_mini_reset (xs);
+  gtk_widget_queue_draw (area);
+  return TRUE;
+}
+
+static gboolean
+xfspaces_mini_leave (GtkWidget        *area,
+                     GdkEventCrossing *event,
+                     Xfspaces         *xs)
+{
+  if (!xs->dragging)
+    xfspaces_mini_set_hover (xs, -1);
+  return FALSE;
+}
+
+static gboolean
+xfspaces_mini_query_tooltip (GtkWidget  *area,
+                             gint        x,
+                             gint        y,
+                             gboolean    keyboard_mode,
+                             GtkTooltip *tooltip,
+                             Xfspaces   *xs)
+{
+  gint n = xfspaces_mini_workspace_at (xs, x, y);
+  WnckWorkspace *workspace = n >= 0 ? wnck_screen_get_workspace (xs->screen, n) : NULL;
+  const gchar *name;
+  GdkRectangle r;
+  gchar *text;
+
+  if (workspace == NULL || xs->dragging)
+    return FALSE;
+  name = wnck_workspace_get_name (workspace);
+  text = name != NULL && *name != '\0' ? g_strdup_printf ("%d - %s", n + 1, name)
+                                       : g_strdup_printf ("Espacio de trabajo %d", n + 1);
+  gtk_tooltip_set_text (tooltip, text);
+  g_free (text);
+  /* así el tooltip cambia al pasar a otra miniatura */
+  xfspaces_mini_rect (xs, gtk_widget_get_allocated_width (area),
+                      gtk_widget_get_allocated_height (area), n, &r);
+  gtk_tooltip_set_tip_area (tooltip, &r);
+  return TRUE;
+}
+
+/* Las miniaturas se vuelven a dibujar cuando cambia algo de una ventana. */
+static void
+xfspaces_mini_watch_window (WnckWindow *window,
+                            GtkWidget  *area)
+{
+  static const gchar *signals[] = {
+    "geometry-changed", "state-changed", "workspace-changed", "icon-changed" };
+  guint i;
+
+  for (i = 0; i < G_N_ELEMENTS (signals); i++)
+    g_signal_connect_object (window, signals[i], G_CALLBACK (gtk_widget_queue_draw),
+                             area, G_CONNECT_SWAPPED);
 }
 
 static void
-xfspaces_drag_end (GtkWidget      *widget,
-                   GdkDragContext *context,
-                   Xfspaces       *xs)
+xfspaces_mini_window_opened (WnckScreen *screen,
+                             WnckWindow *window,
+                             GtkWidget  *area)
 {
-  xfce_panel_plugin_block_autohide (xs->plugin, FALSE);
+  xfspaces_mini_watch_window (window, area);
+  gtk_widget_queue_draw (area);
 }
 
 /* Tamaño de las miniaturas: proporcional a la pantalla, como el nativo. */
@@ -497,7 +884,7 @@ xfspaces_miniature_size (Xfspaces *xs)
   gdouble ratio = (gdouble) wnck_screen_get_width (xs->screen)
                   / MAX (1, wnck_screen_get_height (xs->screen));
 
-  if (xs->pager == NULL || !WNCK_IS_PAGER (xs->pager))
+  if (xs->pager == NULL || !GTK_IS_DRAWING_AREA (xs->pager))
     return;
 
   if (mode == XFCE_PANEL_PLUGIN_MODE_HORIZONTAL)
@@ -511,19 +898,38 @@ xfspaces_miniature_size (Xfspaces *xs)
 static void
 xfspaces_build_miniatures (Xfspaces *xs)
 {
-  /* WnckPager toma él mismo el layout de workspaces */
-  xfspaces_release_layout (xs);
+  static const gchar *screen_signals[] = {
+    "window-closed", "window-stacking-changed", "active-window-changed",
+    "active-workspace-changed" };
+  GList *li;
+  guint i;
 
-  xs->pager = wnck_pager_new_with_handle (xs->handle);
-  g_signal_connect_after (xs->pager, "drag-begin", G_CALLBACK (xfspaces_drag_begin), xs);
-  g_signal_connect_after (xs->pager, "drag-end", G_CALLBACK (xfspaces_drag_end), xs);
-  /* reemplaza el manejo de la rueda de libwnck, igual que el nativo */
-  g_signal_connect (xs->pager, "scroll-event", G_CALLBACK (xfspaces_scroll_event), xs);
+  /* el layout, como en la vista de botones: para los atajos de teclado */
+  xs->layout_token = wnck_screen_try_set_workspace_layout (xs->screen, xs->layout_token,
+                                                           xs->rows, 0);
+
+  xs->pager = gtk_drawing_area_new ();
+  gtk_widget_add_events (xs->pager, GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK
+                                    | GDK_POINTER_MOTION_MASK | GDK_LEAVE_NOTIFY_MASK
+                                    | GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
+  gtk_widget_set_has_tooltip (xs->pager, TRUE);
+  g_signal_connect (xs->pager, "draw", G_CALLBACK (xfspaces_mini_draw), xs);
+  g_signal_connect (xs->pager, "button-press-event", G_CALLBACK (xfspaces_mini_press), xs);
+  g_signal_connect (xs->pager, "button-release-event", G_CALLBACK (xfspaces_mini_release), xs);
+  g_signal_connect (xs->pager, "motion-notify-event", G_CALLBACK (xfspaces_mini_motion), xs);
+  g_signal_connect (xs->pager, "leave-notify-event", G_CALLBACK (xfspaces_mini_leave), xs);
+  g_signal_connect (xs->pager, "query-tooltip", G_CALLBACK (xfspaces_mini_query_tooltip), xs);
+  xfce_panel_plugin_add_action_widget (xs->plugin, xs->pager);
+
+  for (i = 0; i < G_N_ELEMENTS (screen_signals); i++)
+    g_signal_connect_object (xs->screen, screen_signals[i], G_CALLBACK (gtk_widget_queue_draw),
+                             xs->pager, G_CONNECT_SWAPPED);
+  g_signal_connect_object (xs->screen, "window-opened",
+                           G_CALLBACK (xfspaces_mini_window_opened), xs->pager, 0);
+  for (li = wnck_screen_get_windows (xs->screen); li != NULL; li = li->next)
+    xfspaces_mini_watch_window (li->data, xs->pager);
 
   gtk_box_pack_start (GTK_BOX (xs->box), xs->pager, FALSE, FALSE, 0);
-  wnck_pager_set_display_mode (WNCK_PAGER (xs->pager), WNCK_PAGER_DISPLAY_CONTENT);
-  wnck_pager_set_orientation (WNCK_PAGER (xs->pager), xfspaces_orientation (xs));
-  wnck_pager_set_n_rows (WNCK_PAGER (xs->pager), xs->rows);
   xfspaces_miniature_size (xs);
 }
 
@@ -1143,6 +1549,8 @@ xfspaces_rebuild (gpointer data)
 
   xs->rebuild_id = 0;
 
+  xfspaces_mini_reset (xs);
+  xs->hover_ws = -1;
   if (xs->pager != NULL)
     gtk_widget_destroy (xs->pager);
   xs->pager = NULL;
@@ -1179,8 +1587,6 @@ xfspaces_rebuild (gpointer data)
     xfspaces_build_buttons (xs);
 
   xfspaces_apply_style (xs);
-  xfspaces_pager_style_updated (xs->pager, NULL);
-  g_signal_connect (xs->pager, "style-updated", G_CALLBACK (xfspaces_pager_style_updated), NULL);
   gtk_widget_show_all (xs->pager);
 
   return G_SOURCE_REMOVE;
@@ -1545,6 +1951,7 @@ xfspaces_free (XfcePanelPlugin *plugin,
     }
   g_slist_free (xs->child_watches);
 
+  xfspaces_mini_reset (xs);
   if (xs->rebuild_id != 0)
     g_source_remove (xs->rebuild_id);
   if (xs->poll_id != 0)
@@ -1596,6 +2003,8 @@ xfspaces_construct (XfcePanelPlugin *plugin)
   GError *error = NULL;
 
   xs->plugin = plugin;
+  xs->hover_ws = -1;
+  xs->press_ws = -1;
 
   if (!GDK_IS_X11_DISPLAY (gtk_widget_get_display (GTK_WIDGET (plugin))))
     {
