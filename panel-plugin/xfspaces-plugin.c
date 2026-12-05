@@ -2100,6 +2100,161 @@ xfspaces_mini_reset (Xfspaces *xs)
 
 static void xfspaces_single_menu_closed (GtkMenuShell *menu, gpointer data);
 
+/* ---- workspace de cada aplicación (lo aplica el daemon de xfspaces) */
+
+static gchar *xfspaces_find_program (void);
+
+/* La aplicación de la ventana, como la identifica xfspaces: su clase X11
+ * (WM_CLASS; no el nombre "legible" del grupo, que sale de los títulos). */
+static const gchar *
+xfspaces_app_name (WnckWindow *window)
+{
+  const gchar *name = wnck_window_get_class_group_name (window);
+
+  if (name == NULL || *name == '\0')
+    name = wnck_window_get_class_instance_name (window);
+  return name != NULL && *name != '\0' ? name : NULL;
+}
+
+/* El workspace (desde 0) en que se abre la aplicación, según assign.json de
+ * xfspaces, o -1. */
+static gint
+xfspaces_assigned_workspace (const gchar *app)
+{
+  const gchar *dir = g_getenv ("XFSPACES_CONFIG");
+  gchar *path = dir != NULL ? g_build_filename (dir, "assign.json", NULL)
+                            : g_build_filename (g_get_user_config_dir (), "xfspaces",
+                                                "assign.json", NULL);
+  gchar *contents = NULL, *key, *escaped, *pattern;
+  GMatchInfo *match = NULL;
+  GRegex *regex;
+  gint result = -1;
+
+  if (!g_file_get_contents (path, &contents, NULL, NULL))
+    {
+      g_free (path);
+      return -1;
+    }
+  key = g_utf8_strdown (app, -1);
+  escaped = g_regex_escape_string (key, -1);
+  pattern = g_strdup_printf ("\"%s\"\\s*:\\s*\\{[^}]*\"workspace\"\\s*:\\s*(\\d+)", escaped);
+  regex = g_regex_new (pattern, 0, 0, NULL);
+  if (regex != NULL && g_regex_match (regex, contents, 0, &match))
+    {
+      gchar *number = g_match_info_fetch (match, 1);
+
+      result = (gint) g_ascii_strtoll (number, NULL, 10);
+      g_free (number);
+    }
+  g_match_info_free (match);
+  if (regex != NULL)
+    g_regex_unref (regex);
+  g_free (pattern);
+  g_free (escaped);
+  g_free (key);
+  g_free (contents);
+  g_free (path);
+  return result;
+}
+
+static void
+xfspaces_assign_toggled (GtkCheckMenuItem *item,
+                         gpointer          data)
+{
+  const gchar *app = g_object_get_data (G_OBJECT (item), "xfspaces-app");
+  gint n = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (item), "xfspaces-ws"));
+  gchar *program = xfspaces_find_program ();
+  gchar *ws = g_strdup_printf ("%d", n + 1);
+  gchar *assign[] = { program, "assign", (gchar *) app, ws, NULL };
+  gchar *forget[] = { program, "assign", "forget", (gchar *) app, NULL };
+  GError *error = NULL;
+
+  if (program != NULL
+      && !g_spawn_async (NULL, gtk_check_menu_item_get_active (item) ? assign : forget,
+                         NULL, G_SPAWN_STDOUT_TO_DEV_NULL, NULL, NULL, NULL, &error))
+    {
+      g_warning ("xfspaces assign: %s", error->message);
+      g_error_free (error);
+    }
+  g_free (ws);
+  g_free (program);
+}
+
+static void xfspaces_configure (XfcePanelPlugin *plugin, Xfspaces *xs);
+
+static void
+xfspaces_properties_activate (GtkMenuItem *item,
+                              Xfspaces    *xs)
+{
+  xfspaces_configure (xs->plugin, xs);
+}
+
+/* Al final del menú de la ventana, las Propiedades del plugin, como en el
+ * menú del panel que sale con el clic derecho fuera de los íconos. */
+static void
+xfspaces_properties_menu_item (Xfspaces  *xs,
+                               GtkWidget *menu)
+{
+  GtkWidget *item;
+
+  /* con su ícono, como en el menú del panel (GtkImageMenuItem, igual que él) */
+  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+  item = gtk_image_menu_item_new_with_mnemonic ("_Propiedades");
+  gtk_image_menu_item_set_image (GTK_IMAGE_MENU_ITEM (item),
+                                 gtk_image_new_from_icon_name ("document-properties",
+                                                               GTK_ICON_SIZE_MENU));
+  G_GNUC_END_IGNORE_DEPRECATIONS
+
+  g_signal_connect (item, "activate", G_CALLBACK (xfspaces_properties_activate), xs);
+  gtk_menu_shell_append (GTK_MENU_SHELL (menu), gtk_separator_menu_item_new ());
+  gtk_menu_shell_append (GTK_MENU_SHELL (menu), item);
+  gtk_widget_show_all (menu);
+}
+
+/* En el menú de la ventana: "Abrir siempre en este workspace", para su
+ * aplicación (no en las fijas, que están en todos). */
+static void
+xfspaces_assign_menu_item (Xfspaces   *xs,
+                           GtkWidget  *menu,
+                           WnckWindow *window,
+                           gint        n)
+{
+  const gchar *app = xfspaces_app_name (window);
+  gchar *program = xfspaces_find_program ();
+  WnckWorkspace *other;
+  GtkWidget *item;
+  gint assigned;
+  gchar *text;
+
+  if (program == NULL || app == NULL || wnck_window_is_pinned (window)
+      || wnck_window_get_window_type (window) != WNCK_WINDOW_NORMAL)
+    {
+      g_free (program);
+      return;
+    }
+  g_free (program);
+
+  assigned = xfspaces_assigned_workspace (app);
+  other = assigned >= 0 && assigned != n ? wnck_screen_get_workspace (xs->screen, assigned)
+                                         : NULL;
+  text = other != NULL
+         ? g_strdup_printf ("Abrir siempre en este workspace (ahora: %s)",
+                            wnck_workspace_get_name (other))
+         : g_strdup ("Abrir siempre en este workspace");
+  item = gtk_check_menu_item_new_with_label (text);
+  g_free (text);
+  gtk_check_menu_item_set_active (GTK_CHECK_MENU_ITEM (item), assigned == n);
+  g_object_set_data_full (G_OBJECT (item), "xfspaces-app", g_strdup (app), g_free);
+  g_object_set_data (G_OBJECT (item), "xfspaces-ws", GINT_TO_POINTER (n));
+  gtk_widget_set_tooltip_text (item, "La primera ventana de la aplicación se abrirá en este "
+                                     "workspace, aunque la lances desde otro o se inicie "
+                                     "sola al iniciar sesión.");
+  g_signal_connect (item, "toggled", G_CALLBACK (xfspaces_assign_toggled), NULL);
+  gtk_menu_shell_append (GTK_MENU_SHELL (menu), gtk_separator_menu_item_new ());
+  gtk_menu_shell_append (GTK_MENU_SHELL (menu), item);
+  gtk_widget_show_all (menu);
+}
+
 static gboolean
 xfspaces_mini_press (GtkWidget      *area,
                      GdkEventButton *event,
@@ -2118,6 +2273,8 @@ xfspaces_mini_press (GtkWidget      *area,
         {
           GtkWidget *menu = wnck_action_menu_new (window);
 
+          xfspaces_assign_menu_item (xs, menu, window, n);
+          xfspaces_properties_menu_item (xs, menu);
           g_signal_connect (menu, "deactivate", G_CALLBACK (xfspaces_single_menu_closed), NULL);
           xfce_panel_plugin_popup_menu (xs->plugin, GTK_MENU (menu), NULL, (GdkEvent *) event);
           return TRUE;

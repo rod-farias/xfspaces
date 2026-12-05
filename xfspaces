@@ -6,6 +6,11 @@ Ventanas fijas recordadas
     y la aplicación queda recordada; desmárcalo y se olvida. Las ventanas
     nuevas de una aplicación recordada se abren ya marcadas.
 
+Workspace de cada aplicación
+    Una aplicación se abre siempre en su workspace, aunque la lances desde
+    otro o se inicie sola al iniciar sesión (solo su primera ventana: las
+    siguientes quedan donde las abras).
+
 Fondos por workspace
     Los servicios de fondos (Variety, WallpaperDownloader, scripts...) ponen la
     misma imagen en todos los workspaces. xfspaces decide dónde se aplica cada
@@ -27,6 +32,12 @@ Uso:
     xfspaces sticky on | off                  activa / desactiva las ventanas fijas
     xfspaces sticky list                      muestra las aplicaciones recordadas
     xfspaces sticky forget APP                olvida una aplicación
+
+    xfspaces assign on | off                  activa / desactiva el workspace de
+                                              cada aplicación
+    xfspaces assign list                      muestra las aplicaciones y su workspace
+    xfspaces assign APP WS                    APP se abre siempre en WS
+    xfspaces assign forget APP                APP se abre donde se lance
 
     xfspaces wallpaper                        muestra el modo de fondos
     xfspaces wallpaper off                    desactiva los fondos por workspace
@@ -71,6 +82,7 @@ NAMES_FILE = PID_FILE[:-4] + "-workspaces.json" if PID_FILE.endswith(".pid") els
 
 FEATURES_FILE = os.path.join(CONFIG_DIR, "features.json")
 STICKY_FILE = os.path.join(CONFIG_DIR, "sticky.json")
+ASSIGN_FILE = os.path.join(CONFIG_DIR, "assign.json")
 WALLPAPER_FILE = os.path.join(CONFIG_DIR, "wallpaper.json")
 TURN_FILE = os.path.join(STATE_DIR, "wallpaper-turn.json")
 ICONS_FILE = os.path.join(CONFIG_DIR, "icons.json")
@@ -80,7 +92,10 @@ DESKTOPS_DIR = os.environ.get("XFSPACES_DESKTOPS",
 DESKTOP_CHANNEL = os.environ.get("XFSPACES_CHANNEL", "xfce4-desktop")
 FAKE_ACTIVE = os.environ.get("XFSPACES_FAKE_ACTIVE")   # solo para pruebas
 
-FEATURE_DEFAULTS = {"sticky": True, "wallpaper": False, "icons": False}
+FEATURE_DEFAULTS = {"sticky": True, "assign": True, "wallpaper": False, "icons": False}
+# Al arrancar el daemon (al iniciar sesión), las ventanas ya abiertas de
+# procesos más nuevos que esto también se llevan a su workspace.
+ASSIGN_STARTUP_SECONDS = 60
 WALLPAPER_MODES = {
     "per-workspace": "por workspace",
     "interleave": "intercalado",
@@ -126,6 +141,21 @@ def load_apps():
 
 def save_apps(apps):
     write_json(STICKY_FILE, apps)
+
+
+def load_assign():
+    """Workspace de cada aplicación: {clase: {"name": nombre, "workspace": n}}
+    (workspaces desde 0). Las entradas que no sirven se ignoran."""
+    rules = {}
+    for key, rule in read_json(ASSIGN_FILE).items():
+        if isinstance(rule, dict) and isinstance(rule.get("workspace"), int) \
+                and rule["workspace"] >= 0:
+            rules[key] = {"name": str(rule.get("name") or key), "workspace": rule["workspace"]}
+    return rules
+
+
+def save_assign(rules):
+    write_json(ASSIGN_FILE, rules)
 
 
 def _ints(value):
@@ -818,6 +848,50 @@ def run_daemon():
         win.connect("state-changed", on_state_changed)  # las abiertas no se modifican
     screen.connect("window-opened", on_window_opened)
 
+    # ------------------------------------------------ workspace de cada aplicación
+    def assign_target(win):
+        """El workspace al que va la ventana, o None. Solo la primera ventana
+        de la aplicación (las siguientes quedan donde se abran), y no las fijas
+        (están en todos)."""
+        if not features["assign"] or not is_candidate(win) or win.is_sticky():
+            return None
+        key = key_of(win)
+        rule = load_assign().get(key)
+        if rule is None or (features["sticky"] and key in load_apps()):
+            return None
+        ws = screen.get_workspace(rule["workspace"])
+        if ws is None or win.get_workspace() == ws:
+            return None
+        if any(w != win and is_candidate(w) and key_of(w) == key for w in screen.get_windows()):
+            return None
+        return ws
+
+    def apply_assign(win):
+        ws = assign_target(win)
+        if ws is not None:
+            win.move_to_workspace(ws)
+            log(f"{key_of(win)}: abierta en {ws.get_name()}")
+        return False
+
+    screen.connect("window-opened", lambda _s, win: GLib.idle_add(apply_assign, win))
+
+    def process_age(pid):
+        """Segundos desde que arrancó el proceso, o None si no se sabe."""
+        try:
+            with open(f"/proc/{pid}/stat") as f:
+                start = int(f.read().rsplit(")", 1)[1].split()[19])
+            with open("/proc/stat") as f:
+                btime = next(int(l.split()[1]) for l in f if l.startswith("btime "))
+            return time.time() - (btime + start / os.sysconf("SC_CLK_TCK"))
+        except (OSError, ValueError, IndexError, StopIteration):
+            return None
+
+    # al iniciar sesión, las aplicaciones que se abrieron antes que el daemon
+    for win in screen.get_windows():
+        age = process_age(win.get_pid()) if win.get_pid() > 0 else None
+        if age is not None and age < ASSIGN_STARTUP_SECONDS:
+            GLib.idle_add(apply_assign, win)
+
     # ------------------------------------------------ fondos por workspace
     guard = WallpaperGuard(Gio, GLib, active_workspace)
     guard.set_enabled(features["wallpaper"])
@@ -882,6 +956,7 @@ def run_daemon():
     signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, quit_)
 
     log(f"iniciado (ventanas fijas: {'sí' if features['sticky'] else 'no'}, "
+        f"workspace por aplicación: {'sí' if features['assign'] else 'no'}, "
         f"fondos: {describe_wallpaper()}, íconos: {describe_icons()})")
     try:
         Gtk.main()
@@ -934,6 +1009,8 @@ def cmd_status():
     print(f"Daemon: {'activo (pid %d)' % pid if pid else 'detenido'}")
     print(f"Ventanas fijas recordadas: {'activado' if f['sticky'] else 'desactivado'} "
           f"({len(load_apps())} apps)")
+    print(f"Workspace de cada aplicación: {'activado' if f['assign'] else 'desactivado'} "
+          f"({len(load_assign())} apps)")
     print(f"Fondos por workspace: {describe_wallpaper()}")
     print(f"Íconos por workspace: {describe_icons()}")
     return 0 if pid else 3
@@ -979,6 +1056,60 @@ def sticky_forget(target):
         del apps[k]
         print(f"Olvidada: {k}")
     save_apps(apps)
+    refresh_genmon()
+    return 0
+
+
+# ================================================================ comandos: workspace de cada aplicación
+
+def cmd_assign(args):
+    if args in (["on"], ["off"]):
+        set_feature("assign", args[0] == "on")
+        print(f"Workspace de cada aplicación: {'activado' if args[0] == 'on' else 'desactivado'}.")
+        refresh_genmon()
+        return 0
+    if args == ["list"]:
+        rules = load_assign()
+        if not rules:
+            print("Ninguna aplicación tiene workspace.")
+            return 0
+        names = workspace_names()
+        width = max(len(r["name"]) for r in rules.values())
+        for key, rule in sorted(rules.items(), key=lambda kv: kv[1]["name"].lower()):
+            print(f"{rule['name']:<{width}}  {ws_label(rule['workspace'], names)}")
+        return 0
+    if len(args) == 2 and args[0] == "forget":
+        return assign_forget(args[1])
+    if len(args) == 2:
+        try:
+            ws = parse_workspaces([args[1]], workspace_names())[0]
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            return 1
+        assign_set(args[0].lower(), args[0], ws)
+        print(f"{args[0]} se abre en {ws_label(ws, workspace_names())}.")
+        return 0
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+def assign_set(key, name, ws):
+    rules = load_assign()
+    rules[key] = {"name": rules.get(key, {}).get("name") or name, "workspace": ws}
+    save_assign(rules)
+    refresh_genmon()
+
+
+def assign_forget(target):
+    rules = load_assign()
+    t = target.lower()
+    matches = [k for k, r in rules.items() if t in (k, r["name"].lower())]
+    if not matches:
+        print(f"'{target}' no tiene workspace. Usa: xfspaces assign list", file=sys.stderr)
+        return 1
+    for k in matches:
+        print(f"Olvidada: {rules.pop(k)['name']}")
+    save_assign(rules)
     refresh_genmon()
     return 0
 
@@ -1156,6 +1287,13 @@ def status_lines(active):
         lines.append("Ventanas fijas recordadas: " + (", ".join(names) if names else "ninguna"))
     else:
         lines.append("Ventanas fijas recordadas: desactivado")
+    if f["assign"]:
+        names = workspace_names()
+        rules = sorted(load_assign().values(), key=lambda r: r["name"].lower())
+        lines.append("Workspace de cada aplicación: " + (", ".join(
+            f"{r['name']} → {ws_label(r['workspace'], names)}" for r in rules) or "ninguna"))
+    else:
+        lines.append("Workspace de cada aplicación: desactivado")
     lines.append(f"Fondos por workspace: {describe_wallpaper()}")
     lines.append(f"Íconos por workspace: {describe_icons()}")
     return lines + ["", "Clic para opciones"]
@@ -1228,6 +1366,24 @@ def cmd_menu():
     else:
         add(Gtk.MenuItem(label="Ninguna"), sub).set_sensitive(False)
     remembered.set_submenu(sub)
+    add(Gtk.SeparatorMenuItem())
+
+    # Workspace de cada aplicación
+    add(title("Workspace de cada aplicación"))
+    assign = add(Gtk.CheckMenuItem(label="Activado"))
+    assign.set_active(f["assign"])
+    assign.connect("toggled", lambda w: (set_feature("assign", w.get_active()), refresh_genmon()))
+    rules = load_assign()
+    assigned = add(Gtk.MenuItem(label=f"Aplicaciones ({len(rules)})"))
+    sub = Gtk.Menu()
+    if rules:
+        for key, rule in sorted(rules.items(), key=lambda kv: kv[1]["name"].lower()):
+            item = add(Gtk.MenuItem(
+                label=f"Olvidar {rule['name']} ({ws_label(rule['workspace'], names)})"), sub)
+            item.connect("activate", action(assign_forget, key))
+    else:
+        add(Gtk.MenuItem(label="Ninguna"), sub).set_sensitive(False)
+    assigned.set_submenu(sub)
     add(Gtk.SeparatorMenuItem())
 
     # Fondos por workspace
@@ -1879,6 +2035,111 @@ def cmd_preferences(args):
             listbox.add(row)
         box.pack_start(scrolled(listbox, 160), True, True, 0)
 
+    # ------------------------------------------------ Workspace de cada aplicación
+    def open_apps():
+        """Las aplicaciones con ventanas abiertas: {clase: nombre}, como las ve el daemon."""
+        try:
+            gi.require_version("Wnck", "3.0")
+            from gi.repository import Wnck
+        except (ImportError, ValueError):
+            return {}
+        screen = Wnck.Screen.get_default()
+        screen.force_update()
+        apps = {}
+        for w in screen.get_windows():
+            name = w.get_class_group_name() or w.get_class_instance_name()
+            if w.get_window_type() == Wnck.WindowType.NORMAL and name \
+                    and not w.is_skip_tasklist():
+                apps.setdefault(name.lower(), name)
+        return apps
+
+    def build_assign(nb):
+        f = load_features()
+        box = page(nb, "Aplicaciones")
+        box.pack_start(heading("Workspace de cada aplicación"), False, False, 0)
+        box.pack_start(label("La primera ventana de cada aplicación se abre en su workspace, "
+                             "aunque la lances desde otro o se inicie sola al iniciar sesión. "
+                             "Las siguientes quedan donde las abras. También se elige con el "
+                             "clic derecho en un ícono del selector (vista de íconos).",
+                             dim=True, wrap=True), False, False, 0)
+        switch_row(box, "Activado", f["assign"], after(lambda on: set_feature("assign", on)))
+
+        box.pack_start(heading("Aplicaciones"), False, False, 6)
+        listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        placeholder = label("Ninguna", dim=True)
+        placeholder.set_margin_start(6)
+        placeholder.show()
+        listbox.set_placeholder(placeholder)
+
+        def workspace_combo(selected):
+            combo = Gtk.ComboBoxText(valign=Gtk.Align.CENTER)
+            for n in range(max(len(names), selected + 1)):
+                combo.append(str(n), ws_label(n, names))
+            combo.set_active_id(str(selected))
+            return combo
+
+        rows = {}
+
+        def add_row(key, rule):
+            row = Gtk.ListBoxRow()
+            line = Gtk.Box(spacing=12, border_width=4)
+            line.pack_start(label(rule["name"]), True, True, 6)
+            combo = workspace_combo(rule["workspace"])
+            combo.connect("changed", lambda w: (
+                assign_set(key, rule["name"], int(w.get_active_id())), refresh_genmon()))
+            button = Gtk.Button(label="Olvidar")
+
+            def forget(_b):
+                rules = load_assign()
+                rules.pop(key, None)
+                save_assign(rules)
+                refresh_genmon()
+                listbox.remove(row)
+                rows.pop(key, None)
+                fill_apps()
+            button.connect("clicked", forget)
+            line.pack_end(button, False, False, 0)
+            line.pack_end(combo, False, False, 0)
+            row.add(line)
+            row.show_all()
+            listbox.add(row)
+            rows[key] = row
+
+        for key, rule in sorted(load_assign().items(), key=lambda kv: kv[1]["name"].lower()):
+            add_row(key, rule)
+        box.pack_start(scrolled(listbox, 160), True, True, 0)
+
+        # agregar una de las aplicaciones abiertas
+        adder = Gtk.Box(spacing=6)
+        apps_combo = Gtk.ComboBoxText()
+        ws_combo = workspace_combo(0)
+        add_button = Gtk.Button(label="Agregar")
+        adder.pack_start(label("Aplicación abierta:"), False, False, 0)
+        adder.pack_start(apps_combo, True, True, 0)
+        adder.pack_start(ws_combo, False, False, 0)
+        adder.pack_start(add_button, False, False, 0)
+        box.pack_start(adder, False, False, 0)
+        running = open_apps()
+
+        def fill_apps():
+            apps_combo.remove_all()
+            for key, name in sorted(running.items(), key=lambda kv: kv[1].lower()):
+                if key not in rows:
+                    apps_combo.append(key, name)
+            apps_combo.set_active(0)
+            add_button.set_sensitive(apps_combo.get_active_id() is not None)
+
+        def add_app(_b):
+            key = apps_combo.get_active_id()
+            if key is None:
+                return
+            rule = {"name": running[key], "workspace": int(ws_combo.get_active_id())}
+            assign_set(key, rule["name"], rule["workspace"])
+            add_row(key, rule)
+            fill_apps()
+        add_button.connect("clicked", add_app)
+        fill_apps()
+
     # ------------------------------------------------ Fondos
     def build_wallpaper(nb):
         f = load_features()
@@ -2077,7 +2338,7 @@ def cmd_preferences(args):
         dialog.connect("response", lambda d, _r: d.destroy())
         nb = Gtk.Notebook(border_width=6)
         for build in (build_general, build_style if base else None,
-                      build_sticky, build_wallpaper, build_icons):
+                      build_sticky, build_assign, build_wallpaper, build_icons):
             if build:
                 build(nb)
         dialog.get_content_area().pack_start(nb, True, True, 0)
@@ -2101,6 +2362,8 @@ def main(argv):
         return simple[cmd]()
     if cmd == "sticky":
         return cmd_sticky(args)
+    if cmd == "assign":
+        return cmd_assign(args)
     if cmd == "wallpaper":
         return cmd_wallpaper(args)
     if cmd == "icons":

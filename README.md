@@ -3,10 +3,11 @@
 Mejoras de workspaces para XFCE, sin modificar XFCE: un pequeño daemon que agrega lo que le falta al escritorio.
 
 - **Ventanas fijas recordadas.** En XFCE, el menú de cada ventana tiene la opción *"Siempre en el espacio de trabajo visible"*, pero se pierde al cerrar la ventana. Con xfspaces, basta marcarla una vez: desde entonces, cada ventana nueva de esa aplicación se abre ya marcada.
+- **Workspace de cada aplicación.** Una aplicación se abre siempre en su workspace, aunque la lances desde otro y te cambies mientras carga, o se inicie sola al iniciar sesión.
 - **Fondos por workspace.** Los servicios de fondos de pantalla (Variety, WallpaperDownloader, wallutils, tus propios scripts) ponen la misma imagen en todos los workspaces. xfspaces decide dónde se aplica cada fondo nuevo: en algunos workspaces, por turnos, o solo en el que estás viendo.
 - **Íconos por workspace.** XFCE muestra los mismos archivos en el escritorio de todos los workspaces. Con xfspaces, cada workspace tiene los suyos: lo que dejas en el escritorio de CASA no aparece en TRABAJO.
 
-Cada característica se activa por separado. Las ventanas fijas vienen activadas; los fondos y los íconos por workspace, desactivados.
+Cada característica se activa por separado. Las ventanas fijas y el workspace de cada aplicación vienen activados; los fondos y los íconos por workspace, desactivados.
 
 ## Requisitos
 
@@ -53,7 +54,7 @@ A la izquierda del selector, un pin muestra el estado de xfspaces, igual que el 
 
 En su menú (clic derecho):
 
-- **Propiedades** abre las opciones de xfspaces, las mismas del menú del ícono, en un diálogo con pestañas: *General* (activo o en pausa, y las opciones del selector: mostrarlo u ocultarlo, botones, miniaturas (con o sin el nombre del workspace y su fondo de pantalla), íconos (un ícono por aplicación en cada workspace, con o sin el nombre; el tamaño se ajusta a la cantidad de aplicaciones y a las filas de íconos que caben; en un panel horizontal, todos en una sola fila, y cada workspace se ensancha según sus aplicaciones; las ventanas siempre visibles y las minimizadas se pueden ocultar —si no, las minimizadas se ven atenuadas—, el clic derecho en un ícono abre el menú de su ventana, y arrastrar un ícono a otro workspace mueve su ventana; las dos cosas se pueden desactivar), separación entre workspaces (un relleno a sus lados, propio de los botones y de la vista de íconos, que viene con 6 píxeles; las miniaturas, proporcionales a la pantalla, no llevan), separadores (líneas tenues entre los workspaces y en los bordes del plugin) o botón único (y qué hace su clic), filas (columnas en un panel vertical; si no caben —24 píxeles cada una para miniaturas e íconos, 20 para botones—, se usan las que caben y el diálogo lo avisa), números, ancho fijo de los botones, giro del texto en paneles verticales (si el texto horizontal no cabe, se achica la letra y, si aún no cabe, se muestra el nombre acortado o, si así no se leen —menos de tres letras— o no se distinguen —como «Área de trabajo 1», «Área de trabajo 2»—, el número; con nombres largos o que terminan en número, el diálogo lo advierte bajo «Mostrar el nombre del workspace»), rueda del mouse), *Estilo* (el de los botones y las miniaturas: el del sistema o uno personalizado, con fondo —con transparencia—, fondo con el mouse encima —elegido o calculado solo para que el texto se siga leyendo—, letra y color de la letra distintos para el workspace activo y los demás), *Ventanas fijas*, *Fondos* e *Íconos*. El diálogo también se abre con `xfspaces preferences`.
+- **Propiedades** abre las opciones de xfspaces, las mismas del menú del ícono, en un diálogo con pestañas: *General* (activo o en pausa, y las opciones del selector: mostrarlo u ocultarlo, botones, miniaturas (con o sin el nombre del workspace y su fondo de pantalla), íconos (un ícono por aplicación en cada workspace, con o sin el nombre; el tamaño se ajusta a la cantidad de aplicaciones y a las filas de íconos que caben; en un panel horizontal, todos en una sola fila, y cada workspace se ensancha según sus aplicaciones; las ventanas siempre visibles y las minimizadas se pueden ocultar —si no, las minimizadas se ven atenuadas—, el clic derecho en un ícono abre el menú de su ventana —con *Abrir siempre en este workspace* y *Propiedades* al final—, y arrastrar un ícono a otro workspace mueve su ventana; las dos cosas se pueden desactivar), separación entre workspaces (un relleno a sus lados, propio de los botones y de la vista de íconos, que viene con 6 píxeles; las miniaturas, proporcionales a la pantalla, no llevan), separadores (líneas tenues entre los workspaces y en los bordes del plugin) o botón único (y qué hace su clic), filas (columnas en un panel vertical; si no caben —24 píxeles cada una para miniaturas e íconos, 20 para botones—, se usan las que caben y el diálogo lo avisa), números, ancho fijo de los botones, giro del texto en paneles verticales (si el texto horizontal no cabe, se achica la letra y, si aún no cabe, se muestra el nombre acortado o, si así no se leen —menos de tres letras— o no se distinguen —como «Área de trabajo 1», «Área de trabajo 2»—, el número; con nombres largos o que terminan en número, el diálogo lo advierte bajo «Mostrar el nombre del workspace»), rueda del mouse), *Estilo* (el de los botones y las miniaturas: el del sistema o uno personalizado, con fondo —con transparencia—, fondo con el mouse encima —elegido o calculado solo para que el texto se siga leyendo—, letra y color de la letra distintos para el workspace activo y los demás), *Ventanas fijas*, *Aplicaciones* (el workspace de cada aplicación), *Fondos* e *Íconos*. El diálogo también se abre con `xfspaces preferences`.
 - **Configuración de los workspaces…** abre la configuración de XFCE para agregar, quitar o renombrar workspaces.
 
 ### El ícono de Generic Monitor (opcional)
@@ -78,6 +79,17 @@ Todo lo que se cambia en el menú rige al instante, sin reiniciar nada.
 | Ver qué apps se recuerdan   | Pasa el mouse sobre el ícono, o `xfspaces sticky list`                    |
 
 Las ventanas nuevas de una aplicación recordada se abren ya marcadas. Las ventanas que ya estaban abiertas no cambian.
+
+### Workspace de cada aplicación
+
+| Quieres…                          | Haz esto                                                                  |
+|-----------------------------------|---------------------------------------------------------------------------|
+| Que una app se abra en un workspace | En la vista de íconos del selector, clic derecho en su ícono → *Abrir siempre en este workspace*; o Propiedades → *Aplicaciones* → *Agregar*; o `xfspaces assign <app> <workspace>` |
+| Cambiarle el workspace            | Propiedades → *Aplicaciones*, o el mismo clic derecho en el otro workspace |
+| Que vuelva a abrirse donde la lances | Desmarca esa opción, Propiedades → *Olvidar*, el menú del pin, o `xfspaces assign forget <app>` |
+| Ver la lista                      | Pasa el mouse sobre el pin, o `xfspaces assign list`                      |
+
+Solo se lleva la primera ventana de la aplicación: las siguientes quedan donde las abras (una segunda ventana de Firefox en otro workspace, por ejemplo). Al iniciar sesión, si una aplicación se abrió antes que el daemon, igual se lleva a su workspace si su proceso arrancó hace menos de un minuto; así, reiniciar el daemon no mueve las ventanas que ya tenías. El workspace que estás viendo no cambia.
 
 ### Fondos por workspace
 
@@ -144,6 +156,11 @@ xfspaces sticky on | off                 activa / desactiva las ventanas fijas
 xfspaces sticky list                     muestra las aplicaciones recordadas
 xfspaces sticky forget APP               olvida una aplicación
 
+xfspaces assign on | off                 activa / desactiva el workspace de cada aplicación
+xfspaces assign list                     muestra las aplicaciones y su workspace
+xfspaces assign APP WS                   APP se abre siempre en WS
+xfspaces assign forget APP               APP se abre donde se lance
+
 xfspaces wallpaper                       muestra el modo de fondos
 xfspaces wallpaper off                   desactiva los fondos por workspace
 xfspaces wallpaper per-workspace [WS…]   los WS indicados quedan fijos
@@ -159,14 +176,16 @@ xfspaces icons unshare NOMBRE            NOMBRE vuelve a ser del workspace actua
 ## Cómo funciona
 
 - **Ventanas fijas:** el daemon usa libwnck para observar las ventanas. Cuando marcas o desmarcas "siempre visible" en una ventana normal, guarda o borra su clase X11 (`WM_CLASS`) en `~/.config/xfspaces/sticky.json`, y marca automáticamente las ventanas nuevas de esas clases.
+- **Workspace de cada aplicación:** cuando aparece una ventana normal de una aplicación con workspace (por su clase X11, guardada en `~/.config/xfspaces/assign.json`) y es la única de esa aplicación, el daemon la mueve a ese workspace.
 - **Fondos:** el daemon escucha los cambios de xfconf (canal `xfce4-desktop`). Un cambio que toca un solo workspace es deliberado y se respeta. Un cambio que toca varios workspaces a la vez viene de un servicio externo: se aplica donde corresponde según el modo y se deshace en el resto, en milisegundos, antes de que XFCE alcance a dibujarlo.
 - **Íconos:** al cambiar de workspace, el daemon mueve los archivos del escritorio a la carpeta del workspace que dejas y trae los del que entras. Es un cambio de nombre dentro del mismo disco: no copia nada, tarda unos 40 ms y xfdesktop dibuja los íconos nuevos junto con el fondo nuevo, sin parpadeo. Antes de cada paso guarda en disco por dónde va, para terminar un cambio interrumpido (por ejemplo, si se apaga el equipo) la próxima vez que arranque.
 
-No modifica xfwm4, xfdesktop ni ningún archivo del sistema. La configuración está en `~/.config/xfspaces/` (`features.json`, `sticky.json`, `wallpaper.json`, `icons.json`).
+No modifica xfwm4, xfdesktop ni ningún archivo del sistema. La configuración está en `~/.config/xfspaces/` (`features.json`, `sticky.json`, `assign.json`, `wallpaper.json`, `icons.json`).
 
 ## Limitaciones
 
 - **Las ventanas fijas se recuerdan por aplicación, no por ventana.** Si marcas una ventana de Firefox, todas las ventanas nuevas de Firefox se abrirán fijas.
+- **El workspace de cada aplicación también es por aplicación (clase X11).** Algunas aplicaciones comparten clase (por ejemplo, varias apps web de un mismo navegador) y van juntas.
 - **Solo ventanas normales.** Los diálogos, el panel y el escritorio no se tocan.
 - **Un servicio que cambie el fondo de un solo workspace** se toma como un cambio deliberado y se respeta siempre.
 - **Los íconos se reparten moviendo archivos reales.** Un programa que guarde una ruta a un archivo del escritorio (por ejemplo, "documentos recientes") no lo encontrará mientras estés en otro workspace.
