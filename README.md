@@ -4,10 +4,11 @@ Mejoras de workspaces para XFCE, sin modificar XFCE: un pequeño daemon que agre
 
 - **Ventanas fijas recordadas.** En XFCE, el menú de cada ventana tiene la opción *"Siempre en el espacio de trabajo visible"*, pero se pierde al cerrar la ventana. Con xfspaces, basta marcarla una vez: desde entonces, cada ventana nueva de esa aplicación se abre ya marcada.
 - **Workspace de cada aplicación.** Una aplicación se abre siempre en su workspace, aunque la lances desde otro y te cambies mientras carga, o se inicie sola al iniciar sesión.
+- **Abrir donde se lanzó.** Si lanzas una aplicación y te cambias de workspace mientras carga, su ventana se abre en el workspace donde la lanzaste, no en el que estás viendo.
 - **Fondos por workspace.** Los servicios de fondos de pantalla (Variety, WallpaperDownloader, wallutils, tus propios scripts) ponen la misma imagen en todos los workspaces. xfspaces decide dónde se aplica cada fondo nuevo: en algunos workspaces, por turnos, o solo en el que estás viendo.
 - **Íconos por workspace.** XFCE muestra los mismos archivos en el escritorio de todos los workspaces. Con xfspaces, cada workspace tiene los suyos: lo que dejas en el escritorio de CASA no aparece en TRABAJO.
 
-Cada característica se activa por separado. Las ventanas fijas y el workspace de cada aplicación vienen activados; los fondos y los íconos por workspace, desactivados.
+Cada característica se activa por separado. Las ventanas fijas, el workspace de cada aplicación y abrir donde se lanzó vienen activados; los fondos y los íconos por workspace, desactivados.
 
 ## Requisitos
 
@@ -91,6 +92,10 @@ Las ventanas nuevas de una aplicación recordada se abren ya marcadas. Las venta
 
 Solo se lleva la primera ventana de la aplicación: las siguientes quedan donde las abras (una segunda ventana de Firefox en otro workspace, por ejemplo). Al iniciar sesión, si una aplicación se abrió antes que el daemon, igual se lleva a su workspace si su proceso arrancó hace menos de un minuto; así, reiniciar el daemon no mueve las ventanas que ya tenías. El workspace que estás viendo no cambia.
 
+### Abrir donde se lanzó
+
+Se activa o desactiva en Propiedades → *Aplicaciones*, en el menú del pin o con `xfspaces launch on|off`. Solo actúa si la ventana aparece hasta un minuto después de lanzar la aplicación, y solo con su primera ventana: si después abres otra (por ejemplo, Ctrl+N en Firefox) en el workspace donde estás, se queda ahí. Las aplicaciones que tienen su propio workspace van a ese.
+
 ### Fondos por workspace
 
 Elige un modo en el menú del ícono (*Fondos por workspace*) o con `xfspaces wallpaper`:
@@ -161,6 +166,8 @@ xfspaces assign list                     muestra las aplicaciones y su workspace
 xfspaces assign APP WS                   APP se abre siempre en WS
 xfspaces assign forget APP               APP se abre donde se lance
 
+xfspaces launch on | off                 activa / desactiva abrir cada aplicación donde se lanzó
+
 xfspaces wallpaper                       muestra el modo de fondos
 xfspaces wallpaper off                   desactiva los fondos por workspace
 xfspaces wallpaper per-workspace [WS…]   los WS indicados quedan fijos
@@ -177,6 +184,7 @@ xfspaces icons unshare NOMBRE            NOMBRE vuelve a ser del workspace actua
 
 - **Ventanas fijas:** el daemon usa libwnck para observar las ventanas. Cuando marcas o desmarcas "siempre visible" en una ventana normal, guarda o borra su clase X11 (`WM_CLASS`) en `~/.config/xfspaces/sticky.json`, y marca automáticamente las ventanas nuevas de esas clases.
 - **Workspace de cada aplicación:** cuando aparece una ventana normal de una aplicación con workspace (por su clase X11, guardada en `~/.config/xfspaces/assign.json`) y es la única de esa aplicación, el daemon la mueve a ese workspace.
+- **Abrir donde se lanzó:** el daemon anota en qué workspace estabas en cada momento. Cuando aparece una ventana, averigua cuándo se lanzó su aplicación: por su identificador de inicio (`_NET_STARTUP_ID`, que trae la hora del lanzamiento; lo ponen el panel, los menús y los lanzadores) o, si no tiene, por la hora en que arrancó su proceso (`_NET_WM_PID`). Si en ese momento estabas en otro workspace, la lleva ahí.
 - **Fondos:** el daemon escucha los cambios de xfconf (canal `xfce4-desktop`). Un cambio que toca un solo workspace es deliberado y se respeta. Un cambio que toca varios workspaces a la vez viene de un servicio externo: se aplica donde corresponde según el modo y se deshace en el resto, en milisegundos, antes de que XFCE alcance a dibujarlo.
 - **Íconos:** al cambiar de workspace, el daemon mueve los archivos del escritorio a la carpeta del workspace que dejas y trae los del que entras. Es un cambio de nombre dentro del mismo disco: no copia nada, tarda unos 40 ms y xfdesktop dibuja los íconos nuevos junto con el fondo nuevo, sin parpadeo. Antes de cada paso guarda en disco por dónde va, para terminar un cambio interrumpido (por ejemplo, si se apaga el equipo) la próxima vez que arranque.
 
@@ -186,6 +194,7 @@ No modifica xfwm4, xfdesktop ni ningún archivo del sistema. La configuración e
 
 - **Las ventanas fijas se recuerdan por aplicación, no por ventana.** Si marcas una ventana de Firefox, todas las ventanas nuevas de Firefox se abrirán fijas.
 - **El workspace de cada aplicación también es por aplicación (clase X11).** Algunas aplicaciones comparten clase (por ejemplo, varias apps web de un mismo navegador) y van juntas.
+- **Abrir donde se lanzó necesita saber cuándo se lanzó la aplicación.** Si no trae identificador de inicio y ya estaba abierta (una ventana nueva de un proceso que ya corría, como algunas de Thunar), no se sabe y la ventana queda donde se abra. En Flatpak, el proceso que informa la ventana no es el real.
 - **Solo ventanas normales.** Los diálogos, el panel y el escritorio no se tocan.
 - **Un servicio que cambie el fondo de un solo workspace** se toma como un cambio deliberado y se respeta siempre.
 - **Los íconos se reparten moviendo archivos reales.** Un programa que guarde una ruta a un archivo del escritorio (por ejemplo, "documentos recientes") no lo encontrará mientras estés en otro workspace.
@@ -200,6 +209,7 @@ En [tests/](tests/):
 - `test-sticky.sh`: las ventanas fijas con un daemon aislado (pausa el tuyo durante la prueba).
 - `test-icons.py`: los íconos por workspace sobre un escritorio falso, con la clase directamente y con el daemon completo (no toca tu escritorio).
 - `menu-test.py`: el menú del ícono con teclado y mouse simulados.
+- `test-launch.py`: abrir donde se lanzó, con un daemon aislado y ventanas propias. **Cambia de workspace** durante unos segundos y al final vuelve al de antes.
 - `visual-test.sh`: graba la pantalla mientras Variety cambia el fondo y busca destellos. **Cambia tu fondo real** durante la prueba y al final le pide a Variety que vuelva a poner la imagen original.
 - `visual-icons.sh`: graba la pantalla mientras cambia de workspace con íconos de prueba y mide cuánto tardan en cambiar. Tus archivos del escritorio no se mueven, pero **cambia de workspace y oculta tus ventanas** durante unos segundos.
 

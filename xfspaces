@@ -11,6 +11,10 @@ Workspace de cada aplicación
     otro o se inicie sola al iniciar sesión (solo su primera ventana: las
     siguientes quedan donde las abras).
 
+Abrir donde se lanzó
+    Si lanzas una aplicación y te cambias de workspace mientras carga, su
+    ventana se abre en el workspace donde la lanzaste.
+
 Fondos por workspace
     Los servicios de fondos (Variety, WallpaperDownloader, scripts...) ponen la
     misma imagen en todos los workspaces. xfspaces decide dónde se aplica cada
@@ -38,6 +42,9 @@ Uso:
     xfspaces assign list                      muestra las aplicaciones y su workspace
     xfspaces assign APP WS                    APP se abre siempre en WS
     xfspaces assign forget APP                APP se abre donde se lance
+
+    xfspaces launch on | off                  activa / desactiva abrir cada
+                                              aplicación donde se lanzó
 
     xfspaces wallpaper                        muestra el modo de fondos
     xfspaces wallpaper off                    desactiva los fondos por workspace
@@ -92,10 +99,14 @@ DESKTOPS_DIR = os.environ.get("XFSPACES_DESKTOPS",
 DESKTOP_CHANNEL = os.environ.get("XFSPACES_CHANNEL", "xfce4-desktop")
 FAKE_ACTIVE = os.environ.get("XFSPACES_FAKE_ACTIVE")   # solo para pruebas
 
-FEATURE_DEFAULTS = {"sticky": True, "assign": True, "wallpaper": False, "icons": False}
+FEATURE_DEFAULTS = {"sticky": True, "assign": True, "launch": True,
+                    "wallpaper": False, "icons": False}
 # Al arrancar el daemon (al iniciar sesión), las ventanas ya abiertas de
 # procesos más nuevos que esto también se llevan a su workspace.
 ASSIGN_STARTUP_SECONDS = 60
+# Una ventana que aparece más tarde que esto después de lanzar la aplicación
+# ya no se lleva al workspace donde se lanzó.
+LAUNCH_MAX_SECONDS = 60
 WALLPAPER_MODES = {
     "per-workspace": "por workspace",
     "interleave": "intercalado",
@@ -765,6 +776,69 @@ class DesktopIcons:
         return self._load()["owner"] is not None
 
 
+# ================================================================ ventanas: cuándo se lanzaron
+
+def process_age(pid):
+    """Segundos desde que arrancó el proceso, o None si no se sabe."""
+    # la hora de arranque del proceso se cuenta desde que arrancó el equipo,
+    # en centésimas: se compara con el mismo reloj (btime de /proc/stat viene
+    # en segundos enteros y erraría hasta un segundo)
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            start = int(f.read().rsplit(")", 1)[1].split()[19])
+        return time.clock_gettime(time.CLOCK_BOOTTIME) - start / os.sysconf("SC_CLK_TCK")
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+class XProperty:
+    """Lee propiedades de texto de una ventana X (libX11 con ctypes)."""
+
+    def __init__(self):
+        self.x11 = None
+        try:
+            x11 = ctypes.CDLL("libX11.so.6")
+        except OSError:
+            return
+        x11.XOpenDisplay.restype = ctypes.c_void_p
+        x11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+        x11.XInternAtom.restype = ctypes.c_ulong
+        x11.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+        x11.XGetWindowProperty.argtypes = [
+            ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_long, ctypes.c_long,
+            ctypes.c_int, ctypes.c_ulong, ctypes.POINTER(ctypes.c_ulong),
+            ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_ulong),
+            ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.c_void_p)]
+        x11.XFree.argtypes = [ctypes.c_void_p]
+        x11.XSetErrorHandler.argtypes = [ctypes.c_void_p]
+        self.dpy = x11.XOpenDisplay(None)
+        if self.dpy:
+            # una ventana que ya se cerró no debe terminar el daemon
+            self._handler = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p)(
+                lambda *_: 0)
+            x11.XSetErrorHandler(ctypes.cast(self._handler, ctypes.c_void_p))
+            self.x11 = x11
+
+    def text(self, xid, name):
+        if self.x11 is None:
+            return None
+        x11 = self.x11
+        atom = x11.XInternAtom(self.dpy, name.encode(), 1)
+        if not atom:
+            return None
+        kind, fmt = ctypes.c_ulong(), ctypes.c_int()
+        count, after, data = ctypes.c_ulong(), ctypes.c_ulong(), ctypes.c_void_p()
+        if x11.XGetWindowProperty(self.dpy, xid, atom, 0, 1024, 0, 0, ctypes.byref(kind),
+                                  ctypes.byref(fmt), ctypes.byref(count), ctypes.byref(after),
+                                  ctypes.byref(data)) != 0 or not data.value:
+            return None
+        try:
+            return ctypes.string_at(data.value, count.value).decode(errors="replace") \
+                if fmt.value == 8 else None
+        finally:
+            x11.XFree(data)
+
+
 # ================================================================ daemon
 
 def run_daemon():
@@ -775,7 +849,8 @@ def run_daemon():
     import gi
     gi.require_version("Gtk", "3.0")
     gi.require_version("Wnck", "3.0")
-    from gi.repository import Gio, GLib, Gtk, Wnck
+    gi.require_version("GdkX11", "3.0")
+    from gi.repository import GdkX11, Gio, GLib, Gtk, Wnck
 
     with open(PID_FILE, "w") as f:
         f.write(str(os.getpid()))
@@ -867,30 +942,85 @@ def run_daemon():
         return ws
 
     def apply_assign(win):
+        """Lleva la ventana al workspace de su aplicación. ¿La movió?"""
         ws = assign_target(win)
         if ws is not None:
             win.move_to_workspace(ws)
             log(f"{key_of(win)}: abierta en {ws.get_name()}")
+        return ws is not None
+
+    # ------------------------------------------------ abrir donde se lanzó
+    # El workspace activo en cada momento: así se sabe en cuál estabas cuando
+    # lanzaste una aplicación que tardó en abrir.
+    history = [(time.time(), active_workspace())]
+
+    def on_active_changed(*_):
+        now = time.time()
+        history.append((now, active_workspace()))
+        while len(history) > 2 and history[1][0] < now - 2 * LAUNCH_MAX_SECONDS:
+            history.pop(0)
+
+    screen.connect("active-workspace-changed", on_active_changed)
+    xprop = XProperty()
+    used_launches = set()     # cada lanzamiento lleva solo su primera ventana
+    time_window = Gtk.Invisible()
+    time_window.realize()
+
+    def launch_of(win):
+        """(clave, hora) del lanzamiento de la ventana, o None. La hora sale del
+        identificador de inicio (_NET_STARTUP_ID, con la hora del servidor X
+        en que se lanzó) o, si no tiene, de cuándo arrancó su proceso."""
+        app = win.get_application()
+        sid = xprop.text(win.get_xid(), "_NET_STARTUP_ID") or (app.get_startup_id() if app else None)
+        match = re.search(r"_TIME(\d+)", sid or "")
+        if match and int(match.group(1)) > 0:
+            server = GdkX11.x11_get_server_time(time_window.get_window())
+            ago = ((server - int(match.group(1))) & 0xffffffff) / 1000
+            return ("sid", sid), time.time() - ago
+        if win.get_pid() > 0:
+            age = process_age(win.get_pid())
+            if age is not None:
+                return ("pid", win.get_pid()), time.time() - age
+        return None
+
+    def workspace_at(when):
+        """El workspace activo a esa hora, o None si es de antes del daemon."""
+        if when < history[0][0]:
+            return None
+        return [ws for t, ws in history if t <= when][-1]
+
+    def apply_launched(win, launch):
+        if (not features["launch"] or launch is None or not is_candidate(win)
+                or win.is_sticky() or win.get_workspace() is None):
+            return
+        _key, when = launch
+        if time.time() - when > LAUNCH_MAX_SECONDS:
+            return
+        n = workspace_at(when)
+        ws = screen.get_workspace(n) if n is not None else None
+        if ws is not None and ws != win.get_workspace():
+            win.move_to_workspace(ws)
+            log(f"{key_of(win)}: abierta en {ws.get_name()}, donde se lanzó")
+
+    def on_new_window(win):
+        # el lanzamiento queda usado por su primera ventana, aunque la lleve
+        # el workspace de su aplicación: las siguientes se quedan donde estén
+        launch = launch_of(win) if is_candidate(win) else None
+        if launch is not None and launch[0] in used_launches:
+            launch = None
+        elif launch is not None:
+            used_launches.add(launch[0])
+        if not apply_assign(win):
+            apply_launched(win, launch)
         return False
 
-    screen.connect("window-opened", lambda _s, win: GLib.idle_add(apply_assign, win))
-
-    def process_age(pid):
-        """Segundos desde que arrancó el proceso, o None si no se sabe."""
-        try:
-            with open(f"/proc/{pid}/stat") as f:
-                start = int(f.read().rsplit(")", 1)[1].split()[19])
-            with open("/proc/stat") as f:
-                btime = next(int(l.split()[1]) for l in f if l.startswith("btime "))
-            return time.time() - (btime + start / os.sysconf("SC_CLK_TCK"))
-        except (OSError, ValueError, IndexError, StopIteration):
-            return None
+    screen.connect("window-opened", lambda _s, win: GLib.idle_add(on_new_window, win))
 
     # al iniciar sesión, las aplicaciones que se abrieron antes que el daemon
     for win in screen.get_windows():
         age = process_age(win.get_pid()) if win.get_pid() > 0 else None
         if age is not None and age < ASSIGN_STARTUP_SECONDS:
-            GLib.idle_add(apply_assign, win)
+            GLib.idle_add(lambda w: apply_assign(w) and False, win)
 
     # ------------------------------------------------ fondos por workspace
     guard = WallpaperGuard(Gio, GLib, active_workspace)
@@ -957,6 +1087,7 @@ def run_daemon():
 
     log(f"iniciado (ventanas fijas: {'sí' if features['sticky'] else 'no'}, "
         f"workspace por aplicación: {'sí' if features['assign'] else 'no'}, "
+        f"abrir donde se lanzó: {'sí' if features['launch'] else 'no'}, "
         f"fondos: {describe_wallpaper()}, íconos: {describe_icons()})")
     try:
         Gtk.main()
@@ -1011,6 +1142,7 @@ def cmd_status():
           f"({len(load_apps())} apps)")
     print(f"Workspace de cada aplicación: {'activado' if f['assign'] else 'desactivado'} "
           f"({len(load_assign())} apps)")
+    print(f"Abrir donde se lanzó: {'activado' if f['launch'] else 'desactivado'}")
     print(f"Fondos por workspace: {describe_wallpaper()}")
     print(f"Íconos por workspace: {describe_icons()}")
     return 0 if pid else 3
@@ -1294,6 +1426,7 @@ def status_lines(active):
             f"{r['name']} → {ws_label(r['workspace'], names)}" for r in rules) or "ninguna"))
     else:
         lines.append("Workspace de cada aplicación: desactivado")
+    lines.append("Abrir donde se lanzó: " + ("activado" if f["launch"] else "desactivado"))
     lines.append(f"Fondos por workspace: {describe_wallpaper()}")
     lines.append(f"Íconos por workspace: {describe_icons()}")
     return lines + ["", "Clic para opciones"]
@@ -1373,6 +1506,9 @@ def cmd_menu():
     assign = add(Gtk.CheckMenuItem(label="Activado"))
     assign.set_active(f["assign"])
     assign.connect("toggled", lambda w: (set_feature("assign", w.get_active()), refresh_genmon()))
+    launch = add(Gtk.CheckMenuItem(label="Abrir donde se lanzó"))
+    launch.set_active(f["launch"])
+    launch.connect("toggled", lambda w: (set_feature("launch", w.get_active()), refresh_genmon()))
     rules = load_assign()
     assigned = add(Gtk.MenuItem(label=f"Aplicaciones ({len(rules)})"))
     sub = Gtk.Menu()
@@ -2063,6 +2199,13 @@ def cmd_preferences(args):
                              "clic derecho en un ícono del selector (vista de íconos).",
                              dim=True, wrap=True), False, False, 0)
         switch_row(box, "Activado", f["assign"], after(lambda on: set_feature("assign", on)))
+        switch_row(box, "Abrir donde se lanzó", f["launch"],
+                   after(lambda on: set_feature("launch", on)))
+        box.pack_start(indented(label(
+            "Si lanzas una aplicación y te cambias de workspace mientras carga, su ventana "
+            "se abre en el workspace donde la lanzaste (no en el que estás viendo). Las "
+            "aplicaciones de la lista de abajo van a su workspace.", dim=True, wrap=True)),
+            False, False, 0)
 
         box.pack_start(heading("Aplicaciones"), False, False, 6)
         listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
@@ -2364,6 +2507,11 @@ def main(argv):
         return cmd_sticky(args)
     if cmd == "assign":
         return cmd_assign(args)
+    if cmd == "launch" and args in (["on"], ["off"]):
+        set_feature("launch", args[0] == "on")
+        print(f"Abrir donde se lanzó: {'activado' if args[0] == 'on' else 'desactivado'}.")
+        refresh_genmon()
+        return 0
     if cmd == "wallpaper":
         return cmd_wallpaper(args)
     if cmd == "icons":
