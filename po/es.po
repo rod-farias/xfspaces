@@ -1,0 +1,1206 @@
+# Spanish translation of xfspaces.
+# Traducción al español de xfspaces.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: xfspaces\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-05 16:13-0300\n"
+"PO-Revision-Date: 2026-12-05 16:00-0300\n"
+"Last-Translator: xfspaces\n"
+"Language-Team: Spanish\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: xfspaces:43
+msgid ""
+"xfspaces: workspace improvements for XFCE.\n"
+"\n"
+"Application workspaces\n"
+"    An application always opens on its workspace, even if you launch it "
+"from\n"
+"    another one or it starts on its own at login (usually only its first\n"
+"    window: the next ones stay where you open them), or always visible, on\n"
+"    all workspaces (all its windows).\n"
+"\n"
+"Open where launched\n"
+"    If you launch an application and switch workspaces while it loads, its\n"
+"    window opens on the workspace where you launched it.\n"
+"\n"
+"Per-workspace wallpapers\n"
+"    Wallpaper services (Variety, WallpaperDownloader, scripts...) put the "
+"same\n"
+"    image on every workspace. xfspaces decides where each new wallpaper is\n"
+"    applied: on some workspaces, in turns, or only on the visible one.\n"
+"\n"
+"Per-workspace desktop icons\n"
+"    Each workspace shows its own files on the desktop. When you switch\n"
+"    workspaces, xfspaces stores the icons of the one you leave and brings\n"
+"    back those of the other.\n"
+"\n"
+"Usage:\n"
+"    xfspaces start | stop | toggle | status   control the daemon in this "
+"session\n"
+"    xfspaces daemon                           run the daemon (Autostart)\n"
+"    xfspaces menu                             show the menu (panel click)\n"
+"    xfspaces tooltip                          show the status as text "
+"(panel\n"
+"                                              plugin tooltip)\n"
+"    xfspaces preferences                      show the options in a dialog\n"
+"                                              (panel plugin Properties)\n"
+"\n"
+"    xfspaces assign on | off                  turn application workspaces\n"
+"                                              on / off\n"
+"    xfspaces assign list                      show the applications and "
+"their workspace\n"
+"    xfspaces assign APP WS                    APP always opens on WS\n"
+"    xfspaces assign APP always                APP always opens visible (on\n"
+"                                              all workspaces)\n"
+"    xfspaces assign forget APP                APP opens where it is "
+"launched\n"
+"\n"
+"    xfspaces launch on | off                  turn opening each application\n"
+"                                              where launched on / off\n"
+"\n"
+"    xfspaces wallpaper                        show the wallpaper mode\n"
+"    xfspaces wallpaper off                    turn per-workspace wallpapers "
+"off\n"
+"    xfspaces wallpaper per-workspace [WS...]  the given WS keep their "
+"wallpaper\n"
+"    xfspaces wallpaper interleave [WS...]     in turns among the WS (or "
+"all)\n"
+"    xfspaces wallpaper visible                only on the visible workspace\n"
+"\n"
+"    xfspaces icons                            show the desktop icons status\n"
+"    xfspaces icons on | off                   turn on / off (off gathers "
+"them all)\n"
+"    xfspaces icons share NAME                 NAME is shown on all "
+"workspaces\n"
+"    xfspaces icons unshare NAME               NAME belongs to the current "
+"workspace again\n"
+"\n"
+"WS is a workspace name (e.g. HOME) or its number counting from 1.\n"
+msgstr ""
+"xfspaces: mejoras de workspaces para XFCE.\n"
+"\n"
+"Workspace de cada aplicación\n"
+"    Una aplicación se abre siempre en su workspace, aunque la lances desde\n"
+"    otro o se inicie sola al iniciar sesión (normalmente solo su primera\n"
+"    ventana: las siguientes quedan donde las abras), o siempre visible, en\n"
+"    todos los workspaces (todas sus ventanas).\n"
+"\n"
+"Abrir donde se lanzó\n"
+"    Si lanzas una aplicación y te cambias de workspace mientras carga, su\n"
+"    ventana se abre en el workspace donde la lanzaste.\n"
+"\n"
+"Fondos por workspace\n"
+"    Los servicios de fondos (Variety, WallpaperDownloader, scripts...) ponen "
+"la\n"
+"    misma imagen en todos los workspaces. xfspaces decide dónde se aplica "
+"cada\n"
+"    fondo nuevo: en algunos workspaces, por turnos, o solo en el visible.\n"
+"\n"
+"Íconos por workspace\n"
+"    Cada workspace muestra sus propios archivos en el escritorio. Al "
+"cambiar\n"
+"    de workspace, xfspaces guarda los íconos del que dejas y trae los del "
+"otro.\n"
+"\n"
+"Uso:\n"
+"    xfspaces start | stop | toggle | status   controla el daemon en esta "
+"sesión\n"
+"    xfspaces daemon                           ejecuta el daemon "
+"(Autoarranque)\n"
+"    xfspaces menu                             muestra el menú (clic del "
+"panel)\n"
+"    xfspaces tooltip                          muestra el estado en texto "
+"(tooltip\n"
+"                                              del plugin del panel)\n"
+"    xfspaces preferences                      muestra las opciones en un "
+"diálogo\n"
+"                                              (Propiedades del plugin del "
+"panel)\n"
+"\n"
+"    xfspaces assign on | off                  activa / desactiva el "
+"workspace de\n"
+"                                              cada aplicación\n"
+"    xfspaces assign list                      muestra las aplicaciones y su "
+"workspace\n"
+"    xfspaces assign APP WS                    APP se abre siempre en WS\n"
+"    xfspaces assign APP siempre               APP se abre siempre visible "
+"(en\n"
+"                                              todos los workspaces)\n"
+"    xfspaces assign forget APP                APP se abre donde se lance\n"
+"\n"
+"    xfspaces launch on | off                  activa / desactiva abrir cada\n"
+"                                              aplicación donde se lanzó\n"
+"\n"
+"    xfspaces wallpaper                        muestra el modo de fondos\n"
+"    xfspaces wallpaper off                    desactiva los fondos por "
+"workspace\n"
+"    xfspaces wallpaper per-workspace [WS...]  los WS indicados quedan fijos\n"
+"    xfspaces wallpaper interleave [WS...]     por turnos entre los WS (o "
+"todos)\n"
+"    xfspaces wallpaper visible                solo en el workspace visible\n"
+"\n"
+"    xfspaces icons                            muestra el estado de los "
+"íconos\n"
+"    xfspaces icons on | off                   activa / desactiva (off los "
+"junta todos)\n"
+"    xfspaces icons share NOMBRE               NOMBRE se ve en todos los "
+"workspaces\n"
+"    xfspaces icons unshare NOMBRE             NOMBRE vuelve a ser del "
+"workspace actual\n"
+"\n"
+"WS es el nombre de un workspace (p. ej. CASA) o su número contando desde 1.\n"
+
+#: xfspaces:138
+msgid "per workspace"
+msgstr "por workspace"
+
+#: xfspaces:139
+msgid "interleaved"
+msgstr "intercalado"
+
+#: xfspaces:140
+msgid "only the visible workspace"
+msgstr "solo el workspace visible"
+
+#: xfspaces:214
+msgid "always visible"
+msgstr "siempre visible"
+
+#: xfspaces:261
+#, python-brace-format
+msgid "Workspace {n}"
+msgstr "Workspace {n}"
+
+#: xfspaces:266 xfspaces:283 xfspaces:1248 xfspaces:1339 xfspaces:1340
+#: xfspaces:1358 xfspaces:1598 xfspaces:1600 xfspaces:2708
+msgid "off"
+msgstr "desactivado"
+
+#: xfspaces:272
+#, python-brace-format
+msgid "per workspace (fixed: {list})"
+msgstr "por workspace (fijos: {list})"
+
+#: xfspaces:273 xfspaces:1426 xfspaces:1516 xfspaces:1596
+msgid "none"
+msgstr "ninguno"
+
+#: xfspaces:276
+msgid "all"
+msgstr "todos"
+
+#: xfspaces:277
+#, python-brace-format
+msgid "interleaved among {list}"
+msgstr "intercalado entre {list}"
+
+#: xfspaces:286 xfspaces:1248 xfspaces:1339 xfspaces:1340 xfspaces:1358
+#: xfspaces:1600 xfspaces:2708
+msgid "on"
+msgstr "activado"
+
+#: xfspaces:287
+#, python-brace-format
+msgid "on ({n} shared by all workspaces)"
+msgid_plural "on ({n} shared by all workspaces)"
+msgstr[0] "activado ({n} común a todos)"
+msgstr[1] "activado ({n} comunes a todos)"
+
+#: xfspaces:361
+msgid "per-workspace wallpapers: off"
+msgstr "fondos por workspace: desactivado"
+
+#: xfspaces:371
+msgid "unchecked 'Apply to all workspaces' in Desktop settings"
+msgstr "desmarcado 'Aplicar a todos los espacios de trabajo' en Escritorio"
+
+#: xfspaces:375
+#, python-brace-format
+msgid "per-workspace wallpapers: {mode} ({n} keys)"
+msgstr "fondos por workspace: {mode} ({n} claves)"
+
+#: xfspaces:445
+#, python-brace-format
+msgid "external wallpaper ({mode}): applied on workspaces {list}"
+msgstr "fondo externo ({mode}): se aplica en workspaces {list}"
+
+#: xfspaces:470
+#, python-brace-format
+msgid "external burst: accepted on {accepted}, undone on {undone}"
+msgstr "ráfaga externa: aceptada en {accepted}, deshecha en {undone}"
+
+#: xfspaces:471
+#, python-brace-format
+msgid "deliberate burst: accepted on {accepted}, undone on {undone}"
+msgstr "ráfaga deliberada: aceptada en {accepted}, deshecha en {undone}"
+
+#: xfspaces:495
+#, python-brace-format
+msgid "could not copy {path}: {error}"
+msgstr "no se pudo copiar {path}: {error}"
+
+#: xfspaces:519
+#, python-brace-format
+msgid "{name} no longer exists; ws{n} uses its copy"
+msgstr "{name} ya no existe; ws{n} usa su copia"
+
+#: xfspaces:692
+#, python-brace-format
+msgid "the desktop folder does not exist ({path})"
+msgstr "no existe la carpeta del escritorio ({path})"
+
+#: xfspaces:694
+msgid "the desktop folder is the home folder; it cannot be split"
+msgstr "la carpeta del escritorio es la carpeta personal; no se puede repartir"
+
+#: xfspaces:698
+msgid "the workspaces folder is inside the desktop"
+msgstr "la carpeta de los workspaces está dentro del escritorio"
+
+#: xfspaces:700
+#, python-brace-format
+msgid "{store} and {desktop} are on different disks"
+msgstr "{store} y {desktop} están en discos distintos"
+
+#: xfspaces:712
+#, python-brace-format
+msgid "'{name}' already existed in {folder}; it is now '{target}'"
+msgstr "'{name}' ya existía en {folder}; quedó como '{target}'"
+
+#: xfspaces:718
+#, python-brace-format
+msgid "could not move '{name}' to {folder}: {error}"
+msgstr "no se pudo mover '{name}' a {folder}: {error}"
+
+#: xfspaces:737
+#, python-brace-format
+msgid "'{name}' is open; it stays on the desktop for now"
+msgstr "'{name}' está abierto; se queda en el escritorio por ahora"
+
+#: xfspaces:758
+#, python-brace-format
+msgid "resuming an interrupted icon switch (ws{frm} → ws{to})"
+msgstr "retomando un cambio de íconos interrumpido (ws{frm} → ws{to})"
+
+#: xfspaces:770
+#, python-brace-format
+msgid "per-workspace desktop icons: cannot be turned on: {problem}"
+msgstr "íconos por workspace: no se puede activar: {problem}"
+
+#: xfspaces:780
+#, python-brace-format
+msgid "per-workspace desktop icons: the current icons stay on ws{n}"
+msgstr "íconos por workspace: los íconos actuales quedan en ws{n}"
+
+#: xfspaces:784
+msgid "per-workspace desktop icons: on"
+msgstr "íconos por workspace: activado"
+
+#: xfspaces:800
+#, python-brace-format
+msgid "icons: ws{frm} → ws{to} ({out} stored, {inn} brought back, {ms} ms)"
+msgstr "íconos: ws{frm} → ws{to} ({out} guardados, {inn} traídos, {ms} ms)"
+
+#: xfspaces:812
+#, python-brace-format
+msgid "workspace {name} no longer exists; its {n} icons go to the current one"
+msgstr "el workspace {name} ya no existe; sus {n} íconos pasan al actual"
+
+#: xfspaces:833
+#, python-brace-format
+msgid "per-workspace desktop icons: off ({n} icons back on the desktop)"
+msgstr "íconos por workspace: desactivado ({n} íconos de vuelta al escritorio)"
+
+#: xfspaces:997
+#, python-brace-format
+msgid "invalid startup notification ({error}): {text}"
+msgstr "aviso de inicio no válido ({error}): {text}"
+
+#: xfspaces:1018
+msgid "a daemon is already running"
+msgstr "ya hay un daemon corriendo"
+
+#: xfspaces:1096
+#, python-brace-format
+msgid "{app}: opened always visible"
+msgstr "{app}: abierta siempre visible"
+
+#: xfspaces:1099
+#, python-brace-format
+msgid "{app}: opened on {workspace}"
+msgstr "{app}: abierta en {workspace}"
+
+#: xfspaces:1194
+#, python-brace-format
+msgid "{app}: opened on {workspace}, where it was launched"
+msgstr "{app}: abierta en {workspace}, donde se lanzó"
+
+#: xfspaces:1263
+#, python-brace-format
+msgid "per-workspace wallpapers: {mode}"
+msgstr "fondos por workspace: {mode}"
+
+#: xfspaces:1281
+#, python-brace-format
+msgid ""
+"started (application workspaces: {assign}, open where launched: {launch}, "
+"wallpapers: {wallpaper}, icons: {icons})"
+msgstr ""
+"iniciado (workspace por aplicación: {assign}, abrir donde se lanzó: "
+"{launch}, fondos: {wallpaper}, íconos: {icons})"
+
+#: xfspaces:1283 xfspaces:1284
+msgid "yes"
+msgstr "sí"
+
+#: xfspaces:1283 xfspaces:1284
+msgid "no"
+msgstr "no"
+
+#: xfspaces:1295 xfspaces:1335
+msgid "stopped"
+msgstr "detenido"
+
+#: xfspaces:1303
+msgid "The daemon is already running."
+msgstr "El daemon ya está corriendo."
+
+#: xfspaces:1311
+msgid "Daemon started."
+msgstr "Daemon iniciado."
+
+#: xfspaces:1313
+msgid "Could not start the daemon (try: xfspaces daemon)."
+msgstr "No se pudo iniciar el daemon (prueba: xfspaces daemon)."
+
+#: xfspaces:1320
+msgid "The daemon is not running."
+msgstr "El daemon no está corriendo."
+
+#: xfspaces:1327
+msgid "Daemon stopped."
+msgstr "Daemon detenido."
+
+#: xfspaces:1334
+#, python-brace-format
+msgid "Daemon: {state}"
+msgstr "Daemon: {state}"
+
+#: xfspaces:1335
+#, python-brace-format
+msgid "running (pid {pid})"
+msgstr "activo (pid {pid})"
+
+#: xfspaces:1337
+#, python-brace-format
+msgid "Application workspaces: {state} ({n} app)"
+msgid_plural "Application workspaces: {state} ({n} apps)"
+msgstr[0] "Workspace de cada aplicación: {state} ({n} app)"
+msgstr[1] "Workspace de cada aplicación: {state} ({n} apps)"
+
+#: xfspaces:1340 xfspaces:1599
+#, python-brace-format
+msgid "Open where launched: {state}"
+msgstr "Abrir donde se lanzó: {state}"
+
+#: xfspaces:1341 xfspaces:1450 xfspaces:1469 xfspaces:1601
+#, python-brace-format
+msgid "Per-workspace wallpapers: {mode}"
+msgstr "Fondos por workspace: {mode}"
+
+#: xfspaces:1342 xfspaces:1506 xfspaces:1523 xfspaces:1602
+#, python-brace-format
+msgid "Per-workspace desktop icons: {state}"
+msgstr "Íconos por workspace: {state}"
+
+#: xfspaces:1357
+#, python-brace-format
+msgid "Application workspaces: {state}."
+msgstr "Workspace de cada aplicación: {state}."
+
+#: xfspaces:1364
+msgid "No application has a workspace."
+msgstr "Ninguna aplicación tiene workspace."
+
+#: xfspaces:1384
+#, python-brace-format
+msgid "{app} opens always visible."
+msgstr "{app} se abre siempre visible."
+
+#: xfspaces:1386
+#, python-brace-format
+msgid "{app} opens on {workspace}."
+msgstr "{app} se abre en {workspace}."
+
+#: xfspaces:1405
+#, python-brace-format
+msgid "'{app}' has no workspace. Use: xfspaces assign list"
+msgstr "'{app}' no tiene workspace. Usa: xfspaces assign list"
+
+#: xfspaces:1409
+#, python-brace-format
+msgid "Forgotten: {app}"
+msgstr "Olvidada: {app}"
+
+#: xfspaces:1427
+#, python-brace-format
+msgid "Unknown workspace '{name}' (there are: {list})."
+msgstr "No conozco el workspace '{name}' (hay: {list})."
+
+#: xfspaces:1454
+#, python-brace-format
+msgid "Unknown mode '{mode}'. Use: off, per-workspace, interleave or visible."
+msgstr ""
+"Modo desconocido '{mode}'. Usa: off, per-workspace, interleave o visible."
+
+#: xfspaces:1458
+#, python-brace-format
+msgid "'{mode}' takes no workspaces."
+msgstr "'{mode}' no lleva workspaces."
+
+#: xfspaces:1466
+msgid "Interleaving needs at least two workspaces."
+msgstr "Para intercalar hacen falta al menos dos workspaces."
+
+#: xfspaces:1471 xfspaces:1490
+msgid "Warning: the daemon is not running (xfspaces start)."
+msgstr "Aviso: el daemon no está corriendo (xfspaces start)."
+
+#: xfspaces:1488
+#, python-brace-format
+msgid "Cannot turn on: {problem}."
+msgstr "No se puede activar: {problem}."
+
+#: xfspaces:1500
+msgid "Warning: the daemon has not finished gathering the icons yet."
+msgstr "Aviso: el daemon todavía no termina de juntar los íconos."
+
+#: xfspaces:1507
+#, python-brace-format
+msgid "Desktop: {path}"
+msgstr "Escritorio: {path}"
+
+#: xfspaces:1510
+#, python-brace-format
+msgid "Icons stored for the other workspaces: {path}"
+msgstr "Íconos guardados de los otros workspaces: {path}"
+
+#: xfspaces:1515
+#, python-brace-format
+msgid "Shared by all: {list}"
+msgstr "Comunes a todos: {list}"
+
+#: xfspaces:1533
+#, python-brace-format
+msgid "'{name}' is not on this workspace's desktop."
+msgstr "'{name}' no está en el escritorio de este workspace."
+
+#: xfspaces:1537
+#, python-brace-format
+msgid "'{name}' is shown on all workspaces."
+msgstr "'{name}' se ve en todos los workspaces."
+
+#: xfspaces:1540
+#, python-brace-format
+msgid "'{name}' is not shared by all."
+msgstr "'{name}' no es común a todos."
+
+#: xfspaces:1543
+#, python-brace-format
+msgid "'{name}' stays on the current workspace."
+msgstr "'{name}' queda en el workspace actual."
+
+#: xfspaces:1590 xfspaces:1653
+msgid "xfspaces: active"
+msgstr "xfspaces: activo"
+
+#: xfspaces:1590 xfspaces:1653
+msgid "xfspaces: paused"
+msgstr "xfspaces: en pausa"
+
+#: xfspaces:1594
+#, python-brace-format
+msgid "Application workspaces: {list}"
+msgstr "Workspace de cada aplicación: {list}"
+
+#: xfspaces:1598
+#, python-brace-format
+msgid "Application workspaces: {state}"
+msgstr "Workspace de cada aplicación: {state}"
+
+#: xfspaces:1603
+msgid "Click for options"
+msgstr "Clic para opciones"
+
+#: xfspaces:1654
+msgid "Pause"
+msgstr "Pausar"
+
+#: xfspaces:1654
+msgid "Resume"
+msgstr "Reanudar"
+
+#: xfspaces:1659 xfspaces:2320
+msgid "Application workspaces"
+msgstr "Workspace de cada aplicación"
+
+#: xfspaces:1660 xfspaces:1718 xfspaces:2328 xfspaces:2576
+msgid "Enabled"
+msgstr "Activado"
+
+#: xfspaces:1663 xfspaces:2388
+msgid "Open where launched"
+msgstr "Abrir donde se lanzó"
+
+#: xfspaces:1667
+#, python-brace-format
+msgid "Applications ({n})"
+msgstr "Aplicaciones ({n})"
+
+#: xfspaces:1671
+#, python-brace-format
+msgid "Forget {app} ({workspace})"
+msgstr "Olvidar {app} ({workspace})"
+
+#: xfspaces:1675 xfspaces:2402
+msgid "None"
+msgstr "Ninguna"
+
+#: xfspaces:1680 xfspaces:2488
+msgid "Per-workspace wallpapers"
+msgstr "Fondos por workspace"
+
+#: xfspaces:1683 xfspaces:2493
+msgid "Off"
+msgstr "Desactivado"
+
+#: xfspaces:1711
+msgid "Fixed workspaces (per workspace)"
+msgstr "Workspaces fijos (por workspace)"
+
+#: xfspaces:1712
+msgid "Taking part (interleaved)"
+msgstr "Participan (intercalado)"
+
+#: xfspaces:1717 xfspaces:2555
+msgid "Per-workspace desktop icons"
+msgstr "Íconos por workspace"
+
+#: xfspaces:1727 xfspaces:2580
+msgid "Shared by all workspaces"
+msgstr "Comunes a todos los workspaces"
+
+#: xfspaces:1737 xfspaces:2588
+msgid "The desktop is empty"
+msgstr "El escritorio está vacío"
+
+#: xfspaces:1815
+msgid "Top to bottom"
+msgstr "De arriba hacia abajo"
+
+#: xfspaces:1815
+msgid "Bottom to top"
+msgstr "De abajo hacia arriba"
+
+#: xfspaces:1816
+msgid "Horizontal"
+msgstr "Horizontal"
+
+#: xfspaces:1823
+msgid "Active workspace"
+msgstr "Workspace activo"
+
+#: xfspaces:1823
+msgid "The others"
+msgstr "Los demás"
+
+#: xfspaces:1959
+msgid "General"
+msgstr "General"
+
+#: xfspaces:1964
+msgid "Opens applications on their workspace and manages wallpapers and icons."
+msgstr ""
+"Abre las aplicaciones en su workspace y administra los fondos y los íconos."
+
+#: xfspaces:1966
+msgid "Paused: does not move windows or manage wallpapers or icons."
+msgstr "En pausa: no mueve ventanas ni administra fondos ni íconos."
+
+#: xfspaces:1980
+msgid "Active"
+msgstr "Activo"
+
+#: xfspaces:1987
+msgid "Workspace switcher"
+msgstr "Selector de workspaces"
+
+#: xfspaces:2005
+msgid "Show the workspace switcher"
+msgstr "Mostrar el selector de workspaces"
+
+#: xfspaces:2008
+msgid "Buttons"
+msgstr "Botones"
+
+#: xfspaces:2009
+msgid "Miniatures"
+msgstr "Miniaturas"
+
+#: xfspaces:2010
+msgid "Window icons"
+msgstr "Íconos de las ventanas"
+
+#: xfspaces:2011
+msgid "Single button (the active workspace)"
+msgstr "Botón único (el workspace activo)"
+
+#: xfspaces:2015
+msgid "Appearance"
+msgstr "Apariencia"
+
+#: xfspaces:2019
+msgid "Go to the next workspace"
+msgstr "Ir al siguiente workspace"
+
+#: xfspaces:2020
+msgid "Show the list of workspaces"
+msgstr "Mostrar la lista de workspaces"
+
+#: xfspaces:2024
+msgid "On click"
+msgstr "Al hacer clic"
+
+#: xfspaces:2031
+msgid "Number of rows"
+msgstr "Número de filas"
+
+#: xfspaces:2037
+msgid "Number of columns"
+msgstr "Número de columnas"
+
+#: xfspaces:2049
+msgid "Show the workspace name"
+msgstr "Mostrar el nombre del workspace"
+
+#: xfspaces:2061
+#, python-brace-format
+msgid ""
+"Some names are long or end in a number, like «{name}». If they do not fit in "
+"the miniature they are shortened or only the workspace number is shown. "
+"Short names that differ from the start, like HOME or WORK, read better; "
+"change them in «Workspace settings…»."
+msgstr ""
+"Hay nombres largos o que terminan en número, como «{name}». Si no caben en "
+"la miniatura se acortan o se muestra solo el número del workspace. Se leen "
+"mejor nombres cortos y distintos desde el comienzo, como CASA o TRABAJO; se "
+"cambian en «Configuración de los workspaces…»."
+
+#: xfspaces:2070
+msgid "Show the workspace number"
+msgstr "Mostrar el número del workspace"
+
+#: xfspaces:2081
+msgid "Show the wallpaper in the miniatures"
+msgstr "Mostrar el fondo de pantalla en las miniaturas"
+
+#: xfspaces:2087
+msgid "All icons in a single row"
+msgstr "Todos los íconos en una sola fila"
+
+#: xfspaces:2093
+msgid "Hide icons of always visible windows"
+msgstr "Ocultar íconos de ventanas siempre visibles"
+
+#: xfspaces:2099
+msgid "Hide icons of minimized windows"
+msgstr "Ocultar íconos de ventanas minimizadas"
+
+#: xfspaces:2101
+msgid "If not hidden, they are dimmed."
+msgstr "Si no se ocultan, se ven atenuados."
+
+#: xfspaces:2106
+msgid "Right-click on an icon: window options"
+msgstr "Clic derecho en un ícono: opciones de la ventana"
+
+#: xfspaces:2112
+msgid "Dragging an icon to another workspace moves its window"
+msgstr "Arrastrar un ícono a otro workspace mueve su ventana"
+
+#: xfspaces:2115
+msgid ""
+"Without this option an icon cannot be dragged, so a window is not moved by "
+"accident when clicking."
+msgstr ""
+"Sin esta opción, un ícono no se puede arrastrar: así no se mueve una ventana "
+"sin querer al hacer clic."
+
+#: xfspaces:2118
+msgid ""
+"Minimize, maximize, move to another workspace, close… Outside the icons, "
+"right-click still opens the panel menu."
+msgstr ""
+"Minimizar, maximizar, mover a otro workspace, cerrar… Fuera de los íconos, "
+"el clic derecho sigue abriendo el menú del panel."
+
+#: xfspaces:2121
+msgid "Fixed button width"
+msgstr "Ancho fijo de los botones"
+
+#: xfspaces:2126
+msgid "Width (pixels)"
+msgstr "Ancho (píxeles)"
+
+#: xfspaces:2134
+msgid "Button text"
+msgstr "Texto de los botones"
+
+#: xfspaces:2150
+msgid "Spacing between workspaces (pixels)"
+msgstr "Separación entre workspaces (píxeles)"
+
+#: xfspaces:2177
+msgid "Separators between workspaces"
+msgstr "Separadores entre los workspaces"
+
+#: xfspaces:2179
+msgid ""
+"A thin, faint line in the panel text color between the workspaces and at the "
+"edges of the plugin (on a horizontal panel, the left and right ones; on a "
+"vertical one, the top and bottom ones)."
+msgstr ""
+"Una línea delgada, del color de la letra del panel, tenue, entre los "
+"workspaces y en los bordes del plugin (en un panel horizontal, el izquierdo "
+"y el derecho; en uno vertical, el de arriba y el de abajo)."
+
+#: xfspaces:2195
+msgid "Switch workspaces with the mouse wheel"
+msgstr "Cambiar de workspace con la rueda del mouse"
+
+#: xfspaces:2196
+msgid "After the last one, go back to the first"
+msgstr "Después del último, volver al primero"
+
+#: xfspaces:2208
+msgid "Show the xfspaces status (pin)"
+msgstr "Mostrar el estado de xfspaces (pin)"
+
+#: xfspaces:2249
+#, python-brace-format
+msgid ""
+"On this panel ({size} pixels) {n} column fits with this appearance: that one "
+"is used."
+msgid_plural ""
+"On this panel ({size} pixels) {n} columns fit with this appearance: those "
+"are used."
+msgstr[0] ""
+"En este panel ({size} píxeles) cabe {n} columna con esta apariencia: se usa "
+"esa."
+msgstr[1] ""
+"En este panel ({size} píxeles) caben {n} columnas con esta apariencia: se "
+"usan esas."
+
+#: xfspaces:2254
+#, python-brace-format
+msgid ""
+"On this panel ({size} pixels) {n} row fits with this appearance: that one is "
+"used."
+msgid_plural ""
+"On this panel ({size} pixels) {n} rows fit with this appearance: those are "
+"used."
+msgstr[0] ""
+"En este panel ({size} píxeles) cabe {n} fila con esta apariencia: se usa esa."
+msgstr[1] ""
+"En este panel ({size} píxeles) caben {n} filas con esta apariencia: se usan "
+"esas."
+
+#: xfspaces:2292
+msgid "Workspace settings…"
+msgstr "Configuración de los workspaces…"
+
+#: xfspaces:2319 xfspaces:2400
+msgid "Applications"
+msgstr "Aplicaciones"
+
+#: xfspaces:2321
+msgid ""
+"Each application in the list opens on its workspace, even if you launch it "
+"from another one or it starts on its own at login, or always visible, on all "
+"workspaces. The workspace can also be chosen by right-clicking an icon in "
+"the switcher (icons view). Checking «Always on Visible Workspace» in a "
+"window's menu applies only to that window."
+msgstr ""
+"Cada aplicación de la lista se abre en su workspace, aunque la lances desde "
+"otro o se inicie sola al iniciar sesión, o siempre visible, en todos los "
+"workspaces. El workspace también se elige con el clic derecho en un ícono "
+"del selector (vista de íconos). Marcar «Siempre en el espacio de trabajo "
+"visible» en el menú de una ventana vale solo para esa ventana."
+
+#: xfspaces:2333
+msgid "Only the first window of each application"
+msgstr "Solo la primera ventana de cada aplicación"
+
+#: xfspaces:2335
+msgid "Always visible applications are so with all their windows."
+msgstr "Las aplicaciones siempre visibles lo son con todas sus ventanas."
+
+#: xfspaces:2342
+msgid "The application's next windows stay where you open them."
+msgstr "Las ventanas siguientes de la aplicación quedan donde las abras."
+
+#: xfspaces:2351
+msgid ""
+"All windows of these applications go to their workspace, even those you open "
+"on another one on purpose: it may cause unwanted window behavior."
+msgstr ""
+"Todas las ventanas de estas aplicaciones van a su workspace, también las que "
+"abras a propósito en otro: puede provocar comportamientos indeseados en las "
+"ventanas."
+
+#: xfspaces:2368
+msgid "Unchecking this option may cause unwanted window behavior"
+msgstr ""
+"Desmarcar esta opción puede provocar comportamientos indeseados en las "
+"ventanas"
+
+#: xfspaces:2370
+msgid ""
+"Each new window of the applications in the list will be moved to its "
+"workspace, even those you open on another one on purpose (for example, a "
+"second Firefox window)."
+msgstr ""
+"Cada ventana nueva de las aplicaciones de la lista se moverá a su workspace, "
+"también las que abras a propósito en otro (por ejemplo, una segunda ventana "
+"de Firefox)."
+
+#: xfspaces:2373
+msgid "_Cancel"
+msgstr "_Cancelar"
+
+#: xfspaces:2374
+msgid "_Uncheck"
+msgstr "_Desmarcar"
+
+#: xfspaces:2391
+msgid ""
+"If you launch an application and switch workspaces while it loads, its "
+"window opens on the workspace where you launched it (not the one you are "
+"viewing). The applications in the list below go to their workspace."
+msgstr ""
+"Si lanzas una aplicación y te cambias de workspace mientras carga, su "
+"ventana se abre en el workspace donde la lanzaste (no en el que estás "
+"viendo). Las aplicaciones de la lista de abajo van a su workspace."
+
+#: xfspaces:2396
+msgid ""
+"It does not work with Flatpak applications, nor with a new window of an "
+"application that was already open if you request it from a terminal."
+msgstr ""
+"No funciona con aplicaciones Flatpak, ni con una ventana nueva de una "
+"aplicación que ya estaba abierta si la pides desde una terminal."
+
+#: xfspaces:2413
+msgid "Always visible"
+msgstr "Siempre visible"
+
+#: xfspaces:2430
+msgid "Forget"
+msgstr "Olvidar"
+
+#: xfspaces:2456
+msgid "Add"
+msgstr "Agregar"
+
+#: xfspaces:2457
+msgid "Open application:"
+msgstr "Aplicación abierta:"
+
+#: xfspaces:2487
+msgid "Wallpapers"
+msgstr "Fondos"
+
+#: xfspaces:2489
+msgid ""
+"Where each new wallpaper set by an external service (Variety, scripts…) is "
+"applied. Your changes in Settings → Desktop are always respected."
+msgstr ""
+"Dónde se aplica cada fondo nuevo que pone un servicio externo (Variety, "
+"scripts…). Tus cambios en Configuración → Escritorio se respetan siempre."
+
+#: xfspaces:2493
+msgid "On all workspaces, as usual"
+msgstr "En todos los workspaces, como siempre"
+
+#: xfspaces:2494
+msgid "Per workspace"
+msgstr "Por workspace"
+
+#: xfspaces:2495
+msgid "On all of them, except the fixed workspaces, which keep their wallpaper"
+msgstr "En todos, salvo en los workspaces fijos, que conservan su fondo"
+
+#: xfspaces:2496
+msgid "Interleaved"
+msgstr "Intercalado"
+
+#: xfspaces:2497
+msgid "On a single workspace, in turns"
+msgstr "En un solo workspace, por turnos"
+
+#: xfspaces:2498
+msgid "Only the visible workspace"
+msgstr "Solo el workspace visible"
+
+#: xfspaces:2499
+msgid "Only on the workspace you are viewing"
+msgstr "Solo en el workspace que estás viendo"
+
+#: xfspaces:2541
+msgid "Fixed workspaces:"
+msgstr "Workspaces fijos:"
+
+#: xfspaces:2545
+msgid "Taking part:"
+msgstr "Participan:"
+
+#: xfspaces:2554
+msgid "Icons"
+msgstr "Íconos"
+
+#: xfspaces:2556
+msgid ""
+"Each workspace has its own desktop: what you leave on one workspace's "
+"desktop does not appear on the others."
+msgstr ""
+"Cada workspace tiene su propio escritorio: lo que dejas en el de un "
+"workspace no aparece en los demás."
+
+#: xfspaces:2599
+msgid "Style"
+msgstr "Estilo"
+
+#: xfspaces:2600
+msgid "Switcher style"
+msgstr "Estilo del selector"
+
+#: xfspaces:2601
+msgid ""
+"It applies to the buttons, the single button and the miniatures. In the "
+"miniatures, a background with transparency tints the wallpaper."
+msgstr ""
+"Se aplica a los botones, al botón único y a las miniaturas. En las "
+"miniaturas, un fondo con transparencia tiñe el fondo de pantalla."
+
+#: xfspaces:2604
+msgid "The system one"
+msgstr "El del sistema"
+
+#: xfspaces:2605
+msgid "Custom"
+msgstr "Personalizado"
+
+#: xfspaces:2648
+msgid "Background"
+msgstr "Fondo"
+
+#: xfspaces:2649
+msgid "Background with the mouse over"
+msgstr "Fondo con el mouse encima"
+
+#: xfspaces:2650
+msgid "Font (family, style and size)"
+msgstr "Letra (tipo, estilo y tamaño)"
+
+#: xfspaces:2651
+msgid "Text color"
+msgstr "Color de la letra"
+
+#: xfspaces:2657
+msgid ""
+"Unchecked, the option stays as in the system, except the background with the "
+"mouse over: that one is computed from the background and the text so the "
+"text stays readable."
+msgstr ""
+"Sin marcar, la opción queda como en el sistema, salvo el fondo con el mouse "
+"encima: ese se calcula a partir del fondo y la letra, para que el texto se "
+"siga leyendo."
+
+#: xfspaces:2677
+msgid "_Close"
+msgstr "_Cerrar"
+
+#: xfspaces:2707
+#, python-brace-format
+msgid "Open where launched: {state}."
+msgstr "Abrir donde se lanzó: {state}."
+
+#: panel-plugin/xfspaces-plugin.c:554 panel-plugin/xfspaces-plugin.c:2455
+#: panel-plugin/xfspaces-plugin.c:3009
+#, c-format
+msgid "Workspace %d"
+msgstr "Área de trabajo %d"
+
+#: panel-plugin/xfspaces-plugin.c:2213
+msgid "_Workspace settings…"
+msgstr "Configuración de los _workspaces…"
+
+#: panel-plugin/xfspaces-plugin.c:2237
+msgid "_Properties"
+msgstr "_Propiedades"
+
+#: panel-plugin/xfspaces-plugin.c:2302
+#, c-format
+msgid "Always open on this workspace (now: %s)"
+msgstr "Abrir siempre en este workspace (ahora: %s)"
+
+#: panel-plugin/xfspaces-plugin.c:2305
+msgid "Always open on this workspace (now: always visible)"
+msgstr "Abrir siempre en este workspace (ahora: siempre visible)"
+
+#: panel-plugin/xfspaces-plugin.c:2306
+msgid "Always open on this workspace"
+msgstr "Abrir siempre en este workspace"
+
+#: panel-plugin/xfspaces-plugin.c:2308
+msgid ""
+"The application's first window will open on this workspace, even if you "
+"launch it from another one or it starts on its own at login."
+msgstr ""
+"La primera ventana de la aplicación se abrirá en este workspace, aunque la "
+"lances desde otro o se inicie sola al iniciar sesión."
+
+#: panel-plugin/xfspaces-plugin.c:2315
+msgid "Always visible (on all workspaces)"
+msgstr "Siempre visible (en todos los workspaces)"
+
+#: panel-plugin/xfspaces-plugin.c:2316
+msgid ""
+"This window and the ones the application opens will be shown on all "
+"workspaces. Unlike the option at the top of the menu, the application is "
+"remembered."
+msgstr ""
+"Esta ventana y las que abra la aplicación se verán en todos los workspaces. "
+"A diferencia de la opción de arriba del menú, la aplicación queda recordada."
+
+#: panel-plugin/xfspaces-plugin.c:3554
+msgid "Could not open the workspace settings"
+msgstr "No se pudo abrir la configuración de los workspaces"
+
+#: panel-plugin/xfspaces-plugin.c:3752 panel-plugin/xfspaces-plugin.c:3812
+msgid "The xfspaces program was not found. Install it with install.sh."
+msgstr "No encuentro el programa xfspaces. Instálalo con install.sh."
+
+#: panel-plugin/xfspaces-plugin.c:3754
+msgid "Could not open the xfspaces menu"
+msgstr "No se pudo abrir el menú de xfspaces"
+
+#: panel-plugin/xfspaces-plugin.c:3814 panel-plugin/xfspaces-plugin.c:3824
+msgid "Could not open the xfspaces properties"
+msgstr "No se pudo abrir las propiedades de xfspaces"
+
+#: panel-plugin/xfspaces-plugin.c:3925
+msgid "xfspaces: X11 only"
+msgstr "xfspaces: solo X11"
+
+#: install.sh:78
+msgid "ERROR: the panel did not close; I am not modifying it."
+msgstr "ERROR: el panel no se cerró; no lo modifico."
+
+#: install.sh:86
+msgid "ERROR: the panel did not start again. Run 'xfce4-panel &' by hand."
+msgstr "ERROR: el panel no volvió a arrancar. Ejecuta 'xfce4-panel &' a mano."
+
+#: install.sh:150
+#, sh-format
+msgid "xfspaces removed from the panel. Panel backup: $PANEL_BACKUP"
+msgstr "xfspaces quitado del panel. Respaldo del panel: $PANEL_BACKUP"
+
+#: install.sh:164
+msgid "Panel plugin: not built; packages are missing. To install them:"
+msgstr "Plugin del panel: no se compila; faltan paquetes. Para instalarlo:"
+
+#: install.sh:187
+msgid "Panel plugin installed. Add it with ./install.sh --panel or in"
+msgstr "Plugin del panel instalado. Agrégalo con ./install.sh --panel o en"
+
+#: install.sh:188
+msgid "Panel → Add New Items → xfspaces."
+msgstr "Panel → Añadir nuevos elementos → xfspaces."
+
+#: install.sh:190
+msgid "Panel plugin installed."
+msgstr "Plugin del panel instalado."
+
+#: install.sh:236
+msgid "The plugin is already on the panel."
+msgstr "El plugin ya está en el panel."
+
+#: install.sh:240
+#, sh-format
+msgid "Panel backup: $PANEL_BACKUP"
+msgstr "Respaldo del panel: $PANEL_BACKUP"
+
+#: install.sh:292
+#, sh-format
+msgid "Plugin added to $target (plugin-$new)."
+msgstr "Plugin agregado en $target (plugin-$new)."
+
+#: install.sh:294
+#, sh-format
+msgid "It replaces the XFCE switcher (plugin-$pager)."
+msgstr "Reemplaza al selector de XFCE (plugin-$pager)."
+
+#: install.sh:297
+msgid "The Generic Monitor icon was removed."
+msgstr "Se quitó el ícono de Generic Monitor."
+
+#: install.sh:313
+msgid "Migrating the previous installation (sticky-windows)..."
+msgstr "Migrando la instalación anterior (sticky-windows)..."
+
+#: install.sh:319
+#, sh-format
+msgid "list of sticky windows → $APP_CONF/sticky.json"
+msgstr "lista de ventanas fijas → $APP_CONF/sticky.json"
+
+#: install.sh:326
+#, sh-format
+msgid "(files remain in $OLD_CONF; I am not deleting them)"
+msgstr "(quedan archivos en $OLD_CONF; no los borro)"
+
+#: install.sh:343
+#, sh-format
+msgid "panel icon → $BIN genmon (backup: $PANEL_BACKUP)"
+msgstr "ícono del panel → $BIN genmon (respaldo: $PANEL_BACKUP)"
+
+#: install.sh:359
+#, sh-format
+msgid "Uninstalled. The settings are still in $APP_CONF"
+msgstr "Desinstalado. La configuración sigue en $APP_CONF"
+
+#: install.sh:384
+msgid "Autostart was turned off; I am leaving it off."
+msgstr "El Autoarranque estaba desactivado; lo dejo desactivado."
+
+#: install.sh:393
+msgid "Not adding the plugin to the panel: install the packages above first."
+msgstr "No agrego el plugin al panel: primero instala los paquetes indicados."
+
+#: install.sh:398
+#, sh-format
+msgid "Warning: ~/.local/bin is not in your PATH; use $BIN"
+msgstr "Aviso: ~/.local/bin no está en tu PATH; usa $BIN"
+
+#: install.sh:400
+msgid "Done. Turn it on/off in Session and Startup → Application Autostart."
+msgstr ""
+"Listo. Actívalo/desactívalo en Sesión e inicio → Autoarranque de "
+"aplicaciones."

@@ -23,6 +23,29 @@ XQ="xfconf-query -c xfce4-panel"
 # ~/.local/<libdir del panel sin el prefijo>, p. ej. ~/.local/lib/x86_64-linux-gnu.
 PLUGIN_DESKTOP="${XDG_DATA_HOME:-$HOME/.local/share}/xfce4/panel/plugins/xfspaces.desktop"
 PLUGIN_BUILD="$SRC_DIR/build"
+LOCALE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/locale"
+
+# Mensajes traducidos (gettext, po/): la traducción se compila a una carpeta
+# temporal, para que el instalador ya hable el idioma del escritorio. Sin
+# gettext.sh o msgfmt, los mensajes quedan en inglés.
+export TEXTDOMAIN=xfspaces
+LOCALE_TMP=$(mktemp -d)
+trap 'rm -rf "$LOCALE_TMP"' EXIT
+if command -v msgfmt >/dev/null; then
+    for po in "$SRC_DIR"/po/*.po; do
+        lang=$(basename "$po" .po)
+        mkdir -p "$LOCALE_TMP/$lang/LC_MESSAGES"
+        msgfmt -o "$LOCALE_TMP/$lang/LC_MESSAGES/xfspaces.mo" "$po" 2>/dev/null || true
+    done
+fi
+export TEXTDOMAINDIR="$LOCALE_TMP"
+if command -v gettext.sh >/dev/null; then
+    # shellcheck disable=SC1091
+    . gettext.sh
+else
+    gettext() { printf '%s' "$1"; }
+    eval_gettext() { eval "printf '%s' \"$1\""; }
+fi
 
 # Ejecuta un comando con el entorno real de la sesión XFCE. Evita heredar
 # variables ajenas (p. ej. las de un VS Code instalado como snap), que pueden
@@ -52,7 +75,7 @@ with_panel_stopped() {
         in_session timeout 10 xfce4-panel --quit || true
         for _ in $(seq 40); do panel_running || break; sleep 0.25; done
         if panel_running; then
-            echo "ERROR: el panel no se cerró; no lo modifico." >&2
+            echo "$(gettext "ERROR: the panel did not close; I am not modifying it.")" >&2
             return 1
         fi
     fi
@@ -60,7 +83,7 @@ with_panel_stopped() {
     [ "$was_running" = yes ] || return 0
     in_session setsid -f xfce4-panel >/dev/null 2>&1
     for _ in $(seq 40); do panel_running && return 0; sleep 0.25; done
-    echo "ERROR: el panel no volvió a arrancar. Ejecuta 'xfce4-panel &' a mano." >&2
+    echo "$(gettext "ERROR: the panel did not start again. Run 'xfce4-panel &' by hand.")" >&2
     return 1
 }
 
@@ -124,7 +147,7 @@ panel_remove() {
     [ -n "${ids// /}" ] || return 0
     # shellcheck disable=SC2086
     with_panel_stopped edit_remove $ids
-    echo "xfspaces quitado del panel. Respaldo del panel: $PANEL_BACKUP"
+    echo "$(eval_gettext 'xfspaces removed from the panel. Panel backup: $PANEL_BACKUP')"
 }
 
 # Compila e instala el plugin del panel en ~/.local. Devuelve 1 si no se pudo.
@@ -138,7 +161,7 @@ plugin_install() {
         pkg-config --exists "${pkg%%:*}" 2>/dev/null || missing="$missing ${pkg##*:}"
     done
     if [ -n "$missing" ]; then
-        echo "Plugin del panel: no se compila; faltan paquetes. Para instalarlo:"
+        echo "$(gettext "Panel plugin: not built; packages are missing. To install them:")"
         echo "  sudo apt install build-essential$missing && ./install.sh${1:+ $1}"
         return 1
     fi
@@ -161,11 +184,29 @@ plugin_install() {
         in_session xfce4-panel -r || true
     fi
     if [ -z "$(xfspaces_plugin_ids)" ] && [ "${1:-}" != "--panel" ]; then
-        echo "Plugin del panel instalado. Agrégalo con ./install.sh --panel o en"
-        echo "Panel → Añadir nuevos elementos → xfspaces."
+        echo "$(gettext "Panel plugin installed. Add it with ./install.sh --panel or in")"
+        echo "$(gettext "Panel → Add New Items → xfspaces.")"
     else
-        echo "Plugin del panel instalado."
+        echo "$(gettext "Panel plugin installed.")"
     fi
+}
+
+# Las traducciones (po/), en ~/.local/share/locale: las que se compilaron al
+# empezar. También las instala la compilación del plugin (meson).
+locale_install() {
+    local mo lang
+    for mo in "$LOCALE_TMP"/*/LC_MESSAGES/xfspaces.mo; do
+        [ -f "$mo" ] || continue
+        lang=$(basename "$(dirname "$(dirname "$mo")")")
+        install -D -m 644 "$mo" "$LOCALE_DIR/$lang/LC_MESSAGES/xfspaces.mo"
+    done
+}
+
+locale_uninstall() {
+    local lang
+    for lang in $(grep -v '^#' "$SRC_DIR/po/LINGUAS" 2>/dev/null); do
+        rm -f "$LOCALE_DIR/$lang/LC_MESSAGES/xfspaces.mo"
+    done
 }
 
 plugin_uninstall() {
@@ -192,11 +233,11 @@ pager_plugin_id() {
 # xfspaces, si los hay; si no hay selector, lo pone al principio del panel-1.
 panel_add() {
     if [ -n "$(xfspaces_plugin_ids)" ] && [ -z "$(panel_plugin_id)" ]; then
-        echo "El plugin ya está en el panel."
+        echo "$(gettext "The plugin is already on the panel.")"
         return 0
     fi
     with_panel_stopped edit_add
-    echo "$added Respaldo del panel: $PANEL_BACKUP"
+    echo "$added $(eval_gettext 'Panel backup: $PANEL_BACKUP')"
 }
 
 edit_add() {
@@ -248,10 +289,13 @@ edit_add() {
     if [ -n "$pager" ]; then $XQ -p "/plugins/plugin-$pager" -r -R; fi
     if [ -n "$genmon" ]; then remove_ids "$genmon"; fi
 
-    added="Plugin agregado en $target (plugin-$new)"
-    if [ -n "$pager" ]; then added="$added en lugar del selector de XFCE (plugin-$pager)"; fi
-    if [ -n "$genmon" ]; then added="$added; quitado el ícono de Generic Monitor"; fi
-    added="$added."
+    added=$(eval_gettext 'Plugin added to $target (plugin-$new).')
+    if [ -n "$pager" ]; then
+        added="$added $(eval_gettext 'It replaces the XFCE switcher (plugin-$pager).')"
+    fi
+    if [ -n "$genmon" ]; then
+        added="$added $(gettext "The Generic Monitor icon was removed.")"
+    fi
 }
 
 # ¿Se desactivó el Autoarranque? XFCE lo marca con Hidden=true en el .desktop.
@@ -266,19 +310,20 @@ autostart_hidden() {
 # Migra una instalación de sticky-windows: lista, respaldos, panel y Autoarranque.
 migrate_old() {
     [ -e "$OLD_BIN" ] || [ -d "$OLD_CONF" ] || [ -e "$OLD_AUTOSTART" ] || return 0
-    echo "Migrando la instalación anterior (sticky-windows)..."
+    echo "$(gettext "Migrating the previous installation (sticky-windows)...")"
     if [ -x "$OLD_BIN" ]; then in_session "$OLD_BIN" stop >/dev/null 2>&1 || true; fi
     if [ -d "$OLD_CONF" ]; then
         mkdir -p "$APP_CONF"
         if [ -f "$OLD_CONF/apps.json" ] && [ ! -f "$APP_CONF/sticky.json" ]; then
             cp "$OLD_CONF/apps.json" "$APP_CONF/sticky.json"
-            echo "  lista de ventanas fijas → $APP_CONF/sticky.json"
+            echo "  $(eval_gettext 'list of sticky windows → $APP_CONF/sticky.json')"
         fi
         for f in "$OLD_CONF"/panel-backup-*.txt; do
             if [ -f "$f" ]; then mv "$f" "$APP_CONF/"; fi
         done
         if [ -f "$APP_CONF/sticky.json" ]; then rm -f "$OLD_CONF/apps.json"; fi
-        rmdir "$OLD_CONF" 2>/dev/null || echo "  (quedan archivos en $OLD_CONF; no los borro)"
+        rmdir "$OLD_CONF" 2>/dev/null ||
+            echo "  $(eval_gettext '(files remain in $OLD_CONF; I am not deleting them)')"
     fi
     rm -f "$OLD_BIN" "$OLD_AUTOSTART"
 }
@@ -295,7 +340,7 @@ edit_migrate() {
 migrate_panel() {
     [ -n "$(genmon_plugin_id "$OLD_BIN")" ] || return 0
     with_panel_stopped edit_migrate
-    echo "  ícono del panel → $BIN genmon (respaldo: $PANEL_BACKUP)"
+    echo "  $(eval_gettext 'panel icon → $BIN genmon (backup: $PANEL_BACKUP)')"
 }
 
 if [ "${1:-}" = "--remove" ]; then
@@ -310,7 +355,8 @@ if [ "${1:-}" = "--remove" ]; then
     fi
     rm -f "$BIN" "$AUTOSTART"
     plugin_uninstall
-    echo "Desinstalado. La configuración sigue en $APP_CONF"
+    locale_uninstall
+    echo "$(eval_gettext 'Uninstalled. The settings are still in $APP_CONF')"
     exit 0
 fi
 
@@ -319,13 +365,15 @@ if autostart_hidden; then HIDDEN=yes; fi
 
 mkdir -p "$(dirname "$BIN")" "$(dirname "$AUTOSTART")"
 install -m 755 "$SRC_DIR/xfspaces" "$BIN"
+locale_install
 migrate_old
 
 {
     echo "[Desktop Entry]"
     echo "Type=Application"
     echo "Name=xfspaces"
-    echo "Comment=Mejoras de workspaces para XFCE: ventanas fijas recordadas, fondos e íconos por workspace"
+    echo "Comment=Workspace improvements for XFCE: application workspaces, per-workspace wallpapers and icons"
+    echo "Comment[es]=Mejoras de workspaces para XFCE: workspace de cada aplicación, fondos e íconos por workspace"
     echo "Exec=$BIN daemon"
     echo "Icon=view-pin"
     echo "Terminal=false"
@@ -333,7 +381,7 @@ migrate_old
     echo "X-GNOME-Autostart-enabled=true"
     if [ "$HIDDEN" = yes ]; then echo "Hidden=true"; fi
 } > "$AUTOSTART"
-if [ "$HIDDEN" = yes ]; then echo "El Autoarranque estaba desactivado; lo dejo desactivado."; fi
+if [ "$HIDDEN" = yes ]; then echo "$(gettext "Autostart was turned off; I am leaving it off.")"; fi
 
 in_session "$BIN" stop >/dev/null
 in_session "$BIN" start
@@ -342,11 +390,11 @@ migrate_panel
 if plugin_install "${1:-}"; then
     if [ "${1:-}" = "--panel" ]; then panel_add; fi
 elif [ "${1:-}" = "--panel" ]; then
-    echo "No agrego el plugin al panel: primero instala los paquetes indicados."
+    echo "$(gettext "Not adding the plugin to the panel: install the packages above first.")"
 fi
 
 case ":$PATH:" in
     *":$HOME/.local/bin:"*) ;;
-    *) echo "Aviso: ~/.local/bin no está en tu PATH; usa $BIN" ;;
+    *) echo "$(eval_gettext 'Warning: ~/.local/bin is not in your PATH; use $BIN')" ;;
 esac
-echo "Listo. Actívalo/desactívalo en Sesión e inicio → Autoarranque de aplicaciones."
+echo "$(gettext "Done. Turn it on/off in Session and Startup → Application Autostart.")"

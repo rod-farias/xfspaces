@@ -1,57 +1,7 @@
 #!/usr/bin/env python3
-"""xfspaces: mejoras de workspaces para XFCE.
+"""xfspaces: workspace improvements for XFCE (daemon, menu and preferences).
 
-Workspace de cada aplicación
-    Una aplicación se abre siempre en su workspace, aunque la lances desde
-    otro o se inicie sola al iniciar sesión (normalmente solo su primera
-    ventana: las siguientes quedan donde las abras), o siempre visible, en
-    todos los workspaces (todas sus ventanas).
-
-Abrir donde se lanzó
-    Si lanzas una aplicación y te cambias de workspace mientras carga, su
-    ventana se abre en el workspace donde la lanzaste.
-
-Fondos por workspace
-    Los servicios de fondos (Variety, WallpaperDownloader, scripts...) ponen la
-    misma imagen en todos los workspaces. xfspaces decide dónde se aplica cada
-    fondo nuevo: en algunos workspaces, por turnos, o solo en el visible.
-
-Íconos por workspace
-    Cada workspace muestra sus propios archivos en el escritorio. Al cambiar
-    de workspace, xfspaces guarda los íconos del que dejas y trae los del otro.
-
-Uso:
-    xfspaces start | stop | toggle | status   controla el daemon en esta sesión
-    xfspaces daemon                           ejecuta el daemon (Autoarranque)
-    xfspaces menu                             muestra el menú (clic del panel)
-    xfspaces tooltip                          muestra el estado en texto (tooltip
-                                              del plugin del panel)
-    xfspaces preferences                      muestra las opciones en un diálogo
-                                              (Propiedades del plugin del panel)
-
-    xfspaces assign on | off                  activa / desactiva el workspace de
-                                              cada aplicación
-    xfspaces assign list                      muestra las aplicaciones y su workspace
-    xfspaces assign APP WS                    APP se abre siempre en WS
-    xfspaces assign APP siempre               APP se abre siempre visible (en
-                                              todos los workspaces)
-    xfspaces assign forget APP                APP se abre donde se lance
-
-    xfspaces launch on | off                  activa / desactiva abrir cada
-                                              aplicación donde se lanzó
-
-    xfspaces wallpaper                        muestra el modo de fondos
-    xfspaces wallpaper off                    desactiva los fondos por workspace
-    xfspaces wallpaper per-workspace [WS...]  los WS indicados quedan fijos
-    xfspaces wallpaper interleave [WS...]     por turnos entre los WS (o todos)
-    xfspaces wallpaper visible                solo en el workspace visible
-
-    xfspaces icons                            muestra el estado de los íconos
-    xfspaces icons on | off                   activa / desactiva (off los junta todos)
-    xfspaces icons share NOMBRE               NOMBRE se ve en todos los workspaces
-    xfspaces icons unshare NOMBRE             NOMBRE vuelve a ser del workspace actual
-
-WS es el nombre de un workspace (p. ej. CASA) o su número contando desde 1.
+The user-facing text is in English and translated with gettext (po/).
 """
 
 import ctypes
@@ -64,10 +14,87 @@ import shutil
 import signal
 import subprocess
 import sys
+import gettext
 import tempfile
 import time
 
 APP = "xfspaces"
+
+
+def _translation():
+    """El catálogo de traducciones: junto al programa instalado
+    (~/.local/bin → ~/.local/share/locale), en XDG_DATA_HOME o en el sistema."""
+    here = os.path.dirname(os.path.realpath(__file__))
+    dirs = [os.environ.get("XFSPACES_LOCALEDIR"),
+            os.path.join(here, "..", "share", "locale"),
+            os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")),
+                         "locale"),
+            "/usr/local/share/locale", "/usr/share/locale"]
+    for d in dirs:
+        if d and gettext.find(APP, d):
+            return gettext.translation(APP, d)
+    return gettext.NullTranslations()
+
+
+_tr = _translation()
+_ = _tr.gettext
+ngettext = _tr.ngettext
+
+USAGE = _("""xfspaces: workspace improvements for XFCE.
+
+Application workspaces
+    An application always opens on its workspace, even if you launch it from
+    another one or it starts on its own at login (usually only its first
+    window: the next ones stay where you open them), or always visible, on
+    all workspaces (all its windows).
+
+Open where launched
+    If you launch an application and switch workspaces while it loads, its
+    window opens on the workspace where you launched it.
+
+Per-workspace wallpapers
+    Wallpaper services (Variety, WallpaperDownloader, scripts...) put the same
+    image on every workspace. xfspaces decides where each new wallpaper is
+    applied: on some workspaces, in turns, or only on the visible one.
+
+Per-workspace desktop icons
+    Each workspace shows its own files on the desktop. When you switch
+    workspaces, xfspaces stores the icons of the one you leave and brings
+    back those of the other.
+
+Usage:
+    xfspaces start | stop | toggle | status   control the daemon in this session
+    xfspaces daemon                           run the daemon (Autostart)
+    xfspaces menu                             show the menu (panel click)
+    xfspaces tooltip                          show the status as text (panel
+                                              plugin tooltip)
+    xfspaces preferences                      show the options in a dialog
+                                              (panel plugin Properties)
+
+    xfspaces assign on | off                  turn application workspaces
+                                              on / off
+    xfspaces assign list                      show the applications and their workspace
+    xfspaces assign APP WS                    APP always opens on WS
+    xfspaces assign APP always                APP always opens visible (on
+                                              all workspaces)
+    xfspaces assign forget APP                APP opens where it is launched
+
+    xfspaces launch on | off                  turn opening each application
+                                              where launched on / off
+
+    xfspaces wallpaper                        show the wallpaper mode
+    xfspaces wallpaper off                    turn per-workspace wallpapers off
+    xfspaces wallpaper per-workspace [WS...]  the given WS keep their wallpaper
+    xfspaces wallpaper interleave [WS...]     in turns among the WS (or all)
+    xfspaces wallpaper visible                only on the visible workspace
+
+    xfspaces icons                            show the desktop icons status
+    xfspaces icons on | off                   turn on / off (off gathers them all)
+    xfspaces icons share NAME                 NAME is shown on all workspaces
+    xfspaces icons unshare NAME               NAME belongs to the current workspace again
+
+WS is a workspace name (e.g. HOME) or its number counting from 1.
+""")
 
 
 def _xdg(var, default, *rest):
@@ -108,9 +135,9 @@ GENERIC_LAUNCHERS = {"sh", "bash", "dash", "env", "python", "python3", "perl", "
                      "flatpak", "snap", "gtk-launch", "exo-open", "xdg-open", "gio",
                      "sudo", "pkexec", "nohup", "setsid"}
 WALLPAPER_MODES = {
-    "per-workspace": "por workspace",
-    "interleave": "intercalado",
-    "visible": "solo el workspace visible",
+    "per-workspace": _("per workspace"),
+    "interleave": _("interleaved"),
+    "visible": _("only the visible workspace"),
 }
 
 
@@ -184,7 +211,7 @@ def load_assign():
 
 def target_label(ws, names):
     """Cómo se muestra el workspace de una aplicación."""
-    return "siempre visible" if ws == STICKY else ws_label(ws, names)
+    return _("always visible") if ws == STICKY else ws_label(ws, names)
 
 
 def save_assign(rules):
@@ -231,30 +258,34 @@ def workspace_names():
 
 
 def ws_label(n, names):
-    return names[n] if 0 <= n < len(names) and names[n] else f"Workspace {n + 1}"
+    return names[n] if 0 <= n < len(names) and names[n] else _("Workspace {n}").format(n=n + 1)
 
 
 def describe_wallpaper(names=None):
     if not load_features()["wallpaper"]:
-        return "desactivado"
+        return _("off")
     names = names if names is not None else workspace_names()
     conf = load_wallpaper()
     mode = conf["mode"]
     if mode == "per-workspace":
         fixed = [ws_label(n, names) for n in conf["fixed"]]
-        return "por workspace (fijos: " + (", ".join(fixed) if fixed else "ninguno") + ")"
+        return _("per workspace (fixed: {list})").format(
+            list=", ".join(fixed) if fixed else _("none"))
     if mode == "interleave":
         parts = conf["interleave"] or list(range(len(names)))
-        who = ", ".join(ws_label(n, names) for n in parts) or "todos"
-        return f"intercalado entre {who}"
+        who = ", ".join(ws_label(n, names) for n in parts) or _("all")
+        return _("interleaved among {list}").format(list=who)
     return WALLPAPER_MODES[mode]
 
 
 def describe_icons():
     if not load_features()["icons"]:
-        return "desactivado"
+        return _("off")
     shared = load_icons()["shared"]
-    return "activado" + (f" ({len(shared)} comunes a todos)" if shared else "")
+    if not shared:
+        return _("on")
+    return ngettext("on ({n} shared by all workspaces)", "on ({n} shared by all workspaces)",
+                    len(shared)).format(n=len(shared))
 
 
 # ================================================================ proceso
@@ -327,7 +358,7 @@ class WallpaperGuard:
         self.enabled = enabled
         self._reset()
         if not enabled:
-            log("fondos por workspace: desactivado")
+            log(_("per-workspace wallpapers: off"))
             return
         for prop, value in self._get_all().items():
             if KEY_RE.match(prop) and isinstance(value, str):
@@ -337,11 +368,12 @@ class WallpaperGuard:
             self._call("SetProperty", self.GLib.Variant(
                 "(ssv)", (DESKTOP_CHANNEL, "/backdrop/single-workspace-mode",
                           self.GLib.Variant("b", False))))
-            log("desmarcado 'Aplicar a todos los espacios de trabajo' en Escritorio")
+            log(_("unchecked 'Apply to all workspaces' in Desktop settings"))
         for value in set(self.approved.values()):
             self._backup(value)
         self._repair()
-        log(f"fondos por workspace: {describe_wallpaper()} ({len(self.approved)} claves)")
+        log(_("per-workspace wallpapers: {mode} ({n} keys)").format(
+            mode=describe_wallpaper(), n=len(self.approved)))
 
     # ------------------------------------------------------------ xfconf
     def _call(self, method, args, reply=None):
@@ -410,8 +442,8 @@ class WallpaperGuard:
         b["props"][prop] = value
         if b["accepted"] is None and len(b["workspaces"]) > 1:
             b["accepted"], mode = self._choose_accepted()
-            log(f"fondo externo ({WALLPAPER_MODES[mode]}): se aplica en workspaces "
-                f"{sorted(b['accepted'])}")
+            log(_("external wallpaper ({mode}): applied on workspaces {list}").format(
+                mode=WALLPAPER_MODES[mode], list=sorted(b["accepted"])))
         if b["accepted"] is not None:
             self._enforce(b["props"], b["accepted"])
         if b["timer"]:
@@ -435,9 +467,9 @@ class WallpaperGuard:
                 self.approved[prop] = value
                 accepted.add(ws_of(prop))
                 self._backup(value)
-        kind = "externa" if external else "deliberada"
-        log(f"ráfaga {kind}: aceptada en {sorted(accepted)}, "
-            f"deshecha en {sorted(b['workspaces'] - accepted)}")
+        msg = (_("external burst: accepted on {accepted}, undone on {undone}") if external
+               else _("deliberate burst: accepted on {accepted}, undone on {undone}"))
+        log(msg.format(accepted=sorted(accepted), undone=sorted(b["workspaces"] - accepted)))
         self._repair()
         return self.GLib.SOURCE_REMOVE
 
@@ -460,7 +492,7 @@ class WallpaperGuard:
                 shutil.copyfile(path, copy + ".tmp")
                 os.replace(copy + ".tmp", copy)
             except OSError as e:
-                log(f"no se pudo copiar {path}: {e}")
+                log(_("could not copy {path}: {error}").format(path=path, error=e))
                 return
         if not os.path.isfile(copy):
             return
@@ -484,7 +516,8 @@ class WallpaperGuard:
         for prop, value in list(self.current.items()):
             fixed = self._resolve(value)
             if fixed != value:
-                log(f"{os.path.basename(value)} ya no existe; ws{ws_of(prop)} usa su copia")
+                log(_("{name} no longer exists; ws{n} uses its copy").format(
+                    name=os.path.basename(value), n=ws_of(prop)))
                 self._set(prop, fixed)
                 self.current[prop] = fixed
                 if self.approved.get(prop) == value:
@@ -656,31 +689,34 @@ class DesktopIcons:
         """Por qué no se puede activar, o None."""
         desk = os.path.realpath(self.desktop)
         if not os.path.isdir(desk):
-            return f"no existe la carpeta del escritorio ({self.desktop})"
+            return _("the desktop folder does not exist ({path})").format(path=self.desktop)
         if desk in (os.path.realpath(os.path.expanduser("~")), "/"):
-            return "la carpeta del escritorio es la carpeta personal; no se puede repartir"
+            return _("the desktop folder is the home folder; it cannot be split")
         os.makedirs(self.store, exist_ok=True)
         store = os.path.realpath(self.store)
         if store.startswith(desk + os.sep):
-            return "la carpeta de los workspaces está dentro del escritorio"
+            return _("the workspaces folder is inside the desktop")
         if os.stat(desk).st_dev != os.stat(store).st_dev:
-            return f"{self.store} y {self.desktop} están en discos distintos"
+            return _("{store} and {desktop} are on different disks").format(
+                store=self.store, desktop=self.desktop)
         return None
 
     # ------------------------------------------------------------ mover
     def _move(self, src_dir, name, dst_dir):
         os.makedirs(dst_dir, exist_ok=True)
-        for _ in range(3):
+        for _attempt in range(3):
             target = free_name(dst_dir, name)
             try:
                 move_noreplace(os.path.join(src_dir, name), os.path.join(dst_dir, target))
                 if target != name:
-                    log(f"'{name}' ya existía en {dst_dir}; quedó como '{target}'")
+                    log(_("'{name}' already existed in {folder}; it is now '{target}'").format(
+                        name=name, folder=dst_dir, target=target))
                 return True
             except FileExistsError:
                 continue                                # alguien lo creó justo ahora
             except OSError as e:
-                log(f"no se pudo mover '{name}' a {dst_dir}: {e}")
+                log(_("could not move '{name}' to {folder}: {error}").format(
+                    name=name, folder=dst_dir, error=e))
                 return False
         return False
 
@@ -698,7 +734,7 @@ class DesktopIcons:
             who = held.get(name, owner)
             if name in busy:
                 if name not in held:
-                    log(f"'{name}' está abierto; se queda en el escritorio por ahora")
+                    log(_("'{name}' is open; it stays on the desktop for now").format(name=name))
                 held[name] = who
                 continue
             held.pop(name, None)
@@ -719,7 +755,8 @@ class DesktopIcons:
         if not isinstance(mv, dict):
             self.state["moving"] = None
             return
-        log(f"retomando un cambio de íconos interrumpido (ws{mv['from']} → ws{mv['to']})")
+        log(_("resuming an interrupted icon switch (ws{frm} → ws{to})").format(
+            frm=mv["from"], to=mv["to"]))
         if mv.get("phase") == 1 and mv.get("from") is not None:
             self._move_out(mv["from"])
         self._move_in(mv["to"])
@@ -730,7 +767,8 @@ class DesktopIcons:
     def enable(self, active):
         problem = self.problem()
         if problem:
-            log(f"íconos por workspace: no se puede activar: {problem}")
+            log(_("per-workspace desktop icons: cannot be turned on: {problem}").format(
+                problem=problem))
             return False
         self.state = self._load()
         self._recover()
@@ -739,10 +777,11 @@ class DesktopIcons:
                 return False
             self.state["owner"] = active
             self._save()
-            log(f"íconos por workspace: los íconos actuales quedan en ws{active}")
+            log(_("per-workspace desktop icons: the current icons stay on ws{n}").format(
+                n=active))
         self.enabled = True
         self.switch(active)
-        log("íconos por workspace: activado")
+        log(_("per-workspace desktop icons: on"))
         return True
 
     def switch(self, to):
@@ -758,8 +797,8 @@ class DesktopIcons:
         inn = self._move_in(to)
         self.state.update(owner=to, moving=None)
         self._save()
-        log(f"íconos: ws{frm} → ws{to} ({out} guardados, {inn} traídos, "
-            f"{1000 * (time.monotonic() - start):.0f} ms)")
+        log(_("icons: ws{frm} → ws{to} ({out} stored, {inn} brought back, {ms} ms)").format(
+            frm=frm, to=to, out=out, inn=inn, ms=round(1000 * (time.monotonic() - start))))
 
     def adopt_orphans(self, count):
         """Trae al escritorio los íconos de workspaces que ya no existen."""
@@ -770,7 +809,8 @@ class DesktopIcons:
             if name.isdigit() and int(name) > count and os.path.isdir(path):
                 n = sum(self._move(path, e, self.desktop) for e in visible_entries(path))
                 if n:
-                    log(f"el workspace {name} ya no existe; sus {n} íconos pasan al actual")
+                    log(_("workspace {name} no longer exists; its {n} icons go to the "
+                          "current one").format(name=name, n=n))
 
     def disable(self):
         """Devuelve al escritorio todos los íconos guardados."""
@@ -790,7 +830,8 @@ class DesktopIcons:
                     pass                                # quedó algo oculto: no se borra
         self.state = {"owner": None, "moving": None, "held": {}}
         self._save()
-        log(f"íconos por workspace: desactivado ({moved} íconos de vuelta al escritorio)")
+        log(_("per-workspace desktop icons: off ({n} icons back on the desktop)").format(
+            n=moved))
         return moved
 
     def in_use(self):
@@ -864,7 +905,7 @@ class XProperty:
 def parse_startup_message(text):
     """Un mensaje de inicio de aplicación (_NET_STARTUP_INFO), como
     'new: ID="x" NAME="Prueba\\ lenta" DESKTOP=1': ("new", {"ID": "x", ...})."""
-    kind, _, rest = text.partition(":")
+    kind, _sep, rest = text.partition(":")
     fields, i, n = {}, 0, len(rest)
     while i < n:
         while i < n and rest[i] == " ":
@@ -927,7 +968,7 @@ class StartupWatcher:
         GLib.io_add_watch(x11.XConnectionNumber(self.dpy), GLib.PRIORITY_DEFAULT,
                           GLib.IOCondition.IN, self._read)
 
-    def _read(self, *_):
+    def _read(self, *_args):
         x11 = self.x11
         while x11.XPending(self.dpy):
             x11.XNextEvent(self.dpy, self.event)
@@ -953,7 +994,8 @@ class StartupWatcher:
                     try:
                         self.on_new(fields)
                     except Exception as e:      # un aviso raro no detiene el daemon
-                        log(f"aviso de inicio no válido ({e}): {text[:120]}")
+                        log(_("invalid startup notification ({error}): {text}").format(
+                            error=e, text=text[:120]))
         return True
 
 
@@ -973,7 +1015,7 @@ def desktop_wmclass(path):
 
 def run_daemon():
     if running_pid():
-        log("ya hay un daemon corriendo")
+        log(_("a daemon is already running"))
         return 0
 
     import gi
@@ -1051,10 +1093,11 @@ def run_daemon():
         ws = assign_target(win)
         if ws == STICKY:
             win.stick()
-            log(f"{key_of(win)}: abierta siempre visible")
+            log(_("{app}: opened always visible").format(app=key_of(win)))
         elif ws is not None:
             win.move_to_workspace(ws)
-            log(f"{key_of(win)}: abierta en {ws.get_name()}")
+            log(_("{app}: opened on {workspace}").format(app=key_of(win),
+                                                        workspace=ws.get_name()))
         return ws is not None
 
     # ------------------------------------------------ abrir donde se lanzó
@@ -1148,7 +1191,8 @@ def run_daemon():
         ws = screen.get_workspace(n) if n is not None else None
         if ws is not None and ws != win.get_workspace():
             win.move_to_workspace(ws)
-            log(f"{key_of(win)}: abierta en {ws.get_name()}, donde se lanzó")
+            log(_("{app}: opened on {workspace}, where it was launched").format(
+                app=key_of(win), workspace=ws.get_name()))
 
     def on_new_window(win):
         # el lanzamiento queda usado por su primera ventana, aunque la lleve
@@ -1200,7 +1244,8 @@ def run_daemon():
             return False
         for name in new:
             if new[name] != features[name]:
-                log(f"{name}: {'activado' if new[name] else 'desactivado'}")
+                log("{name}: {state}".format(name=name,
+                                             state=_("on") if new[name] else _("off")))
         features.update(new)
         guard.set_enabled(features["wallpaper"])
         set_icons(features["icons"])
@@ -1215,7 +1260,7 @@ def run_daemon():
         if "features.json" in names:
             GLib.timeout_add(100, reload_features)
         if "wallpaper.json" in names and features["wallpaper"]:
-            log(f"fondos por workspace: {describe_wallpaper()}")
+            log(_("per-workspace wallpapers: {mode}").format(mode=describe_wallpaper()))
 
     config_monitor.connect("changed", on_config_event)
 
@@ -1233,9 +1278,11 @@ def run_daemon():
     signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, quit_)
     signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, quit_)
 
-    log(f"iniciado (workspace por aplicación: {'sí' if features['assign'] else 'no'}, "
-        f"abrir donde se lanzó: {'sí' if features['launch'] else 'no'}, "
-        f"fondos: {describe_wallpaper()}, íconos: {describe_icons()})")
+    log(_("started (application workspaces: {assign}, open where launched: {launch}, "
+          "wallpapers: {wallpaper}, icons: {icons})").format(
+        assign=_("yes") if features["assign"] else _("no"),
+        launch=_("yes") if features["launch"] else _("no"),
+        wallpaper=describe_wallpaper(), icons=describe_icons()))
     try:
         Gtk.main()
     finally:
@@ -1245,7 +1292,7 @@ def run_daemon():
                     os.remove(f)
                 except FileNotFoundError:
                     pass
-        log("detenido")
+        log(_("stopped"))
     return 0
 
 
@@ -1253,43 +1300,46 @@ def run_daemon():
 
 def cmd_start():
     if running_pid():
-        print("El daemon ya está corriendo.")
+        print(_("The daemon is already running."))
         return 0
     subprocess.Popen([sys.executable, os.path.abspath(__file__), "daemon"],
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, start_new_session=True)
-    for _ in range(30):
+    for _attempt in range(30):
         time.sleep(0.1)
         if running_pid():
-            print("Daemon iniciado.")
+            print(_("Daemon started."))
             return 0
-    print("No se pudo iniciar el daemon (prueba: xfspaces daemon).", file=sys.stderr)
+    print(_("Could not start the daemon (try: xfspaces daemon)."), file=sys.stderr)
     return 1
 
 
 def cmd_stop():
     pid = running_pid()
     if not pid:
-        print("El daemon no está corriendo.")
+        print(_("The daemon is not running."))
         return 0
     os.kill(pid, signal.SIGTERM)
-    for _ in range(30):
+    for _attempt in range(30):
         time.sleep(0.1)
         if not running_pid():
             break
-    print("Daemon detenido.")
+    print(_("Daemon stopped."))
     return 0
 
 
 def cmd_status():
     pid = running_pid()
     f = load_features()
-    print(f"Daemon: {'activo (pid %d)' % pid if pid else 'detenido'}")
-    print(f"Workspace de cada aplicación: {'activado' if f['assign'] else 'desactivado'} "
-          f"({len(load_assign())} apps)")
-    print(f"Abrir donde se lanzó: {'activado' if f['launch'] else 'desactivado'}")
-    print(f"Fondos por workspace: {describe_wallpaper()}")
-    print(f"Íconos por workspace: {describe_icons()}")
+    print(_("Daemon: {state}").format(
+        state=_("running (pid {pid})").format(pid=pid) if pid else _("stopped")))
+    n = len(load_assign())
+    print(ngettext("Application workspaces: {state} ({n} app)",
+                   "Application workspaces: {state} ({n} apps)", n).format(
+        state=_("on") if f["assign"] else _("off"), n=n))
+    print(_("Open where launched: {state}").format(state=_("on") if f["launch"] else _("off")))
+    print(_("Per-workspace wallpapers: {mode}").format(mode=describe_wallpaper()))
+    print(_("Per-workspace desktop icons: {state}").format(state=describe_icons()))
     return 0 if pid else 3
 
 
@@ -1304,13 +1354,14 @@ def cmd_toggle():
 def cmd_assign(args):
     if args in (["on"], ["off"]):
         set_feature("assign", args[0] == "on")
-        print(f"Workspace de cada aplicación: {'activado' if args[0] == 'on' else 'desactivado'}.")
+        print(_("Application workspaces: {state}.").format(
+            state=_("on") if args[0] == "on" else _("off")))
         refresh_genmon()
         return 0
     if args == ["list"]:
         rules = load_assign()
         if not rules:
-            print("Ninguna aplicación tiene workspace.")
+            print(_("No application has a workspace."))
             return 0
         names = workspace_names()
         width = max(len(r["name"]) for r in rules.values())
@@ -1320,7 +1371,7 @@ def cmd_assign(args):
     if len(args) == 2 and args[0] == "forget":
         return assign_forget(args[1])
     if len(args) == 2:
-        if args[1].lower() in ("siempre", "sticky", "todos"):
+        if args[1].lower() in ("always", "sticky", "all", "siempre", "todos"):
             ws = STICKY
         else:
             try:
@@ -1329,10 +1380,13 @@ def cmd_assign(args):
                 print(e, file=sys.stderr)
                 return 1
         assign_set(args[0].lower(), args[0], ws)
-        where = "siempre visible" if ws == STICKY else f"en {ws_label(ws, workspace_names())}"
-        print(f"{args[0]} se abre {where}.")
+        if ws == STICKY:
+            print(_("{app} opens always visible.").format(app=args[0]))
+        else:
+            print(_("{app} opens on {workspace}.").format(
+                app=args[0], workspace=ws_label(ws, workspace_names())))
         return 0
-    print(__doc__.strip(), file=sys.stderr)
+    print(USAGE.strip(), file=sys.stderr)
     return 2
 
 
@@ -1348,10 +1402,11 @@ def assign_forget(target):
     t = target.lower()
     matches = [k for k, r in rules.items() if t in (k, r["name"].lower())]
     if not matches:
-        print(f"'{target}' no tiene workspace. Usa: xfspaces assign list", file=sys.stderr)
+        print(_("'{app}' has no workspace. Use: xfspaces assign list").format(app=target),
+              file=sys.stderr)
         return 1
     for k in matches:
-        print(f"Olvidada: {rules.pop(k)['name']}")
+        print(_("Forgotten: {app}").format(app=rules.pop(k)["name"]))
     save_assign(rules)
     refresh_genmon()
     return 0
@@ -1368,8 +1423,9 @@ def parse_workspaces(tokens, names):
             continue
         match = [i for i, n in enumerate(names) if n.lower() == t.lower()]
         if not match:
-            known = ", ".join(names) or "ninguno"
-            raise ValueError(f"No conozco el workspace '{t}' (hay: {known}).")
+            known = ", ".join(names) or _("none")
+            raise ValueError(_("Unknown workspace '{name}' (there are: {list}).").format(
+                name=t, list=known))
         result.append(match[0])
     return sorted(set(result))
 
@@ -1391,15 +1447,15 @@ def set_wallpaper_mode(mode, workspaces=None):
 
 def cmd_wallpaper(args):
     if not args:
-        print(f"Fondos por workspace: {describe_wallpaper()}")
+        print(_("Per-workspace wallpapers: {mode}").format(mode=describe_wallpaper()))
         return 0
     mode, rest = args[0], args[1:]
     if mode not in ("off", *WALLPAPER_MODES):
-        print(f"Modo desconocido '{mode}'. Usa: off, per-workspace, interleave o visible.",
-              file=sys.stderr)
+        print(_("Unknown mode '{mode}'. Use: off, per-workspace, interleave or visible.").format(
+            mode=mode), file=sys.stderr)
         return 2
     if mode in ("off", "visible") and rest:
-        print(f"'{mode}' no lleva workspaces.", file=sys.stderr)
+        print(_("'{mode}' takes no workspaces.").format(mode=mode), file=sys.stderr)
         return 2
     try:
         ws = parse_workspaces(rest, workspace_names()) if rest else None
@@ -1407,58 +1463,64 @@ def cmd_wallpaper(args):
         print(e, file=sys.stderr)
         return 1
     if mode == "interleave" and ws is not None and len(ws) < 2:
-        print("Para intercalar hacen falta al menos dos workspaces.", file=sys.stderr)
+        print(_("Interleaving needs at least two workspaces."), file=sys.stderr)
         return 1
     set_wallpaper_mode(mode, ws)
-    print(f"Fondos por workspace: {describe_wallpaper()}")
+    print(_("Per-workspace wallpapers: {mode}").format(mode=describe_wallpaper()))
     if not running_pid():
-        print("Aviso: el daemon no está corriendo (xfspaces start).")
+        print(_("Warning: the daemon is not running (xfspaces start)."))
     refresh_genmon()
     return 0
 
 
 # ================================================================ comandos: íconos
 
+class IconsError(str):
+    """Un aviso de set_icons_feature que es un error: no se activó."""
+
+
 def set_icons_feature(on, wait=True):
-    """Activa o desactiva los íconos por workspace. Devuelve un aviso o None."""
+    """Activa o desactiva los íconos por workspace. Devuelve un aviso (un
+    IconsError si no se pudo activar) o None."""
     if on:
         problem = DesktopIcons().problem()
         if problem:
-            return f"No se puede activar: {problem}."
+            return IconsError(_("Cannot turn on: {problem}.").format(problem=problem))
         set_feature("icons", True)
-        return None if running_pid() else "Aviso: el daemon no está corriendo (xfspaces start)."
+        return None if running_pid() else _("Warning: the daemon is not running (xfspaces start).")
     set_feature("icons", False)
     icons = DesktopIcons()
     if not running_pid():
         icons.disable()               # sin daemon, los junta este mismo proceso
         return None
-    for _ in range(50 if wait else 0):  # el daemon los junta al ver el cambio
+    for _attempt in range(50 if wait else 0):  # el daemon los junta al ver el cambio
         if not icons.in_use():
             return None
         time.sleep(0.1)
-    return "Aviso: el daemon todavía no termina de juntar los íconos." if wait else None
+    return _("Warning: the daemon has not finished gathering the icons yet.") if wait else None
 
 
 def cmd_icons(args):
     if not args:
         icons = DesktopIcons()
-        print(f"Íconos por workspace: {describe_icons()}")
-        print(f"Escritorio: {icons.desktop}")
+        print(_("Per-workspace desktop icons: {state}").format(state=describe_icons()))
+        print(_("Desktop: {path}").format(path=icons.desktop))
         if load_features()["icons"]:
             names = workspace_names()
-            print(f"Íconos guardados de los otros workspaces: {icons.store}")
+            print(_("Icons stored for the other workspaces: {path}").format(path=icons.store))
             for n in range(len(names)):
                 kept = len(visible_entries(icons.ws_dir(n)))
                 print(f"  {n + 1} ({ws_label(n, names)}): {kept}")
             shared = load_icons()["shared"]
-            print("Comunes a todos: " + (", ".join(shared) if shared else "ninguno"))
+            print(_("Shared by all: {list}").format(
+                list=", ".join(shared) if shared else _("none")))
         return 0
     if args in (["on"], ["off"]):
         warning = set_icons_feature(args[0] == "on")
-        if warning and warning.startswith("No se puede"):
+        if isinstance(warning, IconsError):
             print(warning, file=sys.stderr)
             return 1
-        print(f"Íconos por workspace: {describe_icons()}")
+        print(_("Per-workspace desktop icons: {state}").format(state=describe_icons()))
         if warning:
             print(warning)
         refresh_genmon()
@@ -1468,20 +1530,21 @@ def cmd_icons(args):
         conf = load_icons()
         if args[0] == "share":
             if not os.path.lexists(os.path.join(desktop_dir(), name)):
-                print(f"'{name}' no está en el escritorio de este workspace.", file=sys.stderr)
+                print(_("'{name}' is not on this workspace's desktop.").format(name=name),
+                      file=sys.stderr)
                 return 1
             conf["shared"] = sorted(set(conf["shared"]) | {name})
-            print(f"'{name}' se ve en todos los workspaces.")
+            print(_("'{name}' is shown on all workspaces.").format(name=name))
         else:
             if name not in conf["shared"]:
-                print(f"'{name}' no es común a todos.", file=sys.stderr)
+                print(_("'{name}' is not shared by all.").format(name=name), file=sys.stderr)
                 return 1
             conf["shared"].remove(name)
-            print(f"'{name}' queda en el workspace actual.")
+            print(_("'{name}' stays on the current workspace.").format(name=name))
         save_icons(conf)
         refresh_genmon()
         return 0
-    print(__doc__.strip(), file=sys.stderr)
+    print(USAGE.strip(), file=sys.stderr)
     return 2
 
 
@@ -1524,19 +1587,20 @@ def refresh_genmon():
 def status_lines(active):
     """Estado de xfspaces para un tooltip (ícono de genmon y plugin del panel)."""
     f = load_features()
-    lines = ["xfspaces: " + ("activo" if active else "en pausa"), ""]
+    lines = [_("xfspaces: active") if active else _("xfspaces: paused"), ""]
     if f["assign"]:
         names = workspace_names()
         rules = sorted(load_assign().values(), key=lambda r: r["name"].lower())
-        lines.append("Workspace de cada aplicación: " + (", ".join(
+        lines.append(_("Application workspaces: {list}").format(list=", ".join(
             f"{r['name']} → {target_label(r['workspace'], names)}" for r in rules)
-            or "ninguna"))
+            or _("none")))
     else:
-        lines.append("Workspace de cada aplicación: desactivado")
-    lines.append("Abrir donde se lanzó: " + ("activado" if f["launch"] else "desactivado"))
-    lines.append(f"Fondos por workspace: {describe_wallpaper()}")
-    lines.append(f"Íconos por workspace: {describe_icons()}")
-    return lines + ["", "Clic para opciones"]
+        lines.append(_("Application workspaces: {state}").format(state=_("off")))
+    lines.append(_("Open where launched: {state}").format(
+        state=_("on") if f["launch"] else _("off")))
+    lines.append(_("Per-workspace wallpapers: {mode}").format(mode=describe_wallpaper()))
+    lines.append(_("Per-workspace desktop icons: {state}").format(state=describe_icons()))
+    return lines + ["", _("Click for options")]
 
 
 def cmd_tooltip():
@@ -1586,37 +1650,37 @@ def cmd_menu():
             refresh_genmon()
         return run
 
-    add(title("xfspaces: " + ("activo" if active else "en pausa")))
-    pause = add(Gtk.MenuItem(label="Pausar" if active else "Reanudar"))
+    add(title(_("xfspaces: active") if active else _("xfspaces: paused")))
+    pause = add(Gtk.MenuItem(label=_("Pause") if active else _("Resume")))
     pause.connect("activate", lambda *_: cmd_toggle())
     add(Gtk.SeparatorMenuItem())
 
     # Workspace de cada aplicación
-    add(title("Workspace de cada aplicación"))
-    assign = add(Gtk.CheckMenuItem(label="Activado"))
+    add(title(_("Application workspaces")))
+    assign = add(Gtk.CheckMenuItem(label=_("Enabled")))
     assign.set_active(f["assign"])
     assign.connect("toggled", lambda w: (set_feature("assign", w.get_active()), refresh_genmon()))
-    launch = add(Gtk.CheckMenuItem(label="Abrir donde se lanzó"))
+    launch = add(Gtk.CheckMenuItem(label=_("Open where launched")))
     launch.set_active(f["launch"])
     launch.connect("toggled", lambda w: (set_feature("launch", w.get_active()), refresh_genmon()))
     rules = load_assign()
-    assigned = add(Gtk.MenuItem(label=f"Aplicaciones ({len(rules)})"))
+    assigned = add(Gtk.MenuItem(label=_("Applications ({n})").format(n=len(rules))))
     sub = Gtk.Menu()
     if rules:
         for key, rule in sorted(rules.items(), key=lambda kv: kv[1]["name"].lower()):
-            item = add(Gtk.MenuItem(
-                label=f"Olvidar {rule['name']} ({target_label(rule['workspace'], names)})"), sub)
+            item = add(Gtk.MenuItem(label=_("Forget {app} ({workspace})").format(
+                app=rule["name"], workspace=target_label(rule["workspace"], names))), sub)
             item.connect("activate", action(assign_forget, key))
     else:
-        add(Gtk.MenuItem(label="Ninguna"), sub).set_sensitive(False)
+        add(Gtk.MenuItem(label=_("None")), sub).set_sensitive(False)
     assigned.set_submenu(sub)
     add(Gtk.SeparatorMenuItem())
 
     # Fondos por workspace
-    add(title("Fondos por workspace"))
+    add(title(_("Per-workspace wallpapers")))
     group = None
     current = wp["mode"] if f["wallpaper"] else "off"
-    for mode, label in [("off", "Desactivado")] + [
+    for mode, label in [("off", _("Off"))] + [
             (m, WALLPAPER_MODES[m].capitalize()) for m in WALLPAPER_MODES]:
         item = Gtk.RadioMenuItem(label=label, group=group)
         group = group or item
@@ -1644,14 +1708,14 @@ def cmd_menu():
         parent.set_sensitive(f["wallpaper"] and wp["mode"] == ("per-workspace" if key == "fixed"
                                                                else "interleave"))
 
-    workspace_checks("Workspaces fijos (por workspace)", wp["fixed"], "fixed")
-    workspace_checks("Participan (intercalado)",
+    workspace_checks(_("Fixed workspaces (per workspace)"), wp["fixed"], "fixed")
+    workspace_checks(_("Taking part (interleaved)"),
                      wp["interleave"] or range(len(names)), "interleave")
     add(Gtk.SeparatorMenuItem())
 
     # Íconos por workspace
-    add(title("Íconos por workspace"))
-    icons_on = add(Gtk.CheckMenuItem(label="Activado"))
+    add(title(_("Per-workspace desktop icons")))
+    icons_on = add(Gtk.CheckMenuItem(label=_("Enabled")))
     icons_on.set_active(f["icons"])
 
     def icons_toggled(w):
@@ -1660,7 +1724,7 @@ def cmd_menu():
             log(warning)
         refresh_genmon()
     icons_on.connect("toggled", icons_toggled)
-    common = add(Gtk.MenuItem(label="Comunes a todos los workspaces"))
+    common = add(Gtk.MenuItem(label=_("Shared by all workspaces")))
     sub = Gtk.Menu()
     shared = set(load_icons()["shared"])
     entries = sorted(set(visible_entries(desktop_dir())) | shared, key=str.lower)
@@ -1670,7 +1734,7 @@ def cmd_menu():
         item.connect("toggled", lambda w, n=name: (toggle_shared(n, w.get_active()),
                                                    refresh_genmon()))
     if not entries:
-        add(Gtk.MenuItem(label="El escritorio está vacío"), sub).set_sensitive(False)
+        add(Gtk.MenuItem(label=_("The desktop is empty")), sub).set_sensitive(False)
     common.set_submenu(sub)
     common.set_sensitive(f["icons"])
 
@@ -1680,7 +1744,7 @@ def cmd_menu():
     win = Gtk.Window(type=Gtk.WindowType.POPUP)
     win.resize(1, 1)
     seat = Gdk.Display.get_default().get_default_seat()
-    _, x, y = seat.get_pointer().get_position()
+    _screen, x, y = seat.get_pointer().get_position()
     win.move(x, y)
     win.show()
 
@@ -1748,15 +1812,15 @@ ICONS_PADDING = 6
 MIN_LINE_BUTTONS = 20   # lo mínimo de una fila de workspaces (como el plugin)
 MIN_LINE_MINI = 24
 LONG_NAME = 10      # un nombre más largo no suele caber en una miniatura
-LABEL_ANGLES = [(270, "De arriba hacia abajo"), (90, "De abajo hacia arriba"),
-                (0, "Horizontal")]
+LABEL_ANGLES = [(270, _("Top to bottom")), (90, _("Bottom to top")),
+                (0, _("Horizontal"))]
 BUTTON_WIDTH = 80   # el que se propone al activar el ancho fijo
 # Estilo personalizado de los botones (custom-style): por estado, fondo, fondo
 # con el mouse encima, letra
 # (tipo, tamaño y estilo, como descripción de Pango) y color de la letra. Sin
 # la propiedad, ese atributo queda como en el tema. Valores que se proponen al
 # activar cada uno:
-STYLE_STATES = [("active", "Workspace activo"), ("inactive", "Los demás")]
+STYLE_STATES = [("active", _("Active workspace")), ("inactive", _("The others"))]
 STYLE_PROPOSED = {"active-background": "rgba(255,255,255,0.25)",
                   "inactive-background": "rgba(0,0,0,0)",
                   "active-hover-background": "rgba(255,255,255,0.35)",
@@ -1832,7 +1896,7 @@ def cmd_preferences(args):
                                                                        args[1]):
         base = args[1]
     elif args:
-        print(__doc__.strip(), file=sys.stderr)
+        print(USAGE.strip(), file=sys.stderr)
         return 2
 
     import gi
@@ -1892,14 +1956,14 @@ def cmd_preferences(args):
 
     # ------------------------------------------------ General
     def build_general(nb):
-        box = page(nb, "General")
+        box = page(nb, _("General"))
         box.pack_start(heading("xfspaces"), False, False, 0)
         state = label("", dim=True, wrap=True)
 
         def show_state(active):
-            state.set_text("Abre las aplicaciones en su workspace y administra los fondos y "
-                           "los íconos." if active else
-                           "En pausa: no mueve ventanas ni administra fondos ni íconos.")
+            state.set_text(_("Opens applications on their workspace and manages wallpapers "
+                             "and icons.") if active else
+                           _("Paused: does not move windows or manage wallpapers or icons."))
 
         def set_active(on):
             if on != (running_pid() is not None):
@@ -1913,14 +1977,14 @@ def cmd_preferences(args):
             show_state(running_pid() is not None)
 
         active = running_pid() is not None
-        switch_row(box, "Activo", active, set_active)
+        switch_row(box, _("Active"), active, set_active)
         show_state(active)
         box.pack_start(state, False, False, 0)
 
         if base is None:
             return
         box.pack_start(Gtk.Separator(margin_top=6, margin_bottom=6), False, False, 0)
-        box.pack_start(heading("Selector de workspaces"), False, False, 0)
+        box.pack_start(heading(_("Workspace switcher")), False, False, 0)
         conf = {k: panel_get(f"{base}/{k}", v) for k, v in PAGER_DEFAULTS.items()}
 
         grid = Gtk.Grid(row_spacing=6, column_spacing=12)
@@ -1938,39 +2002,39 @@ def cmd_preferences(args):
         show_pager = Gtk.Switch(active=conf["show-pager"])
         show_pager.connect("notify::active",
                            lambda w, _p: panel_set(f"{base}/show-pager", w.get_active()))
-        grid_row("Mostrar el selector de workspaces", show_pager)
+        grid_row(_("Show the workspace switcher"), show_pager)
 
         look = Gtk.ComboBoxText()
-        look.append("buttons", "Botones")
-        look.append("miniatures", "Miniaturas")
-        look.append("icons", "Íconos de las ventanas")
-        look.append("single", "Botón único (el workspace activo)")
+        look.append("buttons", _("Buttons"))
+        look.append("miniatures", _("Miniatures"))
+        look.append("icons", _("Window icons"))
+        look.append("single", _("Single button (the active workspace)"))
         look.set_active_id("single" if conf["single-button"] else
                            "icons" if conf["icon-view"] else
                            "miniatures" if conf["miniature-view"] else "buttons")
-        grid_row("Apariencia", look)
+        grid_row(_("Appearance"), look)
         look_label = grid.get_child_at(0, row - 1)
 
         click = Gtk.ComboBoxText()
-        click.append("next", "Ir al siguiente workspace")
-        click.append("list", "Mostrar la lista de workspaces")
+        click.append("next", _("Go to the next workspace"))
+        click.append("list", _("Show the list of workspaces"))
         if not click.set_active_id(conf["click-action"]):
             click.set_active_id("next")
         click.connect("changed", lambda w: panel_set(f"{base}/click-action", w.get_active_id()))
-        grid_row("Al hacer clic", click)
+        grid_row(_("On click"), click)
         click_label = indented(grid.get_child_at(0, row - 1))
 
         rows = Gtk.SpinButton.new_with_range(1, max(len(names), 1), 1)
         rows.set_value(conf["rows"])
         rows.connect("value-changed",
                      lambda w: panel_set(f"{base}/rows", int(w.get_value())))
-        grid_row("Número de filas", rows)
+        grid_row(_("Number of rows"), rows)
         rows_label = grid.get_child_at(0, row - 1)
         # Con más filas de las que caben en el panel, el plugin usa las que caben.
         panel_mode, panel_size = plugin_panel(base)
         if panel_mode == 1:
             # en un panel vertical, las filas de workspaces van como columnas
-            rows_label.set_text("Número de columnas")
+            rows_label.set_text(_("Number of columns"))
         rows_note = indented(label("", dim=True, wrap=True))
         grid.attach(rows_note, 0, row, 2, 1)
         row += 1
@@ -1982,7 +2046,7 @@ def cmd_preferences(args):
         mini_names = Gtk.Switch(active=conf["miniature-names"])
         mini_names.connect("notify::active",
                            lambda w, _p: panel_set(f"{base}/miniature-names", w.get_active()))
-        grid_row("Mostrar el nombre del workspace", mini_names)
+        grid_row(_("Show the workspace name"), mini_names)
         mini_names_label = grid.get_child_at(0, row - 1)
 
         # Nombres largos o que terminan en número (como "Área de trabajo 1",
@@ -1994,16 +2058,16 @@ def cmd_preferences(args):
             "dialog-warning-symbolic", Gtk.IconSize.MENU), False, False, 0)
         if odd:
             names_warning.pack_start(label(
-                f"Hay nombres largos o que terminan en número, como «{odd[0]}». "
-                "Si no caben en la miniatura se acortan o se muestra solo el "
-                "número del workspace. Se leen mejor nombres cortos y distintos "
-                "desde el comienzo, como CASA o TRABAJO; se cambian en "
-                "«Configuración de los workspaces…».", dim=True, wrap=True),
+                _("Some names are long or end in a number, like «{name}». "
+                  "If they do not fit in the miniature they are shortened or only the "
+                  "workspace number is shown. Short names that differ from the start, "
+                  "like HOME or WORK, read better; change them in «Workspace settings…»."
+                  ).format(name=odd[0]), dim=True, wrap=True),
                 True, True, 0)
         grid.attach(names_warning, 0, row, 2, 1)
         row += 1
 
-        numbering_label = label("Mostrar el número del workspace")
+        numbering_label = label(_("Show the workspace number"))
         numbering = Gtk.Switch(active=conf["numbering"], halign=Gtk.Align.END, hexpand=True)
         numbering.connect("notify::active",
                           lambda w, _p: panel_set(f"{base}/numbering", w.get_active()))
@@ -2014,52 +2078,52 @@ def cmd_preferences(args):
         mini_bg = Gtk.Switch(active=conf["miniature-wallpaper"])
         mini_bg.connect("notify::active",
                         lambda w, _p: panel_set(f"{base}/miniature-wallpaper", w.get_active()))
-        grid_row("Mostrar el fondo de pantalla en las miniaturas", mini_bg)
+        grid_row(_("Show the wallpaper in the miniatures"), mini_bg)
         mini_bg_label = grid.get_child_at(0, row - 1)
 
         icons_row = Gtk.Switch(active=conf["icons-single-row"])
         icons_row.connect("notify::active",
                           lambda w, _p: panel_set(f"{base}/icons-single-row", w.get_active()))
-        grid_row("Todos los íconos en una sola fila", icons_row)
+        grid_row(_("All icons in a single row"), icons_row)
         icons_row_label = grid.get_child_at(0, row - 1)
 
         hide_pinned = Gtk.Switch(active=conf["icons-hide-pinned"])
         hide_pinned.connect("notify::active",
                             lambda w, _p: panel_set(f"{base}/icons-hide-pinned", w.get_active()))
-        grid_row("Ocultar íconos de ventanas siempre visibles", hide_pinned)
+        grid_row(_("Hide icons of always visible windows"), hide_pinned)
         hide_pinned_label = grid.get_child_at(0, row - 1)
 
         hide_minimized = Gtk.Switch(active=conf["icons-hide-minimized"])
         hide_minimized.connect("notify::active", lambda w, _p: panel_set(
             f"{base}/icons-hide-minimized", w.get_active()))
-        grid_row("Ocultar íconos de ventanas minimizadas", hide_minimized)
+        grid_row(_("Hide icons of minimized windows"), hide_minimized)
         hide_minimized_label = grid.get_child_at(0, row - 1)
-        hide_minimized_label.set_tooltip_text("Si no se ocultan, se ven atenuados.")
+        hide_minimized_label.set_tooltip_text(_("If not hidden, they are dimmed."))
 
         window_menu = Gtk.Switch(active=conf["icons-window-menu"])
         window_menu.connect("notify::active",
                             lambda w, _p: panel_set(f"{base}/icons-window-menu", w.get_active()))
-        grid_row("Clic derecho en un ícono: opciones de la ventana", window_menu)
+        grid_row(_("Right-click on an icon: window options"), window_menu)
         window_menu_label = grid.get_child_at(0, row - 1)
 
         icons_drag = Gtk.Switch(active=conf["icons-drag"])
         icons_drag.connect("notify::active",
                            lambda w, _p: panel_set(f"{base}/icons-drag", w.get_active()))
-        grid_row("Arrastrar un ícono a otro workspace mueve su ventana", icons_drag)
+        grid_row(_("Dragging an icon to another workspace moves its window"), icons_drag)
         icons_drag_label = grid.get_child_at(0, row - 1)
         icons_drag_label.set_tooltip_text(
-            "Sin esta opción, un ícono no se puede arrastrar: así no se mueve una "
-            "ventana sin querer al hacer clic.")
+            _("Without this option an icon cannot be dragged, so a window is not "
+              "moved by accident when clicking."))
         window_menu_label.set_tooltip_text(
-            "Minimizar, maximizar, mover a otro workspace, cerrar… Fuera de los "
-            "íconos, el clic derecho sigue abriendo el menú del panel.")
+            _("Minimize, maximize, move to another workspace, close… Outside the "
+              "icons, right-click still opens the panel menu."))
 
-        fixed_label = label("Ancho fijo de los botones")
+        fixed_label = label(_("Fixed button width"))
         fixed = Gtk.Switch(active=conf["button-width"] > 0, halign=Gtk.Align.END, hexpand=True)
         grid.attach(fixed_label, 0, row, 1, 1)
         grid.attach(fixed, 1, row, 1, 1)
         row += 1
-        width_label = indented(label("Ancho (píxeles)"))
+        width_label = indented(label(_("Width (pixels)")))
         width = Gtk.SpinButton.new_with_range(20, 1000, 1)
         width.set_value(conf["button-width"] or BUTTON_WIDTH)
         width.set_halign(Gtk.Align.END)
@@ -2067,7 +2131,7 @@ def cmd_preferences(args):
         grid.attach(width, 1, row, 1, 1)
         row += 1
 
-        angle_label = label("Texto de los botones")
+        angle_label = label(_("Button text"))
         angle = Gtk.ComboBoxText(halign=Gtk.Align.END, hexpand=True)
         for value, text in LABEL_ANGLES:
             angle.append(str(value), text)
@@ -2083,7 +2147,7 @@ def cmd_preferences(args):
         # Separación: propia de los botones y de la vista de íconos (las
         # miniaturas y el botón único no llevan). Sin elegirla, se muestra la
         # por defecto de la vista.
-        padding_label = label("Separación entre workspaces (píxeles)")
+        padding_label = label(_("Spacing between workspaces (pixels)"))
         padding = Gtk.SpinButton.new_with_range(0, 50, 1)
         padding.set_halign(Gtk.Align.END)
         grid.attach(padding_label, 0, row, 1, 1)
@@ -2110,13 +2174,13 @@ def cmd_preferences(args):
         separators = Gtk.Switch(active=conf["separators"])
         separators.connect("notify::active",
                            lambda w, _p: panel_set(f"{base}/separators", w.get_active()))
-        grid_row("Separadores entre los workspaces", separators)
+        grid_row(_("Separators between workspaces"), separators)
         grid.get_child_at(0, row - 1).set_tooltip_text(
-            "Una línea delgada, del color de la letra del panel, tenue, entre los "
-            "workspaces y en los bordes del plugin (en un panel horizontal, el "
-            "izquierdo y el derecho; en uno vertical, el de arriba y el de abajo).")
+            _("A thin, faint line in the panel text color between the workspaces and "
+              "at the edges of the plugin (on a horizontal panel, the left and right "
+              "ones; on a vertical one, the top and bottom ones)."))
 
-        def width_changed(*_):
+        def width_changed(*_args):
             value = int(width.get_value()) if fixed.get_active() else 0
             panel_set(f"{base}/button-width", value)
             width.set_sensitive(fixed.get_active())
@@ -2128,8 +2192,8 @@ def cmd_preferences(args):
             sw.connect("notify::active", lambda w, _p: panel_set(f"{base}/{key}", w.get_active()))
             return grid_row(text, sw)
 
-        scrolling = bool_row("Cambiar de workspace con la rueda del mouse", "workspace-scrolling")
-        wrap = bool_row("Después del último, volver al primero", "wrap-workspaces")
+        scrolling = bool_row(_("Switch workspaces with the mouse wheel"), "workspace-scrolling")
+        wrap = bool_row(_("After the last one, go back to the first"), "wrap-workspaces")
 
         # Sin selector, el pin se muestra siempre: el interruptor se ve encendido
         # y bloqueado, sin tocar show-status, que vuelve a regir con el selector.
@@ -2141,10 +2205,10 @@ def cmd_preferences(args):
                 conf["show-status"] = w.get_active()
                 panel_set(f"{base}/show-status", w.get_active())
         show_status.connect("notify::active", status_changed)
-        grid_row("Mostrar el estado de xfspaces (pin)", show_status)
+        grid_row(_("Show the xfspaces status (pin)"), show_status)
         status_label = grid.get_child_at(0, row - 1)
 
-        def sync(*_):
+        def sync(*_args):
             nonlocal syncing, padding_syncing
             padding_syncing = True
             padding.set_value(padding_value())
@@ -2181,11 +2245,17 @@ def cmd_preferences(args):
             for w in (rows_label, rows):
                 w.set_visible(not single and not one_row)
             fit = rows_fit()
-            what = "columna" if panel_mode == 1 else "fila"
-            rows_note.set_text(
-                f"En este panel ({panel_size} píxeles) cabe{'n' if fit > 1 else ''} "
-                f"{fit} {what}{'s' if fit > 1 else ''} con esta apariencia: "
-                f"se {'usan' if fit > 1 else 'usa'} {'esas' if fit > 1 else 'esa'}.")
+            if panel_mode == 1:
+                note = ngettext("On this panel ({size} pixels) {n} column fits with this "
+                                "appearance: that one is used.",
+                                "On this panel ({size} pixels) {n} columns fit with this "
+                                "appearance: those are used.", fit)
+            else:
+                note = ngettext("On this panel ({size} pixels) {n} row fits with this "
+                                "appearance: that one is used.",
+                                "On this panel ({size} pixels) {n} rows fit with this "
+                                "appearance: those are used.", fit)
+            rows_note.set_text(note.format(size=panel_size, n=fit))
             rows_note.set_visible(not single and not one_row and rows.get_value() > fit)
             for w in (look_label, look, click_label, click, rows_label, rows,
                       mini_names_label, mini_names, mini_bg_label, mini_bg,
@@ -2219,7 +2289,7 @@ def cmd_preferences(args):
         rows.connect("value-changed", sync)
         box.pack_start(grid, False, False, 0)
 
-        settings = Gtk.Button(label="Configuración de los workspaces…", halign=Gtk.Align.START,
+        settings = Gtk.Button(label=_("Workspace settings…"), halign=Gtk.Align.START,
                               margin_top=6)
         settings.connect("clicked", lambda *_: subprocess.Popen(
             ["xfwm4-workspace-settings"], start_new_session=True))
@@ -2246,29 +2316,30 @@ def cmd_preferences(args):
 
     def build_assign(nb):
         f = load_features()
-        box = page(nb, "Aplicaciones")
-        box.pack_start(heading("Workspace de cada aplicación"), False, False, 0)
-        box.pack_start(label("Cada aplicación de la lista se abre en su workspace, aunque la "
-                             "lances desde otro o se inicie sola al iniciar sesión, o siempre "
-                             "visible, en todos los workspaces. El workspace también se elige "
-                             "con el clic derecho en un ícono del selector (vista de íconos). "
-                             "Marcar «Siempre en el espacio de trabajo visible» en el menú de "
-                             "una ventana vale solo para esa ventana.", dim=True, wrap=True),
+        box = page(nb, _("Applications"))
+        box.pack_start(heading(_("Application workspaces")), False, False, 0)
+        box.pack_start(label(_("Each application in the list opens on its workspace, even if "
+                               "you launch it from another one or it starts on its own at "
+                               "login, or always visible, on all workspaces. The workspace can "
+                               "also be chosen by right-clicking an icon in the switcher (icons "
+                               "view). Checking «Always on Visible Workspace» in a window's "
+                               "menu applies only to that window."), dim=True, wrap=True),
                        False, False, 0)
-        switch_row(box, "Activado", f["assign"], after(lambda on: set_feature("assign", on)))
+        switch_row(box, _("Enabled"), f["assign"], after(lambda on: set_feature("assign", on)))
 
         # Solo la primera ventana: desmarcarlo lleva también las ventanas que abras
         # a propósito en otro workspace; se pide confirmar y queda una advertencia.
         first_row = Gtk.Box(spacing=12)
-        first_row.pack_start(label("Solo la primera ventana de cada aplicación"), True, True, 0)
-        first_row.set_tooltip_text("Las aplicaciones siempre visibles lo son con todas sus "
-                                   "ventanas.")
+        first_row.pack_start(label(_("Only the first window of each application")),
+                             True, True, 0)
+        first_row.set_tooltip_text(_("Always visible applications are so with all their "
+                                     "windows."))
         first_only = Gtk.Switch(active=f["assign-first-only"], valign=Gtk.Align.CENTER)
         first_row.pack_end(first_only, False, False, 0)
         box.pack_start(first_row, False, False, 0)
         # marcado, la descripción; desmarcado, la advertencia en su lugar
         first_desc = indented(label(
-            "Las ventanas siguientes de la aplicación quedan donde las abras.",
+            _("The application's next windows stay where you open them."),
             dim=True, wrap=True))
         first_desc.set_no_show_all(True)
         first_desc.set_visible(f["assign-first-only"])
@@ -2277,9 +2348,9 @@ def cmd_preferences(args):
         first_warning.pack_start(Gtk.Image.new_from_icon_name(
             "dialog-warning-symbolic", Gtk.IconSize.MENU), False, False, 0)
         first_warning.pack_start(label(
-            "Todas las ventanas de estas aplicaciones van a su workspace, también las que "
-            "abras a propósito en otro: puede provocar comportamientos indeseados en las "
-            "ventanas.", dim=True, wrap=True), True, True, 0)
+            _("All windows of these applications go to their workspace, even those you "
+              "open on another one on purpose: it may cause unwanted window behavior."),
+            dim=True, wrap=True), True, True, 0)
         first_warning.set_no_show_all(True)
         first_warning.get_children()[0].show()
         first_warning.get_children()[1].show()
@@ -2294,14 +2365,13 @@ def cmd_preferences(args):
                 ask = Gtk.MessageDialog(
                     transient_for=w.get_toplevel(), modal=True,
                     message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.NONE,
-                    text="Desmarcar esta opción puede provocar comportamientos indeseados "
-                         "en las ventanas")
+                    text=_("Unchecking this option may cause unwanted window behavior"))
                 ask.format_secondary_text(
-                    "Cada ventana nueva de las aplicaciones de la lista se moverá a su "
-                    "workspace, también las que abras a propósito en otro (por ejemplo, una "
-                    "segunda ventana de Firefox).")
-                ask.add_button("_Cancelar", Gtk.ResponseType.CANCEL)
-                ask.add_button("_Desmarcar", Gtk.ResponseType.OK)
+                    _("Each new window of the applications in the list will be moved to its "
+                      "workspace, even those you open on another one on purpose (for "
+                      "example, a second Firefox window)."))
+                ask.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+                ask.add_button(_("_Uncheck"), Gtk.ResponseType.OK)
                 ask.set_default_response(Gtk.ResponseType.CANCEL)
                 answer = ask.run()
                 ask.destroy()
@@ -2315,21 +2385,21 @@ def cmd_preferences(args):
             first_warning.set_visible(not w.get_active())
             first_desc.set_visible(w.get_active())
         first_only.connect("notify::active", first_only_changed)
-        switch_row(box, "Abrir donde se lanzó", f["launch"],
+        switch_row(box, _("Open where launched"), f["launch"],
                    after(lambda on: set_feature("launch", on)))
         box.pack_start(indented(label(
-            "Si lanzas una aplicación y te cambias de workspace mientras carga, su ventana "
-            "se abre en el workspace donde la lanzaste (no en el que estás viendo). Las "
-            "aplicaciones de la lista de abajo van a su workspace.", dim=True, wrap=True)),
-            False, False, 0)
+            _("If you launch an application and switch workspaces while it loads, its window "
+              "opens on the workspace where you launched it (not the one you are viewing). "
+              "The applications in the list below go to their workspace."),
+            dim=True, wrap=True)), False, False, 0)
         box.pack_start(indented(label(
-            "No funciona con aplicaciones Flatpak, ni con una ventana nueva de una "
-            "aplicación que ya estaba abierta si la pides desde una terminal.",
+            _("It does not work with Flatpak applications, nor with a new window of an "
+              "application that was already open if you request it from a terminal."),
             dim=True, wrap=True)), False, False, 0)
 
-        box.pack_start(heading("Aplicaciones"), False, False, 6)
+        box.pack_start(heading(_("Applications")), False, False, 6)
         listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
-        placeholder = label("Ninguna", dim=True)
+        placeholder = label(_("None"), dim=True)
         placeholder.set_margin_start(6)
         placeholder.show()
         listbox.set_placeholder(placeholder)
@@ -2340,7 +2410,7 @@ def cmd_preferences(args):
             count = max(len(names), selected + 1 if isinstance(selected, int) else 0)
             for n in range(count):
                 combo.append(str(n), ws_label(n, names))
-            combo.append(STICKY, "Siempre visible")
+            combo.append(STICKY, _("Always visible"))
             combo.set_active_id(str(selected))
             return combo
 
@@ -2357,7 +2427,7 @@ def cmd_preferences(args):
             combo = workspace_combo(rule["workspace"])
             combo.connect("changed", lambda w: (
                 assign_set(key, rule["name"], combo_target(w)), refresh_genmon()))
-            button = Gtk.Button(label="Olvidar")
+            button = Gtk.Button(label=_("Forget"))
 
             def forget(_b):
                 rules = load_assign()
@@ -2383,8 +2453,8 @@ def cmd_preferences(args):
         adder = Gtk.Box(spacing=6)
         apps_combo = Gtk.ComboBoxText()
         ws_combo = workspace_combo(0)
-        add_button = Gtk.Button(label="Agregar")
-        adder.pack_start(label("Aplicación abierta:"), False, False, 0)
+        add_button = Gtk.Button(label=_("Add"))
+        adder.pack_start(label(_("Open application:")), False, False, 0)
         adder.pack_start(apps_combo, True, True, 0)
         adder.pack_start(ws_combo, False, False, 0)
         adder.pack_start(add_button, False, False, 0)
@@ -2414,19 +2484,19 @@ def cmd_preferences(args):
     def build_wallpaper(nb):
         f = load_features()
         wp = load_wallpaper()
-        box = page(nb, "Fondos")
-        box.pack_start(heading("Fondos por workspace"), False, False, 0)
-        box.pack_start(label("Dónde se aplica cada fondo nuevo que pone un servicio externo "
-                             "(Variety, scripts…). Tus cambios en Configuración → Escritorio "
-                             "se respetan siempre.", dim=True, wrap=True), False, False, 0)
+        box = page(nb, _("Wallpapers"))
+        box.pack_start(heading(_("Per-workspace wallpapers")), False, False, 0)
+        box.pack_start(label(_("Where each new wallpaper set by an external service (Variety, "
+                               "scripts…) is applied. Your changes in Settings → Desktop are "
+                               "always respected."), dim=True, wrap=True), False, False, 0)
         current = wp["mode"] if f["wallpaper"] else "off"
-        choices = [("off", "Desactivado", "En todos los workspaces, como siempre"),
-                   ("per-workspace", "Por workspace",
-                    "En todos, salvo en los workspaces fijos, que conservan su fondo"),
-                   ("interleave", "Intercalado",
-                    "En un solo workspace, por turnos"),
-                   ("visible", "Solo el workspace visible",
-                    "Solo en el workspace que estás viendo")]
+        choices = [("off", _("Off"), _("On all workspaces, as usual")),
+                   ("per-workspace", _("Per workspace"),
+                    _("On all of them, except the fixed workspaces, which keep their wallpaper")),
+                   ("interleave", _("Interleaved"),
+                    _("On a single workspace, in turns")),
+                   ("visible", _("Only the visible workspace"),
+                    _("Only on the workspace you are viewing"))]
         group = None
         subs = {}
 
@@ -2468,11 +2538,11 @@ def cmd_preferences(args):
             box.pack_start(radio, False, False, 0)
             box.pack_start(indented(label(desc, dim=True, wrap=True), 2), False, False, 0)
             if mode == "per-workspace":
-                box.pack_start(indented(label("Workspaces fijos:"), 2), False, False, 0)
+                box.pack_start(indented(label(_("Fixed workspaces:")), 2), False, False, 0)
                 subs[mode] = indented(workspace_checks("fixed", wp["fixed"]), 2)
                 box.pack_start(subs[mode], False, False, 0)
             elif mode == "interleave":
-                box.pack_start(indented(label("Participan:"), 2), False, False, 0)
+                box.pack_start(indented(label(_("Taking part:")), 2), False, False, 0)
                 subs[mode] = indented(workspace_checks(
                     "interleave", wp["interleave"] or range(len(names))), 2)
                 box.pack_start(subs[mode], False, False, 0)
@@ -2481,11 +2551,11 @@ def cmd_preferences(args):
     # ------------------------------------------------ Íconos
     def build_icons(nb):
         f = load_features()
-        box = page(nb, "Íconos")
-        box.pack_start(heading("Íconos por workspace"), False, False, 0)
-        box.pack_start(label("Cada workspace tiene su propio escritorio: lo que dejas en el de "
-                             "un workspace no aparece en los demás.", dim=True, wrap=True),
-                       False, False, 0)
+        box = page(nb, _("Icons"))
+        box.pack_start(heading(_("Per-workspace desktop icons")), False, False, 0)
+        box.pack_start(label(_("Each workspace has its own desktop: what you leave on one "
+                               "workspace's desktop does not appear on the others."),
+                             dim=True, wrap=True), False, False, 0)
         warning = label("", wrap=True)
         common = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         busy = [False]
@@ -2495,7 +2565,7 @@ def cmd_preferences(args):
                 return
             message = set_icons_feature(on, wait=False)
             refresh_genmon()
-            if message and message.startswith("No se puede"):
+            if isinstance(message, IconsError):
                 busy[0] = True
                 sw.set_active(False)
                 busy[0] = False
@@ -2503,11 +2573,11 @@ def cmd_preferences(args):
             warning.set_visible(bool(message))
             common_box.set_sensitive(load_features()["icons"])
 
-        sw = switch_row(box, "Activado", f["icons"], set_on)
+        sw = switch_row(box, _("Enabled"), f["icons"], set_on)
         box.pack_start(warning, False, False, 0)
 
         common_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        common_box.pack_start(heading("Comunes a todos los workspaces"), False, False, 6)
+        common_box.pack_start(heading(_("Shared by all workspaces")), False, False, 6)
         shared = set(load_icons()["shared"])
         entries = sorted(set(visible_entries(desktop_dir())) | shared, key=str.lower)
         for name in entries:
@@ -2515,7 +2585,7 @@ def cmd_preferences(args):
             check.connect("toggled", lambda w, n=name: (toggle_shared(n, w.get_active()),
                                                         refresh_genmon()))
             common.add(check)
-        placeholder = label("El escritorio está vacío", dim=True)
+        placeholder = label(_("The desktop is empty"), dim=True)
         placeholder.set_margin_start(6)
         placeholder.show()
         common.set_placeholder(placeholder)
@@ -2526,13 +2596,13 @@ def cmd_preferences(args):
 
     # ------------------------------------------------ Estilo (plugin del panel)
     def build_style(nb):
-        box = page(nb, "Estilo")
-        box.pack_start(heading("Estilo del selector"), False, False, 0)
-        box.pack_start(label("Se aplica a los botones, al botón único y a las miniaturas. "
-                             "En las miniaturas, un fondo con transparencia tiñe el fondo "
-                             "de pantalla.", dim=True, wrap=True), False, False, 0)
-        system = Gtk.RadioButton.new_with_label(None, "El del sistema")
-        custom = Gtk.RadioButton.new_with_label_from_widget(system, "Personalizado")
+        box = page(nb, _("Style"))
+        box.pack_start(heading(_("Switcher style")), False, False, 0)
+        box.pack_start(label(_("It applies to the buttons, the single button and the "
+                               "miniatures. In the miniatures, a background with transparency "
+                               "tints the wallpaper."), dim=True, wrap=True), False, False, 0)
+        system = Gtk.RadioButton.new_with_label(None, _("The system one"))
+        custom = Gtk.RadioButton.new_with_label_from_widget(system, _("Custom"))
         custom.set_active(panel_get(f"{base}/custom-style", False))
         box.pack_start(system, False, False, 0)
         box.pack_start(custom, False, False, 0)
@@ -2548,7 +2618,7 @@ def cmd_preferences(args):
             """Casilla y selector: sin marcar, el atributo queda como en el tema."""
             check = Gtk.CheckButton(active=bool(panel_get(f"{base}/{key}", "")))
 
-            def changed(*_):
+            def changed(*_args):
                 chooser.set_sensitive(check.get_active())
                 panel_set(f"{base}/{key}", get_value() if check.get_active() else None)
             check.connect("toggled", changed)
@@ -2575,22 +2645,22 @@ def cmd_preferences(args):
             chooser.connect("font-set", lambda *_: check.get_active() and changed())
             return cell_box
 
-        rows = [("Fondo", "background", color_cell),
-                ("Fondo con el mouse encima", "hover-background", color_cell),
-                ("Letra (tipo, estilo y tamaño)", "font", font_cell),
-                ("Color de la letra", "color", color_cell)]
+        rows = [(_("Background"), "background", color_cell),
+                (_("Background with the mouse over"), "hover-background", color_cell),
+                (_("Font (family, style and size)"), "font", font_cell),
+                (_("Text color"), "color", color_cell)]
         for row, (text, attr, make) in enumerate(rows, 1):
             grid.attach(label(text), 0, row, 1, 1)
             for col, (state, _title) in enumerate(STYLE_STATES, 1):
                 grid.attach(make(f"{state}-{attr}"), col, row, 1, 1)
         box.pack_start(grid, False, False, 0)
-        box.pack_start(indented(label("Sin marcar, la opción queda como en el sistema, "
-                                      "salvo el fondo con el mouse encima: ese se calcula "
-                                      "a partir del fondo y la letra, para que el texto "
-                                      "se siga leyendo.", dim=True, wrap=True)),
+        box.pack_start(indented(label(_("Unchecked, the option stays as in the system, "
+                                        "except the background with the mouse over: that one "
+                                        "is computed from the background and the text so the "
+                                        "text stays readable."), dim=True, wrap=True)),
                        False, False, 6)
 
-        def sync(*_):
+        def sync(*_args):
             grid.set_sensitive(custom.get_active())
         custom.connect("toggled", lambda w: (panel_set(f"{base}/custom-style", w.get_active()),
                                              sync()))
@@ -2604,7 +2674,7 @@ def cmd_preferences(args):
         dialog = Gtk.Dialog(title="xfspaces", application=application)
         dialog.set_icon_name("org.xfce.panel.pager")
         dialog.set_default_size(460, 520)
-        dialog.add_button("_Cerrar", Gtk.ResponseType.CLOSE)
+        dialog.add_button(_("_Close"), Gtk.ResponseType.CLOSE)
         dialog.connect("response", lambda d, _r: d.destroy())
         nb = Gtk.Notebook(border_width=6)
         for build in (build_general, build_style if base else None,
@@ -2622,7 +2692,7 @@ def cmd_preferences(args):
 
 def main(argv):
     if len(argv) < 2 or argv[1] in ("-h", "--help", "help"):
-        print(__doc__.strip())
+        print(USAGE.strip())
         return 0
     cmd, args = argv[1], argv[2:]
     simple = {"daemon": run_daemon, "start": cmd_start, "stop": cmd_stop,
@@ -2634,7 +2704,8 @@ def main(argv):
         return cmd_assign(args)
     if cmd == "launch" and args in (["on"], ["off"]):
         set_feature("launch", args[0] == "on")
-        print(f"Abrir donde se lanzó: {'activado' if args[0] == 'on' else 'desactivado'}.")
+        print(_("Open where launched: {state}.").format(
+            state=_("on") if args[0] == "on" else _("off")))
         refresh_genmon()
         return 0
     if cmd == "wallpaper":
@@ -2643,7 +2714,7 @@ def main(argv):
         return cmd_icons(args)
     if cmd == "preferences":
         return cmd_preferences(args)
-    print(__doc__.strip(), file=sys.stderr)
+    print(USAGE.strip(), file=sys.stderr)
     return 2
 
 

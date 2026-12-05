@@ -25,6 +25,7 @@
 #include <math.h>
 #include <string.h>
 
+#include <glib/gi18n-lib.h>
 #include <gtk/gtk.h>
 #include <gdk/gdkx.h>
 #include <libxfce4panel/libxfce4panel.h>
@@ -549,8 +550,14 @@ xfspaces_label_text (Xfspaces         *xs,
   if (form == NAME_NUMBER)
     return g_strdup_printf ("%d", number + 1);
   if (name == NULL || *name == '\0')
-    return xs->numbering ? g_strdup_printf ("%d - Área de trabajo %d", number + 1, number + 1)
-                         : g_strdup_printf ("Área de trabajo %d", number + 1);
+    {
+      gchar *fallback = g_strdup_printf (_("Workspace %d"), number + 1);
+      gchar *text = xs->numbering ? g_strdup_printf ("%d - %s", number + 1, fallback)
+                                  : g_strdup (fallback);
+
+      g_free (fallback);
+      return text;
+    }
   return xs->numbering ? g_strdup_printf ("%d - %s", number + 1, name) : g_strdup (name);
 }
 
@@ -2203,7 +2210,7 @@ static void xfspaces_open_workspace_settings (GtkMenuItem *item, Xfspaces *xs);
 static GtkWidget *
 xfspaces_workspace_settings_item (Xfspaces *xs)
 {
-  GtkWidget *item = gtk_menu_item_new_with_mnemonic ("Configuración de los _workspaces…");
+  GtkWidget *item = gtk_menu_item_new_with_mnemonic (_("_Workspace settings…"));
 
   g_signal_connect (item, "activate", G_CALLBACK (xfspaces_open_workspace_settings), xs);
   return item;
@@ -2227,7 +2234,7 @@ xfspaces_properties_menu_item (Xfspaces  *xs,
 
   /* con su ícono, como en el menú del panel (GtkImageMenuItem, igual que él) */
   G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-  item = gtk_image_menu_item_new_with_mnemonic ("_Propiedades");
+  item = gtk_image_menu_item_new_with_mnemonic (_("_Properties"));
   gtk_image_menu_item_set_image (GTK_IMAGE_MENU_ITEM (item),
                                  gtk_image_new_from_icon_name ("document-properties",
                                                                GTK_ICON_SIZE_MENU));
@@ -2292,22 +2299,22 @@ xfspaces_assign_menu_item (Xfspaces   *xs,
       other = assigned >= 0 && assigned != n ? wnck_screen_get_workspace (xs->screen, assigned)
                                              : NULL;
       text = other != NULL
-             ? g_strdup_printf ("Abrir siempre en este workspace (ahora: %s)",
+             ? g_strdup_printf (_("Always open on this workspace (now: %s)"),
                                 wnck_workspace_get_name (other))
              : assigned == ASSIGNED_STICKY
-             ? g_strdup ("Abrir siempre en este workspace (ahora: siempre visible)")
-             : g_strdup ("Abrir siempre en este workspace");
+             ? g_strdup (_("Always open on this workspace (now: always visible)"))
+             : g_strdup (_("Always open on this workspace"));
       gtk_menu_shell_append (GTK_MENU_SHELL (menu), xfspaces_assign_item (
-        text, "La primera ventana de la aplicación se abrirá en este workspace, aunque la "
-              "lances desde otro o se inicie sola al iniciar sesión.",
+        text, _("The application's first window will open on this workspace, even if you "
+                "launch it from another one or it starts on its own at login."),
         assigned == n, app, window, n));
       g_free (text);
     }
 
   gtk_menu_shell_append (GTK_MENU_SHELL (menu), xfspaces_assign_item (
-    "Siempre visible (en todos los workspaces)",
-    "Esta ventana y las que abra la aplicación se verán en todos los workspaces. A "
-    "diferencia de la opción de arriba del menú, la aplicación queda recordada.",
+    _("Always visible (on all workspaces)"),
+    _("This window and the ones the application opens will be shown on all workspaces. "
+      "Unlike the option at the top of the menu, the application is remembered."),
     assigned == ASSIGNED_STICKY, app, window, ASSIGNED_STICKY));
   gtk_widget_show_all (menu);
 }
@@ -2445,7 +2452,7 @@ xfspaces_mini_query_tooltip (GtkWidget  *area,
     return FALSE;
   name = wnck_workspace_get_name (workspace);
   text = name != NULL && *name != '\0' ? g_strdup_printf ("%d - %s", n + 1, name)
-                                       : g_strdup_printf ("Área de trabajo %d", n + 1);
+                                       : g_strdup_printf (_("Workspace %d"), n + 1);
   gtk_tooltip_set_text (tooltip, text);
   g_free (text);
   /* así el tooltip cambia al pasar a otra miniatura */
@@ -2999,7 +3006,7 @@ xfspaces_single_clicked (GtkButton *button,
       gint number = wnck_workspace_get_number (workspace);
       gchar *text = name != NULL && *name != '\0'
                     ? g_strdup_printf ("%d - %s", number + 1, name)
-                    : g_strdup_printf ("Área de trabajo %d", number + 1);
+                    : g_strdup_printf (_("Workspace %d"), number + 1);
       GtkWidget *item = gtk_check_menu_item_new_with_label (text);
 
       g_free (text);
@@ -3518,15 +3525,16 @@ xfspaces_mode_changed (XfcePanelPlugin     *plugin,
   xfspaces_queue_rebuild (xs);
 }
 
+/* Un error al abrir algo: message dice qué (una frase completa, traducida). */
 static void
 xfspaces_spawn_error (Xfspaces    *xs,
-                      const gchar *what,
+                      const gchar *message,
                       GError      *error)
 {
   GtkWidget *dialog;
 
   dialog = gtk_message_dialog_new (NULL, 0, GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE,
-                                   "No se pudo abrir %s", what);
+                                   "%s", message);
   gtk_message_dialog_format_secondary_text (GTK_MESSAGE_DIALOG (dialog), "%s",
                                             error != NULL ? error->message : "");
   gtk_window_set_title (GTK_WINDOW (dialog), "xfspaces");
@@ -3543,7 +3551,7 @@ xfspaces_open_workspace_settings (GtkMenuItem *item,
 
   if (!g_spawn_command_line_async (WORKSPACE_SETTINGS, &error))
     {
-      xfspaces_spawn_error (xs, "la configuración de los workspaces", error);
+      xfspaces_spawn_error (xs, _("Could not open the workspace settings"), error);
       g_error_free (error);
     }
 }
@@ -3681,7 +3689,7 @@ xfspaces_status_query_tooltip (GtkWidget  *widget,
     gtk_tooltip_set_text (tooltip, xs->tooltip);
   else
     gtk_tooltip_set_text (tooltip, xs->daemon_active == TRUE
-                                   ? "xfspaces: activo" : "xfspaces: en pausa");
+                                   ? _("xfspaces: active") : _("xfspaces: paused"));
   return TRUE;
 }
 
@@ -3707,7 +3715,7 @@ xfspaces_status_update (Xfspaces *xs)
   /* en pausa, el mismo pin atenuado, como el ícono de Generic Monitor */
   gtk_widget_set_opacity (xs->status_image, active ? 1.0 : STATUS_OPACITY_OFF);
   atk_object_set_name (gtk_widget_get_accessible (xs->status),
-                       active ? "xfspaces: activo" : "xfspaces: en pausa");
+                       active ? _("xfspaces: active") : _("xfspaces: paused"));
   xfspaces_tooltip_refresh (xs);
 }
 
@@ -3741,9 +3749,9 @@ xfspaces_status_clicked (GtkButton *button,
     {
       if (error == NULL)
         error = g_error_new_literal (G_SPAWN_ERROR, G_SPAWN_ERROR_NOENT,
-                                     "No encuentro el programa xfspaces. "
-                                     "Instálalo con install.sh.");
-      xfspaces_spawn_error (xs, "el menú de xfspaces", error);
+                                     _("The xfspaces program was not found. "
+                                       "Install it with install.sh."));
+      xfspaces_spawn_error (xs, _("Could not open the xfspaces menu"), error);
       g_error_free (error);
     }
   g_free (program);
@@ -3801,9 +3809,9 @@ xfspaces_configure (XfcePanelPlugin *plugin,
   if (program == NULL)
     {
       error = g_error_new_literal (G_SPAWN_ERROR, G_SPAWN_ERROR_NOENT,
-                                   "No encuentro el programa xfspaces. "
-                                   "Instálalo con install.sh.");
-      xfspaces_spawn_error (xs, "las propiedades de xfspaces", error);
+                                   _("The xfspaces program was not found. "
+                                     "Install it with install.sh."));
+      xfspaces_spawn_error (xs, _("Could not open the xfspaces properties"), error);
       g_error_free (error);
       return;
     }
@@ -3813,7 +3821,7 @@ xfspaces_configure (XfcePanelPlugin *plugin,
    * nuevo proceso solo lo trae al frente y termina. */
   if (!g_spawn_async (NULL, argv, NULL, G_SPAWN_DO_NOT_REAP_CHILD, NULL, NULL, &pid, &error))
     {
-      xfspaces_spawn_error (xs, "las propiedades de xfspaces", error);
+      xfspaces_spawn_error (xs, _("Could not open the xfspaces properties"), error);
       g_error_free (error);
       g_free (program);
       return;
@@ -3902,6 +3910,10 @@ xfspaces_construct (XfcePanelPlugin *plugin)
   GtkWidget *item;
   GError *error = NULL;
 
+  /* los textos, traducidos (po/; el catálogo lo instala meson) */
+  bindtextdomain (GETTEXT_PACKAGE, LOCALEDIR);
+  bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
+
   xs->plugin = plugin;
   xs->hover_ws = -1;
   xs->press_ws = -1;
@@ -3910,7 +3922,7 @@ xfspaces_construct (XfcePanelPlugin *plugin)
 
   if (!GDK_IS_X11_DISPLAY (gtk_widget_get_display (GTK_WIDGET (plugin))))
     {
-      GtkWidget *label = gtk_label_new ("xfspaces: solo X11");
+      GtkWidget *label = gtk_label_new (_("xfspaces: X11 only"));
       gtk_container_add (GTK_CONTAINER (plugin), label);
       gtk_widget_show (label);
       g_free (xs);
@@ -3919,7 +3931,7 @@ xfspaces_construct (XfcePanelPlugin *plugin)
 
   if (!xfconf_init (&error))
     {
-      g_warning ("xfspaces: no se pudo iniciar xfconf: %s", error->message);
+      g_warning ("xfspaces: could not initialize xfconf: %s", error->message);
       g_error_free (error);
     }
   xs->channel = xfconf_channel_get (PANEL_CHANNEL);

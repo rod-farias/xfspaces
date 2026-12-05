@@ -2,7 +2,8 @@
 Type=X-XFCE-PanelPlugin
 Encoding=UTF-8
 Name=xfspaces
-Comment=Selector de workspaces y opciones de xfspaces
+Comment=Workspace switcher and xfspaces options
+Comment[es]=Selector de workspaces y opciones de xfspaces
 Icon=org.xfce.panel.pager
 X-XFCE-Module=xfspaces
 X-XFCE-Internal=false
