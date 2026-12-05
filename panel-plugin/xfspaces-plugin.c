@@ -2196,6 +2196,18 @@ xfspaces_assign_toggled (GtkCheckMenuItem *item,
 }
 
 static void xfspaces_configure (XfcePanelPlugin *plugin, Xfspaces *xs);
+static void xfspaces_open_workspace_settings (GtkMenuItem *item, Xfspaces *xs);
+
+/* "Configuración de los workspaces…", en el menú del panel y en el de cada
+ * ícono. */
+static GtkWidget *
+xfspaces_workspace_settings_item (Xfspaces *xs)
+{
+  GtkWidget *item = gtk_menu_item_new_with_mnemonic ("Configuración de los _workspaces…");
+
+  g_signal_connect (item, "activate", G_CALLBACK (xfspaces_open_workspace_settings), xs);
+  return item;
+}
 
 static void
 xfspaces_properties_activate (GtkMenuItem *item,
@@ -2204,8 +2216,9 @@ xfspaces_properties_activate (GtkMenuItem *item,
   xfspaces_configure (xs->plugin, xs);
 }
 
-/* Al final del menú de la ventana, las Propiedades del plugin, como en el
- * menú del panel que sale con el clic derecho fuera de los íconos. */
+/* Al final del menú de la ventana, lo del plugin en el menú del panel (el
+ * del clic derecho fuera de los íconos): Configuración de los workspaces… y
+ * Propiedades. */
 static void
 xfspaces_properties_menu_item (Xfspaces  *xs,
                                GtkWidget *menu)
@@ -2222,6 +2235,7 @@ xfspaces_properties_menu_item (Xfspaces  *xs,
 
   g_signal_connect (item, "activate", G_CALLBACK (xfspaces_properties_activate), xs);
   gtk_menu_shell_append (GTK_MENU_SHELL (menu), gtk_separator_menu_item_new ());
+  gtk_menu_shell_append (GTK_MENU_SHELL (menu), xfspaces_workspace_settings_item (xs));
   gtk_menu_shell_append (GTK_MENU_SHELL (menu), item);
   gtk_widget_show_all (menu);
 }
@@ -3951,8 +3965,7 @@ xfspaces_construct (XfcePanelPlugin *plugin)
   g_signal_connect (plugin, "scroll-event", G_CALLBACK (xfspaces_scroll_event), xs);
 
   xfce_panel_plugin_menu_show_configure (plugin);
-  item = gtk_menu_item_new_with_mnemonic ("Configuración de los _workspaces…");
-  g_signal_connect (item, "activate", G_CALLBACK (xfspaces_open_workspace_settings), xs);
+  item = xfspaces_workspace_settings_item (xs);
   xfce_panel_plugin_menu_insert_item (plugin, GTK_MENU_ITEM (item));
   gtk_widget_show (item);
 
