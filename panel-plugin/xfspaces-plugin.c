@@ -51,6 +51,7 @@
 #define DEFAULT_LABEL_ANGLE  270
 #define DEFAULT_CUSTOM_STYLE FALSE   /* FALSE: el estilo del tema */
 #define DEFAULT_SEPARATORS   FALSE   /* líneas entre los botones y en los bordes */
+#define DEFAULT_MINI_NAMES   TRUE    /* el nombre dentro de cada miniatura */
 /* Botón único: manda sobre miniature-view (que es del selector nativo). */
 #define DEFAULT_SINGLE       FALSE
 #define CLICK_NEXT           "next"  /* clic: ir al siguiente workspace */
@@ -129,6 +130,7 @@ typedef struct
   guint            label_angle;   /* en panel vertical: 270, 90 o 0 */
   gboolean         custom_style;
   gboolean         separators;
+  gboolean         mini_names;    /* el nombre dentro de cada miniatura */
   gboolean         single;        /* botón único con el workspace activo */
   gboolean         click_list;    /* su clic muestra la lista (si no, el siguiente) */
   GtkWidget       *single_button;
@@ -182,6 +184,7 @@ xfspaces_load_settings (Xfspaces *xs)
   GET (label_angle, "label-angle",       xfconf_channel_get_uint, DEFAULT_LABEL_ANGLE);
   GET (custom_style, "custom-style",     xfconf_channel_get_bool, DEFAULT_CUSTOM_STYLE);
   GET (separators,  "separators",        xfconf_channel_get_bool, DEFAULT_SEPARATORS);
+  GET (mini_names,  "miniature-names",   xfconf_channel_get_bool, DEFAULT_MINI_NAMES);
   GET (single,      "single-button",     xfconf_channel_get_bool, DEFAULT_SINGLE);
 #undef GET
 
@@ -607,6 +610,107 @@ xfspaces_mini_draw_window (cairo_t            *cr,
     }
 }
 
+/* El nombre del workspace dentro de su miniatura, centrado y sobre una franja
+ * del color del workspace para que se lea encima de las ventanas. Todas las
+ * miniaturas usan la misma forma: el texto completo con la letra del panel o
+ * más chica; si no cabe, solo el número (con la numeración activa) o el
+ * nombre acortado; si nada cabe, ninguno. */
+typedef enum { NAME_FULL, NAME_NUMBER, NAME_SHORT } XfspacesNameForm;
+static const gdouble name_scales[] = { 1.0, 0.85, 0.7 };
+
+/* Prepara el layout con el nombre del workspace n en esa forma y escala. */
+static void
+xfspaces_mini_name_layout (Xfspaces         *xs,
+                           PangoLayout      *layout,
+                           gint              base_size,
+                           gint              n,
+                           XfspacesNameForm  form,
+                           gdouble           scale,
+                           gint              max_w)
+{
+  WnckWorkspace *workspace = wnck_screen_get_workspace (xs->screen, n);
+  const gchar *name = workspace != NULL ? wnck_workspace_get_name (workspace) : NULL;
+  PangoFontDescription *font = pango_font_description_copy (
+    pango_context_get_font_description (pango_layout_get_context (layout)));
+  gchar *text;
+
+  if (form == NAME_NUMBER || name == NULL || *name == '\0')
+    text = g_strdup_printf ("%d", n + 1);
+  else if (xs->numbering)
+    text = g_strdup_printf ("%d - %s", n + 1, name);
+  else
+    text = g_strdup (name);
+
+  pango_font_description_set_size (font, (gint) (base_size * scale));
+  pango_layout_set_font_description (layout, font);
+  pango_layout_set_text (layout, text, -1);
+  pango_layout_set_width (layout, form == NAME_SHORT ? max_w * PANGO_SCALE : -1);
+  pango_layout_set_ellipsize (layout, form == NAME_SHORT ? PANGO_ELLIPSIZE_END
+                                                         : PANGO_ELLIPSIZE_NONE);
+  pango_font_description_free (font);
+  g_free (text);
+}
+
+/* Busca la forma y la escala en que caben todos los nombres en miniaturas de
+ * max_w × max_h. FALSE si ninguna. */
+static gboolean
+xfspaces_mini_name_fit (Xfspaces         *xs,
+                        PangoLayout      *layout,
+                        gint              base_size,
+                        gint              max_w,
+                        gint              max_h,
+                        XfspacesNameForm *form,
+                        gdouble          *scale)
+{
+  XfspacesNameForm forms[2] = { NAME_FULL, xs->numbering ? NAME_NUMBER : NAME_SHORT };
+  gint count = wnck_screen_get_workspace_count (xs->screen);
+  gint f, i, n, tw, th;
+
+  if (max_w < 6 || max_h < 6)
+    return FALSE;
+  for (f = 0; f < 2; f++)
+    for (i = 0; i < (gint) G_N_ELEMENTS (name_scales); i++)
+      {
+        /* acortado solo con la letra más chica y si se alcanzan a ver unas letras */
+        if (forms[f] == NAME_SHORT && (i + 1 < (gint) G_N_ELEMENTS (name_scales) || max_w < 24))
+          continue;
+        for (n = 0; n < count; n++)
+          {
+            xfspaces_mini_name_layout (xs, layout, base_size, n, forms[f], name_scales[i], max_w);
+            pango_layout_get_pixel_size (layout, &tw, &th);
+            if (tw > max_w || th > max_h)
+              break;
+          }
+        if (n == count)
+          {
+            *form = forms[f];
+            *scale = name_scales[i];
+            return TRUE;
+          }
+      }
+  return FALSE;
+}
+
+static void
+xfspaces_mini_draw_name (cairo_t            *cr,
+                         PangoLayout        *layout,
+                         const GdkRectangle *r,
+                         const GdkRGBA      *fill,
+                         const GdkRGBA      *fg)
+{
+  gint tw, th, x, y;
+
+  pango_layout_get_pixel_size (layout, &tw, &th);
+  x = r->x + (r->width - tw) / 2;
+  y = r->y + (r->height - th) / 2;
+  xfspaces_cairo_color (cr, fill, 0.75);
+  cairo_rectangle (cr, x - 2, y, tw + 4, th);
+  cairo_fill (cr);
+  gdk_cairo_set_source_rgba (cr, fg);
+  cairo_move_to (cr, x, y);
+  pango_cairo_show_layout (cr, layout);
+}
+
 static gboolean
 xfspaces_mini_draw (GtkWidget *area,
                     cairo_t   *cr,
@@ -621,6 +725,10 @@ xfspaces_mini_draw (GtkWidget *area,
   gint n, count = wnck_screen_get_workspace_count (xs->screen);
   GdkRGBA fg, panel = { 0.2, 0.2, 0.2, 1 }, selected, *bg;
   GList *stacked = wnck_screen_get_windows_stacked (xs->screen), *li;
+  PangoLayout *layout = NULL;
+  XfspacesNameForm form = NAME_FULL;
+  gdouble scale = 1;
+  gint base_size = 0;
 
   /* colores del panel y del tema */
   gtk_style_context_get_color (ctx, gtk_style_context_get_state (ctx), &fg);
@@ -638,6 +746,22 @@ xfspaces_mini_draw (GtkWidget *area,
                                        "theme_selected_bg_color", &selected))
     selected = xfspaces_mix (&panel, &fg, 0.4);
   fg.alpha = 1;
+
+  /* los nombres: la misma forma en todas las miniaturas (son del mismo tamaño) */
+  if (xs->mini_names && count > 0)
+    {
+      GdkRectangle r;
+
+      layout = gtk_widget_create_pango_layout (area, NULL);
+      base_size = pango_font_description_get_size (
+        pango_context_get_font_description (pango_layout_get_context (layout)));
+      if (base_size <= 0)
+        base_size = 10 * PANGO_SCALE;
+      xfspaces_mini_rect (xs, w, h, 0, &r);
+      if (!xfspaces_mini_name_fit (xs, layout, base_size, r.width - 4, r.height - 2,
+                                   &form, &scale))
+        g_clear_object (&layout);
+    }
 
   for (n = 0; n < count; n++)
     {
@@ -674,6 +798,11 @@ xfspaces_mini_draw (GtkWidget *area,
             xfspaces_mini_window_rect (xs, li->data, &r, &wr);
             xfspaces_mini_draw_window (cr, li->data, &wr, &f, &fg);
           }
+      if (layout != NULL)
+        {
+          xfspaces_mini_name_layout (xs, layout, base_size, n, form, scale, r.width - 4);
+          xfspaces_mini_draw_name (cr, layout, &r, &fill, &fg);
+        }
       cairo_restore (cr);
 
       if (is_active)
@@ -700,6 +829,7 @@ xfspaces_mini_draw (GtkWidget *area,
       cairo_pop_group_to_source (cr);
       cairo_paint_with_alpha (cr, 0.75);
     }
+  g_clear_object (&layout);
   return TRUE;
 }
 
@@ -928,6 +1058,9 @@ xfspaces_build_miniatures (Xfspaces *xs)
                            G_CALLBACK (xfspaces_mini_window_opened), xs->pager, 0);
   for (li = wnck_screen_get_windows (xs->screen); li != NULL; li = li->next)
     xfspaces_mini_watch_window (li->data, xs->pager);
+  for (li = wnck_screen_get_workspaces (xs->screen); li != NULL; li = li->next)
+    g_signal_connect_object (li->data, "name-changed", G_CALLBACK (gtk_widget_queue_draw),
+                             xs->pager, G_CONNECT_SWAPPED);
 
   gtk_box_pack_start (GTK_BOX (xs->box), xs->pager, FALSE, FALSE, 0);
   xfspaces_miniature_size (xs);
