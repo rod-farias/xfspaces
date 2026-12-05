@@ -1,5 +1,6 @@
 project('xfspaces', 'c',
-  version: '0.1.0',
+  # la versión está en el archivo VERSION (tools/bump-version.sh)
+  version: files('VERSION'),
   license: 'GPL-2.0-or-later',
   default_options: ['warning_level=2'],
 )

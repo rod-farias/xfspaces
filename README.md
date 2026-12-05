@@ -14,6 +14,8 @@ Each feature is turned on separately. Application workspaces and open where laun
 
 The interface is in English and translated with gettext; it follows your desktop language (see [Translations](#translations)).
 
+The version is shown by `xfspaces --version` and the changes of each version are in [CHANGELOG.md](CHANGELOG.md).
+
 ## Requirements
 
 - XFCE in an **X11** session (it does not work on Wayland)
@@ -211,6 +213,7 @@ xfspaces start | stop | toggle           control the daemon in this session
 xfspaces daemon                          run the daemon in the foreground (useful for debugging)
 xfspaces menu                            open the xfspaces menu
 xfspaces preferences                     open the options in a dialog
+xfspaces --version                       show the version
 
 xfspaces assign on | off                 turn application workspaces on / off
 xfspaces assign list                     show the applications and their workspace
@@ -261,6 +264,10 @@ The interface (the menu, the Properties dialog, the panel plugin and the command
 - **Update the catalog** after changing texts in the code: `po/update-pot.sh`. It regenerates `po/xfspaces.pot` from the program (Python) and the plugin (C) and merges it into each `.po`.
 - **Add a language:** `msginit -i po/xfspaces.pot -o po/LANG.po -l LANG`, translate it, and add `LANG` to `po/LINGUAS`.
 - **Try another language:** for example `LANGUAGE=en xfspaces status`.
+
+## Versions
+
+The version is in [VERSION](VERSION) and the changes in [CHANGELOG.md](CHANGELOG.md), under *Unreleased* until the next version. To release one, `tools/bump-version.sh 0.2` changes it everywhere (the file, the program, the translation catalog) and moves the *Unreleased* changes to the new version; then commit and create the tag (`git tag -a v0.2`).
 
 ## Tests
 

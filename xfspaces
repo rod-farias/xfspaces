@@ -19,6 +19,7 @@ import tempfile
 import time
 
 APP = "xfspaces"
+VERSION = "0.1"     # la misma que el archivo VERSION (tools/bump-version.sh cambia las dos)
 
 
 def _translation():
@@ -95,6 +96,7 @@ Usage:
 
     xfspaces shortcuts                        show the XFCE keyboard shortcuts
                                               related to workspaces
+    xfspaces --version                        show the version
 
 WS is a workspace name (e.g. HOME) or its number counting from 1.
 """)
@@ -2150,7 +2152,7 @@ def cmd_preferences(args):
     # ------------------------------------------------ General
     def build_general(nb):
         box = page(nb, _("General"))
-        box.pack_start(heading("xfspaces"), False, False, 0)
+        box.pack_start(heading(f"{APP} {VERSION}"), False, False, 0)
         state = label("", dim=True, wrap=True)
 
         def show_state(active):
@@ -2929,6 +2931,9 @@ def cmd_preferences(args):
 # ================================================================ main
 
 def main(argv):
+    if argv[1:] in (["--version"], ["version"]):
+        print(f"{APP} {VERSION}")
+        return 0
     if len(argv) < 2 or argv[1] in ("-h", "--help", "help"):
         print(USAGE.strip())
         return 0

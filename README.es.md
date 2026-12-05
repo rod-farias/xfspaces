@@ -14,6 +14,8 @@ Cada característica se activa por separado. El workspace de cada aplicación y 
 
 La interfaz está escrita en inglés y traducida con gettext; sigue el idioma de tu escritorio (ver [Traducciones](#traducciones)).
 
+La versión la muestra `xfspaces --version`, y los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md) (en inglés).
+
 ## Requisitos
 
 - XFCE en una sesión **X11** (no funciona en Wayland)
@@ -211,6 +213,7 @@ xfspaces start | stop | toggle           controla el daemon en esta sesión
 xfspaces daemon                          ejecuta el daemon en primer plano (útil para depurar)
 xfspaces menu                            abre el menú de xfspaces
 xfspaces preferences                     abre las opciones en un diálogo
+xfspaces --version                       muestra la versión
 
 xfspaces assign on | off                 activa / desactiva el workspace de cada aplicación
 xfspaces assign list                     muestra las aplicaciones y su workspace
@@ -261,6 +264,10 @@ La interfaz (el menú, el diálogo de Propiedades, el plugin del panel y los men
 - **Actualizar el catálogo** después de cambiar textos en el código: `po/update-pot.sh`. Regenera `po/xfspaces.pot` desde el programa (Python) y el plugin (C) y lo combina con cada `.po`.
 - **Agregar un idioma:** `msginit -i po/xfspaces.pot -o po/IDIOMA.po -l IDIOMA`, tradúcelo y agrega `IDIOMA` a `po/LINGUAS`.
 - **Probar otro idioma:** por ejemplo, `LANGUAGE=en xfspaces status`.
+
+## Versiones
+
+La versión está en [VERSION](VERSION) y los cambios en [CHANGELOG.md](CHANGELOG.md), bajo *Unreleased* hasta la versión siguiente. Para publicar una, `tools/bump-version.sh 0.2` la cambia en todos lados (el archivo, el programa, el catálogo de traducciones) y pasa los cambios de *Unreleased* a la versión nueva; después, el commit y el tag (`git tag -a v0.2`).
 
 ## Pruebas
 
