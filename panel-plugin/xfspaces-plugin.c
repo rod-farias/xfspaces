@@ -23,6 +23,7 @@
  */
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <glib/gi18n-lib.h>
@@ -76,6 +77,10 @@
  * íconos va sobre el ícono de esa aplicación. */
 #define DEFAULT_ATTENTION    TRUE
 #define ATTENTION_FALLBACK   "#f57900"  /* si el tema no tiene warning_color */
+/* Workspaces automáticos (del daemon): el vacío del final se muestra como un
+ * "+" angosto, a lo largo del panel. */
+#define SPARE_LENGTH         18
+#define SPARE_ALPHA          0.6
 /* Separación: relleno a los lados de cada workspace (izquierda y derecha en un
  * panel horizontal, arriba y abajo en uno vertical). Sin la propiedad, en la
  * vista de íconos es ICONS_PADDING y en las demás no se agrega nada. */
@@ -172,6 +177,10 @@ typedef struct
   GFileMonitor    *pid_monitor;
   guint            poll_id;
   gchar           *tooltip;       /* salida de "xfspaces tooltip" */
+  gchar           *auto_file;     /* workspaces automáticos: cuántos son fijos */
+  GFileMonitor    *auto_monitor;
+  gint             auto_fixed;    /* 0: desactivados (o xfspaces en pausa) */
+  gint             spare;         /* el workspace vacío del final, o -1 */
   GCancellable    *tooltip_cancel;/* != NULL: hay una consulta en curso */
 
   /* configuración */
@@ -510,7 +519,13 @@ xfspaces_active_workspace_changed (WnckScreen    *screen,
   gint n;
 
   for (li = xs->buttons, n = 0; li != NULL; li = li->next, n++)
-    gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (li->data), n == n_active);
+    {
+      gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (li->data), n == n_active);
+      /* el "+" del vacío, atenuado salvo si es el activo */
+      if (n == xs->spare)
+        gtk_widget_set_opacity (gtk_bin_get_child (GTK_BIN (li->data)),
+                                n == n_active ? 1.0 : SPARE_ALPHA);
+    }
 
   if (xs->single_stack != NULL && active != NULL)
     {
@@ -547,6 +562,18 @@ xfspaces_state_fonts (Xfspaces              *xs,
     }
 }
 
+/* ¿El nombre es su propio número (como los workspaces automáticos)? Entonces
+ * con la numeración no se repite: "4", no "4 - 4". */
+static gboolean
+xfspaces_name_is_number (const gchar *name,
+                         gint         number)
+{
+  gchar digits[16];
+
+  g_snprintf (digits, sizeof digits, "%d", number + 1);
+  return g_strcmp0 (name, digits) == 0;
+}
+
 /* El texto del botón de un workspace en esa forma (acortado es el completo:
  * el "…" lo pone la etiqueta). */
 static gchar *
@@ -568,7 +595,8 @@ xfspaces_label_text (Xfspaces         *xs,
       g_free (fallback);
       return text;
     }
-  return xs->numbering ? g_strdup_printf ("%d - %s", number + 1, name) : g_strdup (name);
+  return xs->numbering && !xfspaces_name_is_number (name, number)
+         ? g_strdup_printf ("%d - %s", number + 1, name) : g_strdup (name);
 }
 
 static void xfspaces_queue_fit (Xfspaces *xs);
@@ -873,6 +901,78 @@ xfspaces_release_layout (Xfspaces *xs)
 /* El rectángulo de la miniatura n dentro de un área de ancho w y alto h. En un
  * panel horizontal los workspaces van en filas (rows); en uno vertical, en
  * columnas (rows son columnas), como WnckPager. */
+/* ------------------------------------------------------------ workspace vacío */
+
+/* El workspace vacío del final de los automáticos, o -1: el último, si va
+ * después de los fijos y no tiene ventanas (las siempre visibles no cuentan). */
+static gint
+xfspaces_compute_spare (Xfspaces *xs)
+{
+  gint count = wnck_screen_get_workspace_count (xs->screen);
+  WnckWorkspace *last = wnck_screen_get_workspace (xs->screen, count - 1);
+  GList *li;
+
+  if (xs->auto_fixed <= 0 || xs->daemon_active == 0 || count < 2 || count - 1 < xs->auto_fixed
+      || last == NULL)
+    return -1;
+  for (li = wnck_screen_get_windows (xs->screen); li != NULL; li = li->next)
+    {
+      WnckWindowType type = wnck_window_get_window_type (li->data);
+
+      if (type != WNCK_WINDOW_DESKTOP && type != WNCK_WINDOW_DOCK
+          && !wnck_window_is_pinned (li->data) && wnck_window_get_workspace (li->data) == last)
+        return -1;
+    }
+  return count - 1;
+}
+
+/* Si cambió cuál es el vacío, el selector se arma de nuevo. */
+static void
+xfspaces_spare_check (Xfspaces *xs)
+{
+  if (xfspaces_compute_spare (xs) != xs->spare)
+    xfspaces_queue_rebuild (xs);
+}
+
+/* Los workspaces de la grilla: todos menos el vacío, que va aparte. */
+static gint
+xfspaces_grid_count (Xfspaces *xs)
+{
+  gint count = wnck_screen_get_workspace_count (xs->screen);
+
+  return xs->spare >= 0 && xs->spare < count ? count - 1 : count;
+}
+
+/* Lo que ocupa el vacío a lo largo del panel, con su separación. */
+static gint xfspaces_mini_gap (Xfspaces *xs);
+
+static gint
+xfspaces_spare_extra (Xfspaces *xs)
+{
+  return xs->spare >= 0 ? SPARE_LENGTH + xfspaces_mini_gap (xs) : 0;
+}
+
+static void
+xfspaces_draw_plus (cairo_t            *cr,
+                    const GdkRectangle *r,
+                    const GdkRGBA      *color)
+{
+  gdouble arm = CLAMP (MIN (r->width, r->height) / 4.0, 3, 6);
+  gdouble cx = floor (r->x + r->width / 2.0) + 0.5, cy = floor (r->y + r->height / 2.0) + 0.5;
+  GdkRGBA c = *color;
+
+  c.alpha *= SPARE_ALPHA;
+  cairo_save (cr);
+  gdk_cairo_set_source_rgba (cr, &c);
+  cairo_set_line_width (cr, 1.5);
+  cairo_move_to (cr, cx - arm, cy);
+  cairo_line_to (cr, cx + arm, cy);
+  cairo_move_to (cr, cx, cy - arm);
+  cairo_line_to (cr, cx, cy + arm);
+  cairo_stroke (cr);
+  cairo_restore (cr);
+}
+
 /* La separación que rige, propia de cada vista: la elegida o la por
  * defecto. Las miniaturas y el botón único no llevan. */
 static gint
@@ -943,8 +1043,27 @@ xfspaces_mini_rect (Xfspaces     *xs,
                     gint          n,
                     GdkRectangle *r)
 {
-  gint count = MAX (1, wnck_screen_get_workspace_count (xs->screen));
+  gint count = MAX (1, xfspaces_grid_count (xs));
   gint lines = MIN ((gint) xs->lines, count);
+  gboolean horizontal = xfspaces_orientation (xs) == GTK_ORIENTATION_HORIZONTAL;
+
+  /* el vacío: una franja angosta al final, a todo el ancho del panel; los
+   * demás se reparten lo que queda */
+  if (xs->spare >= 0)
+    {
+      if (n == xs->spare)
+        {
+          r->x = horizontal ? MAX (0, w - SPARE_LENGTH) : 0;
+          r->y = horizontal ? 0 : MAX (0, h - SPARE_LENGTH);
+          r->width = horizontal ? MIN (w, SPARE_LENGTH) : w;
+          r->height = horizontal ? h : MIN (h, SPARE_LENGTH);
+          return;
+        }
+      if (horizontal)
+        w -= xfspaces_spare_extra (xs);
+      else
+        h -= xfspaces_spare_extra (xs);
+    }
 
   /* en una fila, cada workspace con el ancho que necesitan sus íconos */
   if (xfspaces_icons_row (xs) && xs->row_rects != NULL && (guint) n < xs->row_rects->len)
@@ -958,7 +1077,7 @@ xfspaces_mini_rect (Xfspaces     *xs,
   gint line = n / per, pos = n % per;
   gint gap = xfspaces_mini_gap (xs);   /* a lo largo del panel */
 
-  if (xfspaces_orientation (xs) == GTK_ORIENTATION_HORIZONTAL)
+  if (horizontal)
     {
       r->width = (w - (per - 1) * gap) / per;
       r->height = (h - (lines - 1)) / lines;
@@ -1886,7 +2005,7 @@ xfspaces_mini_name_layout (Xfspaces                    *xs,
 
   if (form == NAME_NUMBER || name == NULL || *name == '\0')
     text = g_strdup_printf ("%d", n + 1);
-  else if (xs->numbering)
+  else if (xs->numbering && !xfspaces_name_is_number (name, n))
     text = g_strdup_printf ("%d - %s", n + 1, name);
   else
     text = g_strdup (name);
@@ -2046,6 +2165,19 @@ xfspaces_mini_draw (GtkWidget *area,
       gdk_cairo_set_source_rgba (cr, &fill);
       cairo_rectangle (cr, r.x, r.y, r.width, r.height);
       cairo_fill (cr);
+      if (n == xs->spare)
+        {
+          /* el vacío: solo el "+", y el borde si es el activo */
+          xfspaces_draw_plus (cr, &r, &c.text);
+          if (is_active)
+            {
+              gdk_cairo_set_source_rgba (cr, &c.border);
+              cairo_set_line_width (cr, 1);
+              cairo_rectangle (cr, r.x + 0.5, r.y + 0.5, r.width - 1, r.height - 1);
+              cairo_stroke (cr);
+            }
+          continue;
+        }
       if (xs->mini_wallpaper)
         {
           /* el fondo de pantalla, teñido con su capa (la del mouse encima, si
@@ -2666,8 +2798,13 @@ xfspaces_mini_query_tooltip (GtkWidget  *area,
   if (workspace == NULL || xs->dragging)
     return FALSE;
   name = wnck_workspace_get_name (workspace);
-  text = name != NULL && *name != '\0' ? g_strdup_printf ("%d - %s", n + 1, name)
-                                       : g_strdup_printf (_("Workspace %d"), n + 1);
+  if (n == xs->spare)
+    text = g_strdup (_("Empty workspace: drag a window here, or go to it to start "
+                       "something new"));
+  else
+    text = xfspaces_name_is_number (name, n) ? g_strdup (name)
+           : name != NULL && *name != '\0' ? g_strdup_printf ("%d - %s", n + 1, name)
+                                         : g_strdup_printf (_("Workspace %d"), n + 1);
   gtk_tooltip_set_text (tooltip, text);
   g_free (text);
   /* así el tooltip cambia al pasar a otra miniatura */
@@ -2755,7 +2892,7 @@ static void
 xfspaces_icons_row_layout (Xfspaces *xs)
 {
   gint h = gtk_widget_get_allocated_height (xs->pager);
-  gint n, x = 0, count = wnck_screen_get_workspace_count (xs->screen);
+  gint n, x = 0, count = xfspaces_grid_count (xs);
   PangoFontDescription *fonts[N_STYLE_STATES] = { NULL, NULL };
   XfspacesNameForm form = NAME_FULL;
   gdouble scale = 1;
@@ -2803,7 +2940,8 @@ xfspaces_icons_row_layout (Xfspaces *xs)
         pango_font_description_free (fonts[st]);
       g_object_unref (layout);
     }
-  gtk_widget_set_size_request (xs->pager, MAX (1, x - xfspaces_mini_gap (xs)), -1);
+  gtk_widget_set_size_request (xs->pager, MAX (1, x - xfspaces_mini_gap (xs))
+                                          + xfspaces_spare_extra (xs), -1);
 }
 
 /* En la vista de íconos en cuadrícula, el largo de cada workspace a lo
@@ -2816,7 +2954,7 @@ xfspaces_icons_grid_length (Xfspaces *xs,
 {
   gboolean horizontal = xfspaces_orientation (xs) == GTK_ORIENTATION_HORIZONTAL;
   gint n, apps = 0, name_w = 0, top = 0, len, size, fit, need;
-  gint count = wnck_screen_get_workspace_count (xs->screen);
+  gint count = xfspaces_grid_count (xs);
   gint lines = MAX (1, MIN ((gint) xs->lines, count));
   gint per = MAX (1, (count + lines - 1) / lines);
   PangoFontDescription *fonts[N_STYLE_STATES] = { NULL, NULL };
@@ -2883,7 +3021,7 @@ xfspaces_icons_grid_length (Xfspaces *xs,
       len = MAX (need, across / 2);
     }
   len += 2 * xfspaces_padding (xs);
-  return per * len + (per - 1) * xfspaces_mini_gap (xs);
+  return per * len + (per - 1) * xfspaces_mini_gap (xs) + xfspaces_spare_extra (xs);
 }
 
 static void xfspaces_miniature_size (Xfspaces *xs);
@@ -2897,6 +3035,8 @@ xfspaces_mini_changed (GtkWidget *area)
   /* en la vista de íconos el tamaño depende de las aplicaciones */
   if (xs != NULL && xs->pager == area && xs->icon_view)
     xfspaces_miniature_size (xs);
+  if (xs != NULL && xs->pager == area)
+    xfspaces_spare_check (xs);
   gtk_widget_queue_draw (area);
 }
 
@@ -2929,8 +3069,9 @@ xfspaces_miniature_size (Xfspaces *xs)
 {
   XfcePanelPluginMode mode = xfce_panel_plugin_get_mode (xs->plugin);
   gint size = xfce_panel_plugin_get_size (xs->plugin);
-  gint n = wnck_screen_get_workspace_count (xs->screen);
+  gint n = xfspaces_grid_count (xs);
   gint cols = MAX (1, ((gint) xs->lines + n - 1) / (gint) xs->lines);
+  gint extra = xfspaces_spare_extra (xs);
   gdouble ratio = (gdouble) wnck_screen_get_width (xs->screen)
                   / MAX (1, wnck_screen_get_height (xs->screen));
 
@@ -2963,11 +3104,13 @@ xfspaces_miniature_size (Xfspaces *xs)
   if (mode == XFCE_PANEL_PLUGIN_MODE_HORIZONTAL)
     gtk_widget_set_size_request (xs->pager, (gint) (size / xs->lines * ratio * cols)
                                             + 2 * xfspaces_padding (xs) * cols
-                                            + (cols - 1) * (xfspaces_mini_gap (xs) - MINI_GAP), -1);
+                                            + (cols - 1) * (xfspaces_mini_gap (xs) - MINI_GAP)
+                                            + extra, -1);
   else if (mode == XFCE_PANEL_PLUGIN_MODE_VERTICAL)
     gtk_widget_set_size_request (xs->pager, -1, (gint) (size / xs->lines / ratio * cols)
                                                 + 2 * xfspaces_padding (xs) * cols
-                                                + (cols - 1) * (xfspaces_mini_gap (xs) - MINI_GAP));
+                                                + (cols - 1) * (xfspaces_mini_gap (xs) - MINI_GAP)
+                                                + extra);
   else
     gtk_widget_set_size_request (xs->pager, -1, (gint) (size / cols / ratio * xs->lines));
 }
@@ -3072,13 +3215,24 @@ xfspaces_button_draw_attention (GtkWidget     *button,
 
 /* Botones y botón único: se vuelven a dibujar cuando una ventana empieza o
  * deja de pedir atención, o cambia de workspace. (Las miniaturas ya lo hacen.) */
+/* También: si una ventana entra al vacío o lo deja, el "+" cambia. */
+static void
+xfspaces_pager_changed (GtkWidget *pager)
+{
+  Xfspaces *xs = g_object_get_data (G_OBJECT (pager), "xfspaces");
+
+  if (xs != NULL && xs->pager == pager)
+    xfspaces_spare_check (xs);
+  gtk_widget_queue_draw (pager);
+}
+
 static void
 xfspaces_attention_watch_window (WnckWindow *window,
                                  GtkWidget  *pager)
 {
-  g_signal_connect_object (window, "state-changed", G_CALLBACK (gtk_widget_queue_draw),
+  g_signal_connect_object (window, "state-changed", G_CALLBACK (xfspaces_pager_changed),
                            pager, G_CONNECT_SWAPPED);
-  g_signal_connect_object (window, "workspace-changed", G_CALLBACK (gtk_widget_queue_draw),
+  g_signal_connect_object (window, "workspace-changed", G_CALLBACK (xfspaces_pager_changed),
                            pager, G_CONNECT_SWAPPED);
 }
 
@@ -3088,7 +3242,7 @@ xfspaces_attention_window_opened (WnckScreen *screen,
                                   GtkWidget  *pager)
 {
   xfspaces_attention_watch_window (window, pager);
-  gtk_widget_queue_draw (pager);
+  xfspaces_pager_changed (pager);
 }
 
 static void
@@ -3096,9 +3250,10 @@ xfspaces_attention_watch (Xfspaces *xs)
 {
   GList *li;
 
+  g_object_set_data (G_OBJECT (xs->pager), "xfspaces", xs);
   g_signal_connect_object (xs->screen, "window-opened",
                            G_CALLBACK (xfspaces_attention_window_opened), xs->pager, 0);
-  g_signal_connect_object (xs->screen, "window-closed", G_CALLBACK (gtk_widget_queue_draw),
+  g_signal_connect_object (xs->screen, "window-closed", G_CALLBACK (xfspaces_pager_changed),
                            xs->pager, G_CONNECT_SWAPPED);
   g_signal_connect_object (xs->screen, "active-workspace-changed",
                            G_CALLBACK (gtk_widget_queue_draw), xs->pager, G_CONNECT_SWAPPED);
@@ -3112,7 +3267,7 @@ xfspaces_build_buttons (Xfspaces *xs)
   GtkOrientation orientation = xfspaces_orientation (xs);
   WnckWorkspace *active = wnck_screen_get_active_workspace (xs->screen);
   GList *li;
-  gint n, n_workspaces, rows, cols, step, c;
+  gint n, n_workspaces, rows, cols, step, c, top;
   GtkSizeGroup *same_size = NULL;
 
   xs->pager = gtk_grid_new ();
@@ -3120,7 +3275,10 @@ xfspaces_build_buttons (Xfspaces *xs)
   /* homogéneo, como el nativo: así los botones no se salen de un panel chico */
   gtk_grid_set_row_homogeneous (GTK_GRID (xs->pager), TRUE);
   gtk_grid_set_column_homogeneous (GTK_GRID (xs->pager), TRUE);
-  if (xs->separators)
+  /* Con separadores o con el vacío ("+", angosto), el sentido del panel no
+   * puede ser homogéneo: ahí los botones de los workspaces se igualan con un
+   * grupo de tamaño. */
+  if (xs->separators || xs->spare >= 0)
     {
       /* Con separadores, el sentido del panel no puede ser homogéneo (las
        * líneas medirían lo mismo que un botón): ahí los botones se igualan con
@@ -3141,20 +3299,52 @@ xfspaces_build_buttons (Xfspaces *xs)
       return;
     }
 
+  /* la grilla, sin el vacío: va al final, a todo el alto */
+  if (xs->spare >= 0)
+    n_workspaces--;
   rows = xs->lines;
   cols = (n_workspaces + rows - 1) / rows;
   /* con separadores, los botones van en las posiciones pares de la grilla */
   step = xs->separators ? 2 : 1;
+  /* de abajo hacia arriba, el vacío (el último) va arriba y los demás debajo */
+  top = xs->spare >= 0 && orientation == GTK_ORIENTATION_VERTICAL && xfspaces_bottom_to_top (xs)
+        ? step : 0;
 
   /* El layout permite que los atajos de teclado y el arrastre entre
    * workspaces funcionen en todas las direcciones. */
   xs->layout_token = wnck_screen_try_set_workspace_layout (xs->screen, xs->layout_token,
-                                                           rows, 0);
+                                                           xs->lines, 0);
 
   for (li = wnck_screen_get_workspaces (xs->screen), n = 0; li != NULL; li = li->next, n++)
     {
       WnckWorkspace *workspace = li->data;
       GtkWidget *button, *label;
+
+      if (n == xs->spare)
+        {
+          /* el vacío: un "+" atenuado, del ancho de su texto */
+          button = xfce_panel_create_toggle_button ();
+          g_object_set_data (G_OBJECT (button), "xfspaces", xs);
+          gtk_widget_add_events (button, GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
+          gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (button), workspace == active);
+          g_signal_connect (button, "toggled", G_CALLBACK (xfspaces_button_toggled), workspace);
+          g_signal_connect (button, "button-press-event",
+                            G_CALLBACK (xfspaces_button_press_event), xs);
+          xfce_panel_plugin_add_action_widget (xs->plugin, button);
+          label = gtk_label_new ("+");
+          if (workspace != active)
+            gtk_widget_set_opacity (label, SPARE_ALPHA);
+          gtk_container_add (GTK_CONTAINER (button), label);
+          gtk_widget_set_tooltip_text (button, _("Empty workspace: drag a window here, or go "
+                                                 "to it to start something new"));
+          xs->buttons = g_slist_append (xs->buttons, button);
+          if (orientation == GTK_ORIENTATION_HORIZONTAL)
+            gtk_grid_attach (GTK_GRID (xs->pager), button, step * cols, 0, 1, rows);
+          else
+            gtk_grid_attach (GTK_GRID (xs->pager), button, 0, top > 0 ? 0 : step * cols,
+                             rows, 1);
+          continue;
+        }
 
       button = xfce_panel_create_toggle_button ();
       g_object_set_data (G_OBJECT (button), "xfspaces", xs);
@@ -3214,16 +3404,17 @@ xfspaces_build_buttons (Xfspaces *xs)
       else if (xfspaces_bottom_to_top (xs))
         /* texto de abajo hacia arriba: los workspaces también, el primero abajo */
         gtk_grid_attach (GTK_GRID (xs->pager), button,
-                         n / cols, step * (cols - 1 - n % cols), 1, 1);
+                         n / cols, top + step * (cols - 1 - n % cols), 1, 1);
       else
         gtk_grid_attach (GTK_GRID (xs->pager), button, n / cols, step * (n % cols), 1, 1);
     }
 
   xfspaces_attention_watch (xs);
 
-  /* Una línea entre cada par de botones, a lo largo de todas las filas. */
+  /* Una línea entre cada par de botones, a lo largo de todas las filas (y
+   * antes del vacío). */
   if (xs->separators)
-    for (c = 0; c + 1 < cols; c++)
+    for (c = 0; c + 1 < cols + (xs->spare >= 0 ? 1 : 0); c++)
       {
         GtkWidget *sep = xfspaces_separator_new (orientation);
         gint lines = (n_workspaces + cols - 1) / cols;
@@ -3288,7 +3479,9 @@ xfspaces_single_clicked (GtkButton *button,
       WnckWorkspace *workspace = li->data;
       const gchar *name = wnck_workspace_get_name (workspace);
       gint number = wnck_workspace_get_number (workspace);
-      gchar *text = name != NULL && *name != '\0'
+      gchar *text = number == xs->spare ? g_strdup_printf ("+  %s", _("Empty workspace"))
+                    : xfspaces_name_is_number (name, number) ? g_strdup (name)
+                    : name != NULL && *name != '\0'
                     ? g_strdup_printf ("%d - %s", number + 1, name)
                     : g_strdup_printf (_("Workspace %d"), number + 1);
       GtkWidget *item = gtk_check_menu_item_new_with_label (text);
@@ -3359,6 +3552,18 @@ xfspaces_build_single (Xfspaces *xs)
       GtkWidget *label = gtk_label_new (NULL);
       gchar *child = g_strdup_printf ("%d", wnck_workspace_get_number (workspace));
 
+      if (wnck_workspace_get_number (workspace) == xs->spare)
+        {
+          /* el vacío: "+" */
+          gtk_label_set_text (GTK_LABEL (label), "+");
+          gtk_widget_set_tooltip_text (label, _("Empty workspace"));
+          gtk_stack_add_named (GTK_STACK (xs->single_stack), label, child);
+          gtk_widget_show (label);
+          if (workspace == active)
+            gtk_stack_set_visible_child (GTK_STACK (xs->single_stack), label);
+          g_free (child);
+          continue;
+        }
       g_object_set_data (G_OBJECT (label), "xfspaces", xs);
       g_signal_connect_object (workspace, "name-changed",
                                G_CALLBACK (xfspaces_workspace_label), label, 0);
@@ -3740,6 +3945,7 @@ xfspaces_rebuild (gpointer data)
 
   xs->rebuild_id = 0;
   xs->lines = xfspaces_lines (xs);
+  xs->spare = xfspaces_compute_spare (xs);
   if (xs->fit_id != 0)
     {
       g_source_remove (xs->fit_id);
@@ -4022,6 +4228,38 @@ xfspaces_status_update (Xfspaces *xs)
   atk_object_set_name (gtk_widget_get_accessible (xs->status),
                        active ? _("xfspaces: active") : _("xfspaces: paused"));
   xfspaces_tooltip_refresh (xs);
+  /* en pausa no hay workspaces automáticos: el vacío vuelve a ser uno más */
+  if (xs->pager != NULL)
+    xfspaces_spare_check (xs);
+}
+
+/* El daemon escribe cuántos workspaces son fijos mientras los automáticos
+ * están activos, y borra el archivo si no. */
+static void
+xfspaces_auto_load (Xfspaces *xs)
+{
+  gchar *text = NULL;
+  gint fixed = 0;
+
+  if (g_file_get_contents (xs->auto_file, &text, NULL, NULL))
+    fixed = MAX (0, atoi (text));
+  g_free (text);
+  if (fixed != xs->auto_fixed)
+    {
+      xs->auto_fixed = fixed;
+      if (xs->pager != NULL)
+        xfspaces_spare_check (xs);
+    }
+}
+
+static void
+xfspaces_auto_file_changed (GFileMonitor      *monitor,
+                            GFile             *file,
+                            GFile             *other,
+                            GFileMonitorEvent  event,
+                            Xfspaces          *xs)
+{
+  xfspaces_auto_load (xs);
 }
 
 static void
@@ -4099,6 +4337,14 @@ xfspaces_build_status (Xfspaces *xs)
 
   xs->daemon_active = -1;
   xfspaces_status_update (xs);
+
+  xs->auto_file = g_build_filename (g_get_user_runtime_dir (), "xfspaces-auto", NULL);
+  file = g_file_new_for_path (xs->auto_file);
+  xs->auto_monitor = g_file_monitor_file (file, G_FILE_MONITOR_NONE, NULL, NULL);
+  g_object_unref (file);
+  if (xs->auto_monitor != NULL)
+    g_signal_connect (xs->auto_monitor, "changed", G_CALLBACK (xfspaces_auto_file_changed), xs);
+  xfspaces_auto_load (xs);
 }
 
 static void
@@ -4172,6 +4418,12 @@ xfspaces_free (XfcePanelPlugin *plugin,
       g_object_unref (xs->pid_monitor);
     }
   g_free (xs->pid_file);
+  if (xs->auto_monitor != NULL)
+    {
+      g_signal_handlers_disconnect_by_data (xs->auto_monitor, xs);
+      g_object_unref (xs->auto_monitor);
+    }
+  g_free (xs->auto_file);
   g_free (xs->tooltip);
 
   g_signal_handlers_disconnect_by_data (xs->channel, xs);
@@ -4222,6 +4474,7 @@ xfspaces_construct (XfcePanelPlugin *plugin)
   xs->plugin = plugin;
   xs->hover_ws = -1;
   xs->press_ws = -1;
+  xs->spare = -1;
   xs->label_scale = 1;
   xs->lines = 1;
 

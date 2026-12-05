@@ -63,6 +63,10 @@ Per-workspace desktop icons
     workspaces, xfspaces stores the icons of the one you leave and brings
     back those of the other.
 
+Automatic workspaces
+    There is always one empty workspace at the end: when you use it, another
+    one appears, and the empty ones left over at the end are removed.
+
 Usage:
     xfspaces start | stop | toggle | status   control the daemon in this session
     xfspaces daemon                           run the daemon (Autostart)
@@ -99,6 +103,13 @@ Usage:
     xfspaces icons share NAME                 NAME is shown on all workspaces
     xfspaces icons unshare NAME               NAME belongs to the current workspace again
 
+    xfspaces auto                             show the automatic workspaces status
+    xfspaces auto on | off                    turn automatic workspaces on / off
+                                              (always one empty at the end)
+    xfspaces auto fixed N                     the first N workspaces are fixed
+    xfspaces new [--move]                     go to an empty workspace (with
+                                              --move, taking the active window)
+
     xfspaces shortcuts                        show the XFCE keyboard shortcuts
                                               related to workspaces
     xfspaces --version                        show the version
@@ -120,6 +131,10 @@ NAMES_FILE = PID_FILE[:-4] + "-workspaces.json" if PID_FILE.endswith(".pid") els
 # El workspace anterior, para xfspaces back (lo anota el daemon).
 PREVIOUS_FILE = (PID_FILE[:-4] + "-previous.json" if PID_FILE.endswith(".pid")
                  else PID_FILE + ".prev")
+# Con los workspaces automáticos activos, cuántos son fijos (lo lee el plugin
+# del panel para mostrar el vacío del final como "+"). Sin el archivo, están
+# desactivados o xfspaces está en pausa.
+AUTO_RUNTIME = PID_FILE[:-4] + "-auto" if PID_FILE.endswith(".pid") else PID_FILE + ".auto"
 
 FEATURES_FILE = os.path.join(CONFIG_DIR, "features.json")
 STICKY_FILE = os.path.join(CONFIG_DIR, "sticky.json")
@@ -127,6 +142,7 @@ ASSIGN_FILE = os.path.join(CONFIG_DIR, "assign.json")
 WALLPAPER_FILE = os.path.join(CONFIG_DIR, "wallpaper.json")
 TURN_FILE = os.path.join(STATE_DIR, "wallpaper-turn.json")
 ICONS_FILE = os.path.join(CONFIG_DIR, "icons.json")
+AUTO_FILE = os.path.join(CONFIG_DIR, "auto.json")
 DESKTOPS_DIR = os.environ.get("XFSPACES_DESKTOPS",
                               _xdg("XDG_DATA_HOME", "~/.local/share", APP, "desktops"))
 
@@ -134,7 +150,7 @@ DESKTOP_CHANNEL = os.environ.get("XFSPACES_CHANNEL", "xfce4-desktop")
 FAKE_ACTIVE = os.environ.get("XFSPACES_FAKE_ACTIVE")   # solo para pruebas
 
 FEATURE_DEFAULTS = {"assign": True, "launch": True,
-                    "wallpaper": False, "icons": False,
+                    "wallpaper": False, "icons": False, "auto": False,
                     # el workspace de cada aplicación, solo para su primera ventana
                     "assign-first-only": True}
 # Al arrancar el daemon (al iniciar sesión), las ventanas ya abiertas de
@@ -147,6 +163,10 @@ LAUNCH_MAX_SECONDS = 60
 GENERIC_LAUNCHERS = {"sh", "bash", "dash", "env", "python", "python3", "perl", "java",
                      "flatpak", "snap", "gtk-launch", "exo-open", "xdg-open", "gio",
                      "sudo", "pkexec", "nohup", "setsid"}
+# Workspaces automáticos: un workspace que queda vacío se quita después de
+# este tiempo (al arrastrar una ventana de uno a otro, o mientras una
+# aplicación cierra una ventana y abre otra, parece vacío un instante).
+AUTO_REMOVE_SECONDS = 3
 WALLPAPER_MODES = {
     "per-workspace": _("per workspace"),
     "interleave": _("interleaved"),
@@ -302,6 +322,53 @@ def describe_icons():
 
 
 # ================================================================ proceso
+
+def load_auto():
+    """Workspaces automáticos: {"fixed": cuántos son fijos (al menos 1), o
+    None si todavía no se eligió}."""
+    fixed = read_json(AUTO_FILE).get("fixed")
+    ok = isinstance(fixed, int) and not isinstance(fixed, bool) and fixed >= 1
+    return {"fixed": fixed if ok else None}
+
+
+def save_auto(conf):
+    write_json(AUTO_FILE, conf)
+
+
+def describe_auto(f=None):
+    f = f or load_features()
+    if not f["auto"]:
+        return _("off")
+    fixed = load_auto()["fixed"]
+    if fixed is None:
+        return _("on")
+    return ngettext("on ({n} fixed workspace)", "on ({n} fixed workspaces)", fixed).format(n=fixed)
+
+
+def set_workspace_name(Gio, GLib, n, name):
+    """Cambia el nombre del workspace n en la lista de xfwm4 (xfconf), si no
+    lo tiene ya. Los demás nombres quedan como están."""
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    args = ("xfwm4", "/general/workspace_names")
+    try:
+        names = bus.call_sync(XF_NAME, XF_PATH, XF_IFACE, "GetProperty",
+                              GLib.Variant("(ss)", args), GLib.VariantType("(v)"),
+                              Gio.DBusCallFlags.NONE, 2000, None).unpack()[0]
+    except GLib.Error:
+        names = []
+    names = [str(x) for x in names] if isinstance(names, list) else []
+    if n < len(names) and names[n] == name:
+        return
+    names += [""] * (n + 1 - len(names))
+    names[n] = name
+    try:
+        bus.call_sync(XF_NAME, XF_PATH, XF_IFACE, "SetProperty",
+                      GLib.Variant("(ssv)", (*args, GLib.Variant(
+                          "av", [GLib.Variant("s", x) for x in names]))),
+                      None, Gio.DBusCallFlags.NONE, 2000, None)
+    except GLib.Error as e:
+        log(f"workspace_names: {e.message}")
+
 
 def running_pid():
     try:
@@ -697,6 +764,19 @@ class DesktopIcons:
 
     def ws_dir(self, n):
         return os.path.join(self.store, str(n + 1))     # carpetas 1, 2, 3... como en el panel
+
+    def has_icons(self, n):
+        """¿Tiene el workspace n íconos propios? Los guardados en su carpeta,
+        los suyos retenidos en el escritorio (abiertos) y, si es el dueño del
+        escritorio, los de ahí que no son compartidos ni retenidos de otro."""
+        if not self.enabled:
+            return False
+        if visible_entries(self.ws_dir(n)) or n in self.state["held"].values():
+            return True
+        if self.state["owner"] != n:
+            return False
+        others = set(load_icons()["shared"]) | set(self.state["held"])
+        return any(name not in others for name in visible_entries(self.desktop))
 
     def problem(self):
         """Por qué no se puede activar, o None."""
@@ -1257,6 +1337,129 @@ def run_daemon():
             Gio.FileMonitorFlags.WATCH_MOVES, None)
         fake_monitor.connect("changed", lambda *_: icons.switch(active_workspace()))
 
+    # ------------------------------------------------ workspaces automáticos
+    # Siempre un workspace vacío al final: si el último se ocupa, se agrega
+    # otro; si sobran vacíos al final, se quitan (después de un momento).
+    # Solo se agrega y se quita al final: los fondos, los íconos y las
+    # asignaciones van por número, y así nunca cambia el de ninguno.
+    auto = {"timer": None, "pending": False}
+
+    def auto_fixed():
+        """Cuántos workspaces son fijos. La primera vez, los que hay."""
+        conf = load_auto()
+        if conf["fixed"] is None:
+            conf["fixed"] = max(1, screen.get_workspace_count())
+            save_auto(conf)
+        return conf["fixed"]
+
+    def publish_auto():
+        if features["auto"]:
+            with open(AUTO_RUNTIME, "w") as f:
+                f.write(f"{auto_fixed()}\n")
+        else:
+            try:
+                os.remove(AUTO_RUNTIME)
+            except FileNotFoundError:
+                pass
+
+    def occupied(n):
+        """¿Se usa el workspace n? Si tiene ventanas (también minimizadas; no
+        las siempre visibles), íconos propios o una aplicación lanzada desde
+        él que todavía no abre su ventana. (Estar en él no basta: el vacío
+        del final sigue siéndolo mientras lo miras.)"""
+        ws = screen.get_workspace(n)
+        if ws is None:
+            return False
+        for win in screen.get_windows():
+            if (win.get_window_type() not in (Wnck.WindowType.DESKTOP, Wnck.WindowType.DOCK)
+                    and not win.is_pinned() and win.get_workspace() == ws):
+                return True
+        if icons.has_icons(n):
+            return True
+        now = time.time()
+        for sid, v in launches.items():
+            if (("sid", sid) not in used_launches and v["time"] > now - LAUNCH_MAX_SECONDS
+                    and (v["desktop"] if v["desktop"] is not None and v["desktop"] >= 0
+                         else workspace_at(v["time"])) == n):
+                return True
+        return False
+
+    def auto_target():
+        """Cuántos workspaces debería haber: los fijos o hasta el último
+        ocupado, y uno vacío más; y nunca menos que hasta el que estás
+        viendo."""
+        count = screen.get_workspace_count()
+        last = max((n for n in range(count) if occupied(n)), default=-1)
+        active = active_workspace()
+        return max(auto_fixed() + 1, last + 2, (active if active is not None else 0) + 1)
+
+    def set_count(n, reason):
+        count = screen.get_workspace_count()
+        log(reason.format(old=count, new=n))
+        screen.change_workspace_count(n)
+
+    def auto_check():
+        auto["pending"] = False
+        if not features["auto"]:
+            return False
+        count, target = screen.get_workspace_count(), auto_target()
+        if target > count:
+            # al instante: el vacío del final se ocupó
+            set_count(target, _("automatic workspaces: {old} → {new} (one empty at the end)"))
+        elif target < count and auto["timer"] is None:
+            auto["timer"] = GLib.timeout_add_seconds(AUTO_REMOVE_SECONDS, auto_remove)
+        return False
+
+    def auto_remove():
+        auto["timer"] = None
+        if features["auto"]:
+            target = auto_target()
+            if target < screen.get_workspace_count():
+                set_count(target, _("automatic workspaces: {old} → {new} (empty ones removed)"))
+        return False
+
+    def auto_changed(*_):
+        """Cambió algo que puede ocupar o vaciar un workspace: se revisa
+        cuando el ciclo quede libre (una sola vez por tanda de cambios)."""
+        if features["auto"] and not auto["pending"]:
+            auto["pending"] = True
+            GLib.idle_add(auto_check)
+
+    def auto_name(_screen, ws):
+        """Un workspace nuevo de los automáticos se llama con su número, no
+        "Área de trabajo N". Se escribe en la lista de nombres de xfwm4
+        (xfconf), solo su entrada: renombrarlo con libwnck reescribe la lista
+        entera desde su copia, que puede estar atrasada y revertir el nombre
+        de otro. Un momento después de crearse, porque xfwm4 le pone el de su
+        lista (que guarda los de workspaces ya quitados), y se comprueba otra
+        vez."""
+        n = ws.get_number()
+
+        def rename(tries):
+            if not features["auto"] or n < auto_fixed() or n >= screen.get_workspace_count():
+                return False
+            set_workspace_name(Gio, GLib, n, str(n + 1))
+            if tries > 1:
+                GLib.timeout_add(400, rename, tries - 1)
+            return False
+
+        GLib.timeout_add(300, rename, 3)
+        auto_changed()
+
+    def auto_watch(win):
+        win.connect("workspace-changed", auto_changed)
+        win.connect("state-changed", auto_changed)       # fijar o desfijar
+
+    for win in screen.get_windows():
+        auto_watch(win)
+    screen.connect("window-opened", lambda _s, win: (auto_watch(win), auto_changed()))
+    screen.connect("window-closed", auto_changed)
+    screen.connect("active-workspace-changed", auto_changed)
+    screen.connect("workspace-created", auto_name)
+    screen.connect("workspace-destroyed", auto_changed)
+    publish_auto()
+    auto_changed()
+
     # ------------------------------------------------ cambios de configuración
     def reload_features():
         new = load_features()
@@ -1269,6 +1472,8 @@ def run_daemon():
         features.update(new)
         guard.set_enabled(features["wallpaper"])
         set_icons(features["icons"])
+        publish_auto()
+        auto_changed()
         return False
 
     os.makedirs(CONFIG_DIR, exist_ok=True)
@@ -1279,6 +1484,8 @@ def run_daemon():
         names = {f.get_basename() for f in (file, other) if f is not None}
         if "features.json" in names:
             GLib.timeout_add(100, reload_features)
+        if "auto.json" in names and features["auto"]:
+            GLib.timeout_add(100, lambda: (publish_auto(), auto_check()) and False)
         if "wallpaper.json" in names and features["wallpaper"]:
             log(_("per-workspace wallpapers: {mode}").format(mode=describe_wallpaper()))
 
@@ -1299,15 +1506,15 @@ def run_daemon():
     signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, quit_)
 
     log(_("started (application workspaces: {assign}, open where launched: {launch}, "
-          "wallpapers: {wallpaper}, icons: {icons})").format(
+          "wallpapers: {wallpaper}, icons: {icons}, automatic workspaces: {auto})").format(
         assign=_("yes") if features["assign"] else _("no"),
         launch=_("yes") if features["launch"] else _("no"),
-        wallpaper=describe_wallpaper(), icons=describe_icons()))
+        wallpaper=describe_wallpaper(), icons=describe_icons(), auto=describe_auto(features)))
     try:
         Gtk.main()
     finally:
         if running_pid() in (None, os.getpid()):
-            for f in (PID_FILE, NAMES_FILE, PREVIOUS_FILE):
+            for f in (PID_FILE, NAMES_FILE, PREVIOUS_FILE, AUTO_RUNTIME):
                 try:
                     os.remove(f)
                 except FileNotFoundError:
@@ -1360,6 +1567,7 @@ def cmd_status():
     print(_("Open where launched: {state}").format(state=_("on") if f["launch"] else _("off")))
     print(_("Per-workspace wallpapers: {mode}").format(mode=describe_wallpaper()))
     print(_("Per-workspace desktop icons: {state}").format(state=describe_icons()))
+    print(_("Automatic workspaces: {state}").format(state=describe_auto(f)))
     return 0 if pid else 3
 
 
@@ -1414,6 +1622,85 @@ def cmd_back(args=()):
         invisible.realize()
         ws.activate(GdkX11.x11_get_server_time(invisible.get_window()))
         Gdk.Display.get_default().flush()
+    return 0
+
+
+# ================================================================ comandos: workspaces automáticos
+
+def cmd_auto(args):
+    f = load_features()
+    if not args:
+        print(_("Automatic workspaces: {state}").format(state=describe_auto(f)))
+        return 0
+    if args in (["on"], ["off"]):
+        set_feature("auto", args[0] == "on")
+        print(_("Automatic workspaces: {state}").format(state=describe_auto()))
+        refresh_genmon()
+        return 0
+    if len(args) == 2 and args[0] == "fixed" and args[1].isdigit() and int(args[1]) >= 1:
+        save_auto({"fixed": int(args[1])})
+        print(_("Automatic workspaces: {state}").format(state=describe_auto()))
+        refresh_genmon()
+        return 0
+    print(USAGE.strip(), file=sys.stderr)
+    return 2
+
+
+def window_on(win, ws, Wnck):
+    """¿Ocupa la ventana ese workspace? (Las siempre visibles, no.)"""
+    return (win.get_window_type() not in (Wnck.WindowType.DESKTOP, Wnck.WindowType.DOCK)
+            and not win.is_pinned() and win.get_workspace() == ws)
+
+
+def cmd_new(args):
+    """Va a un workspace vacío: el último, si está vacío (con los workspaces
+    automáticos, el de repuesto); si no, agrega uno al final. Con --move,
+    lleva la ventana activa."""
+    if args not in ([], ["--move"]):
+        print(USAGE.strip(), file=sys.stderr)
+        return 2
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    gi.require_version("GdkX11", "3.0")
+    gi.require_version("Wnck", "3.0")
+    from gi.repository import Gdk, GdkX11, Gtk, Wnck
+
+    screen = Wnck.Screen.get_default()
+    if screen is None:
+        print(_("No X11 screen."), file=sys.stderr)
+        return 1
+    screen.force_update()
+    window = screen.get_active_window() if args else None
+    if window is not None and (window.get_window_type() in (Wnck.WindowType.DESKTOP,
+                                                            Wnck.WindowType.DOCK)
+                               or window.is_pinned()):
+        window = None             # el escritorio, o una ventana que ya está en todos
+    count = screen.get_workspace_count()
+    last = screen.get_workspace(count - 1)
+    empty = not any(window_on(w, last, Wnck) for w in screen.get_windows() if w != window)
+    if not empty:
+        screen.change_workspace_count(count + 1)
+        for _attempt in range(40):
+            while Gtk.events_pending():
+                Gtk.main_iteration()
+            screen.force_update()
+            if screen.get_workspace_count() > count:
+                break
+            time.sleep(0.05)
+        last = screen.get_workspace(screen.get_workspace_count() - 1)
+        if screen.get_workspace_count() <= count:
+            print(_("Could not add a workspace."), file=sys.stderr)
+            return 1
+    invisible = Gtk.Invisible()
+    invisible.realize()
+    stamp = GdkX11.x11_get_server_time(invisible.get_window())
+    if window is not None:
+        window.move_to_workspace(last)
+    last.activate(stamp)
+    if window is not None:
+        window.activate(stamp)
+    Gdk.Display.get_default().flush()
     return 0
 
 
@@ -1633,6 +1920,7 @@ WORKSPACE_COMMAND_RE = re.compile(
     r"\bwmctrl\b.*\s-[stD]\b|\bxdotool\b.*\b(set_desktop|get_desktop)|\bxfspaces\b"
     r"|\bxfce4-panel\b.*pager")
 BACK_COMMAND_RE = re.compile(r"\bxfspaces\s+back\s*$")
+NEW_COMMAND_RE = re.compile(r"\bxfspaces\s+new(\s+--move)?\s*$")
 SHORTCUT_GROUPS = ["go", "move", "manage", "window", "command"]
 
 
@@ -1723,6 +2011,9 @@ def scan_shortcuts(names=None):
                     continue
             elif BACK_COMMAND_RE.search(value):
                 info = ("go", 106, _("Back to the previous workspace"))
+            elif NEW_COMMAND_RE.search(value):
+                info = (("move", 106, _("Move the window to an empty workspace"))
+                        if "--move" in value else ("go", 107, _("Go to an empty workspace")))
             else:
                 info = ("command", 0, value) if WORKSPACE_COMMAND_RE.search(value) else None
             if info:
@@ -1894,6 +2185,7 @@ def status_lines(active):
         state=_("on") if f["launch"] else _("off")))
     lines.append(_("Per-workspace wallpapers: {mode}").format(mode=describe_wallpaper()))
     lines.append(_("Per-workspace desktop icons: {state}").format(state=describe_icons()))
+    lines.append(_("Automatic workspaces: {state}").format(state=describe_auto(f)))
     return lines + ["", _("Click for options")]
 
 
@@ -2062,6 +2354,15 @@ def cmd_menu():
         add(Gtk.MenuItem(label=_("The desktop is empty")), sub).set_sensitive(False)
     common.set_submenu(sub)
     common.set_sensitive(f["icons"])
+    add(Gtk.SeparatorMenuItem())
+
+    # Workspaces automáticos
+    add(title(_("Automatic workspaces")))
+    auto_on = add(Gtk.CheckMenuItem(label=_("Enabled")))
+    auto_on.set_active(f["auto"])
+    auto_on.connect("toggled", lambda w: (set_feature("auto", w.get_active()), refresh_genmon()))
+    new_item = add(Gtk.MenuItem(label=_("Go to an empty workspace")))
+    new_item.connect("activate", lambda *_: cmd_new([]))
     add(Gtk.SeparatorMenuItem())
 
     # Atajos de teclado de los workspaces (de XFCE): cada uno abre donde se cambia
@@ -2933,6 +3234,45 @@ def cmd_preferences(args):
         box.pack_start(common_box, True, True, 0)
         box.connect("map", lambda *_: warning.set_visible(bool(warning.get_text())))
 
+    # ------------------------------------------------ Workspaces automáticos
+    def build_auto(nb):
+        f = load_features()
+        box = page(nb, _("Workspaces"))
+        box.pack_start(heading(_("Automatic workspaces")), False, False, 0)
+        box.pack_start(label(_("There is always one empty workspace at the end, shown as \"+\" "
+                               "in the switcher: when you use it, another one appears, and the "
+                               "empty ones left over at the end are removed after a few "
+                               "seconds."), dim=True, wrap=True), False, False, 0)
+
+        def set_on(on):
+            set_feature("auto", on)
+            refresh_genmon()
+            fixed_row.set_sensitive(on)
+        switch_row(box, _("Enabled"), f["auto"], set_on)
+
+        fixed_row = Gtk.Box(spacing=12)
+        fixed_row.pack_start(label(_("Fixed workspaces")), True, True, 0)
+        current = load_auto()["fixed"] or max(1, len(names))
+        fixed = Gtk.SpinButton.new_with_range(1, 36, 1)
+        fixed.set_value(current)
+        fixed.set_valign(Gtk.Align.CENTER)
+        fixed.connect("value-changed",
+                      lambda w: (save_auto({"fixed": int(w.get_value())}), refresh_genmon()))
+        fixed_row.pack_end(fixed, False, False, 0)
+        fixed_row.set_sensitive(f["auto"])
+        box.pack_start(fixed_row, False, False, 0)
+        box.pack_start(label(_("The first ones (like HOME and WORK) are never added or removed; "
+                               "the automatic ones come after them. Only empty workspaces at "
+                               "the end are removed: one left empty in between stays until the "
+                               "ones after it are empty too."), dim=True, wrap=True),
+                       False, False, 0)
+        box.pack_start(label(_("A workspace counts as used while it has windows (also "
+                               "minimized ones, not those always visible), its own desktop "
+                               "icons, or an application launched from it that is still "
+                               "loading. To add or remove workspaces by hand, turn this off "
+                               "first: otherwise xfspaces adjusts them again."),
+                             dim=True, wrap=True), False, False, 0)
+
     # ------------------------------------------------ Atajos
     def build_shortcuts(nb):
         box = page(nb, _("Shortcuts"))
@@ -3105,7 +3445,8 @@ def cmd_preferences(args):
         dialog.connect("response", lambda d, _r: d.destroy())
         nb = Gtk.Notebook(border_width=6)
         for build in (build_general, build_style if base else None,
-                      build_assign, build_wallpaper, build_icons, build_shortcuts):
+                      build_assign, build_wallpaper, build_icons, build_auto,
+                      build_shortcuts):
             if build:
                 build(nb)
         dialog.get_content_area().pack_start(nb, True, True, 0)
@@ -3130,6 +3471,10 @@ def main(argv):
               "menu": cmd_menu, "tooltip": cmd_tooltip, "back": cmd_back}
     if cmd == "back":
         return cmd_back(args)
+    if cmd == "new":
+        return cmd_new(args)
+    if cmd == "auto":
+        return cmd_auto(args)
     if cmd in simple and not args:
         return simple[cmd]()
     if cmd == "assign":

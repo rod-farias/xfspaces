@@ -10,8 +10,9 @@ Workspace improvements for XFCE, without modifying XFCE: a small daemon that add
 - **Workspace shortcuts.** It finds the XFCE keyboard shortcuts related to workspaces (go to one, move the window, add or remove workspaces…) and shows them in its menus and in Properties.
 - **Back to the previous workspace.** `xfspaces back`, on a keyboard shortcut, takes you to the workspace you were on before; pressed again, back to where you were.
 - **Per-workspace desktop icons.** XFCE shows the same files on the desktop of every workspace. With xfspaces, each workspace has its own: what you leave on the HOME desktop does not show up on WORK.
+- **Automatic workspaces.** There is always one empty workspace at the end, shown as "+" in the switcher: when you use it, another one appears, and the empty ones left over are removed. Your first workspaces (HOME, WORK…) stay fixed.
 
-Each feature is turned on separately. Application workspaces and open where launched come on; per-workspace wallpapers and desktop icons, off.
+Each feature is turned on separately. Application workspaces and open where launched come on; per-workspace wallpapers, desktop icons and automatic workspaces, off.
 
 The interface is in English and translated with gettext; it follows your desktop language (see [Translations](#translations)).
 
@@ -112,6 +113,7 @@ If a name does not fit (on a vertical panel, with a fixed width, in a miniature)
 | **Applications** | Application workspaces and open where launched (see below) |
 | **Wallpapers** | Per-workspace wallpapers |
 | **Icons** | Per-workspace desktop icons |
+| **Workspaces** | Automatic workspaces (see below) |
 | **Shortcuts** | The workspace keyboard shortcuts (see below) |
 
 ### The Generic Monitor icon (optional)
@@ -209,11 +211,36 @@ Details:
 - If you remove a workspace, its icons go to the desktop of the workspace you are on.
 - If you pause xfspaces, the desktop keeps the icons of the workspace you were on, and new ones are added to that workspace.
 
+### Automatic workspaces
+
+Turn them on in the xfspaces menu (*Automatic workspaces → Enabled*), in *Properties → Workspaces* or with `xfspaces auto on`. The workspaces you have at that moment become the **fixed** ones (they are never added or removed), and an empty one appears after them.
+
+From then on there is always **one empty workspace at the end**:
+
+- When you use it (you move a window there, drag one onto its "+" in the switcher, or launch an application from it), another empty one appears at once.
+- When workspaces at the end are left empty, the extra ones are removed after 3 seconds, so that only one empty workspace remains. The one you are viewing is never removed.
+
+| You want…                                 | Do this                                                     |
+|-------------------------------------------|-------------------------------------------------------------|
+| Change how many are fixed                 | *Properties → Workspaces → Fixed workspaces*, or `xfspaces auto fixed N` |
+| Go to the empty workspace                 | Click its "+", the xfspaces menu → *Go to an empty workspace*, or `xfspaces new` |
+| Take the active window to an empty workspace | `xfspaces new --move` (for a keyboard shortcut)           |
+| Stop                                      | Uncheck *Enabled*, or `xfspaces auto off`: the workspaces you have stay |
+
+Details:
+
+- **A workspace counts as used** while it has windows (minimized ones too; not those always visible), its own desktop icons (with per-workspace desktop icons on) or an application launched from it that is still loading.
+- **Only empty workspaces at the end are removed.** One left empty in between stays until the ones after it are empty too. That way no workspace changes its number, and its wallpaper, desktop icons and assigned applications stay where they were.
+- **New workspaces are named after their number** ("4", "5"…), not "Workspace 4". In the switcher the empty one is a narrow "+"; with a single button, "+" while you are on it, and *+ Empty workspace* in its list.
+- **To add or remove workspaces by hand** (in XFCE's workspace settings), turn this off first: otherwise xfspaces adjusts them again within seconds.
+- **A recreated workspace keeps its wallpaper** from the last time it existed, if it had one of its own (xfdesktop keeps it per number).
+- `xfspaces new` also works without automatic workspaces: it goes to the last workspace if it is empty, or adds one.
+
 ### Turning xfspaces on or off
 
 - **Permanently:** *Settings → Session and Startup → Application Autostart*, checkbox **"xfspaces"**. The change takes effect from the next login.
 - **Only in this session:** *Pause* in the xfspaces menu, or `xfspaces stop` and `xfspaces start`.
-- **One feature:** in the xfspaces menu or in Properties, or with `xfspaces assign on|off`, `xfspaces launch on|off`, `xfspaces wallpaper off` and `xfspaces icons on|off`.
+- **One feature:** in the xfspaces menu or in Properties, or with `xfspaces assign on|off`, `xfspaces launch on|off`, `xfspaces wallpaper off`, `xfspaces icons on|off` and `xfspaces auto on|off`.
 
 ### Commands
 
@@ -246,6 +273,11 @@ xfspaces icons on | off                  turn on / off (off gathers them all)
 xfspaces icons share NAME                NAME is shown on all workspaces
 xfspaces icons unshare NAME              NAME belongs to the current workspace again
 
+xfspaces auto                            automatic workspaces status
+xfspaces auto on | off                   turn automatic workspaces on / off
+xfspaces auto fixed N                    the first N workspaces are fixed
+xfspaces new [--move]                    go to an empty workspace (with --move, taking the active window)
+
 xfspaces shortcuts                       show the XFCE keyboard shortcuts related to workspaces
 ```
 
@@ -255,10 +287,11 @@ xfspaces shortcuts                       show the XFCE keyboard shortcuts relate
 - **Open where launched:** the daemon notes which workspace you were on at each moment, and listens to the startup notifications the panel, menus and launchers send when opening an application (`_NET_STARTUP_INFO`, with its ID, its program, its `.desktop` and sometimes its workspace). When a window appears, it finds out when and from where its application was launched, in order: by its startup ID (`_NET_STARTUP_ID`), if its notification arrived or it carries the launch time; by a recent notification of the same application (its window class, its `.desktop`'s or its program), even if the window carries no ID; or by the time its process started (`_NET_WM_PID`). If at that moment you were on another workspace, or the notification asked for another one, it moves it there.
 - **Back to the previous workspace:** the daemon notes the last workspace other than the current one in `$XDG_RUNTIME_DIR/xfspaces-previous.json`; `xfspaces back` reads it and switches there with libwnck.
 - **Attention notices:** the panel plugin asks libwnck which windows need attention (`_NET_WM_STATE_DEMANDS_ATTENTION` or the urgency hint in `WM_HINTS`) and redraws when that changes.
+- **Automatic workspaces:** the daemon watches the windows with libwnck and, when something changes, computes how many workspaces there should be (the fixed ones or up to the last used one, plus one empty) and changes the count with libwnck (`_NET_NUMBER_OF_DESKTOPS`), which xfwm4 obeys. It adds at once and removes after a delay. While they are on, it writes how many are fixed to `$XDG_RUNTIME_DIR/xfspaces-auto`, which the panel plugin reads to show the "+".
 - **Wallpapers:** the daemon listens to xfconf changes (channel `xfce4-desktop`). A change that touches a single workspace is deliberate and respected. A change that touches several workspaces at once comes from an external service: it is applied where the mode says and undone on the rest, within milliseconds, before XFCE gets to draw it.
 - **Icons:** when you switch workspaces, the daemon moves the desktop files to the folder of the workspace you leave and brings back those of the one you enter. It is a rename within the same disk: nothing is copied, it takes about 40 ms and xfdesktop draws the new icons together with the new wallpaper, without flicker. Before each step it saves its progress to disk, to finish an interrupted switch (for example, if the computer is turned off) the next time it starts.
 
-It does not modify xfwm4, xfdesktop or any system file. The settings are in `~/.config/xfspaces/` (`features.json`, `assign.json`, `wallpaper.json`, `icons.json`).
+It does not modify xfwm4, xfdesktop or any system file. The settings are in `~/.config/xfspaces/` (`features.json`, `assign.json`, `wallpaper.json`, `icons.json`, `auto.json`).
 
 ## Limitations
 
@@ -269,6 +302,7 @@ It does not modify xfwm4, xfdesktop or any system file. The settings are in `~/.
 - **A service that changes the wallpaper of a single workspace** is taken as a deliberate change and always respected.
 - **Icons are split by moving real files.** A program that stores a path to a desktop file (for example, "recent documents") will not find it while you are on another workspace.
 - **The `~/.local/share/xfspaces/desktops` folder must be on the same disk as the desktop**; otherwise xfspaces does not turn per-workspace desktop icons on.
+- **Automatic workspaces are only added and removed at the end.** Unlike GNOME, an empty workspace in between is not removed while there are used ones after it.
 - **X11 only.** It does not work in a Wayland session.
 
 ## Translations
@@ -293,6 +327,7 @@ In [tests/](tests/) (their messages are in Spanish):
 - `menu-test.py`: the xfspaces menu with simulated keyboard and mouse.
 - `test-launch.py`: open where launched, with an isolated daemon and its own windows, also launched from a `.desktop` as from a menu. **It switches workspaces** for a few seconds and at the end goes back to the original one.
 - `test-back.py`: `xfspaces back`, with an isolated daemon. **It switches workspaces** for a moment and at the end goes back to the original one.
+- `test-auto.py`: automatic workspaces, with an isolated daemon and its own windows. **It adds and removes workspaces at the end** for about half a minute and at the end leaves their count, their names and the active workspace as they were.
 - `test-attention.py`: the attention notices on your real panel: a test window on the next workspace asks for attention, and each panel is captured before, with and after the notice. It does not switch workspaces.
 - `visual-test.sh`: records the screen while Variety changes the wallpaper and looks for flashes. **It changes your real wallpaper** during the test and at the end asks Variety to put the original image back.
 - `visual-icons.sh`: records the screen while switching workspaces with test icons and measures how long they take to change. Your desktop files are not moved, but **it switches workspaces and hides your windows** for a few seconds.
