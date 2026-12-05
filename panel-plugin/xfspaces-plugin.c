@@ -64,6 +64,7 @@
 #define DEFAULT_ICONS_ROW    FALSE   /* panel horizontal: los íconos en una fila */
 #define DEFAULT_HIDE_PINNED  TRUE    /* sin las ventanas que están en todos los workspaces */
 #define DEFAULT_WINDOW_MENU  TRUE    /* clic derecho en un ícono: el menú de su ventana */
+#define DEFAULT_ICONS_DRAG   TRUE    /* arrastrar un ícono a otro workspace */
 #define DEFAULT_HIDE_MINIMIZED TRUE  /* sin las ventanas minimizadas (si no, atenuadas) */
 #define MINIMIZED_ALPHA      0.45
 /* Separación: relleno a los lados de cada workspace (izquierda y derecha en un
@@ -183,6 +184,7 @@ typedef struct
   gboolean         icons_row;     /* en ella, panel horizontal: todo en una fila */
   gboolean         hide_pinned;   /* y sin las ventanas siempre visibles */
   gboolean         window_menu;   /* y con el menú de la ventana en el clic derecho */
+  gboolean         icons_drag;    /* y arrastrando un ícono se mueve su ventana */
   gboolean         hide_minimized;/* y sin las ventanas minimizadas */
   gint             padding;       /* separación de los botones; -1: la del tema */
   gint             icons_padding; /* separación en la vista de íconos; -1: la por defecto */
@@ -276,6 +278,7 @@ xfspaces_load_settings (Xfspaces *xs)
   GET (icons_row,   "icons-single-row",  xfconf_channel_get_bool, DEFAULT_ICONS_ROW);
   GET (hide_pinned, "icons-hide-pinned", xfconf_channel_get_bool, DEFAULT_HIDE_PINNED);
   GET (window_menu, "icons-window-menu", xfconf_channel_get_bool, DEFAULT_WINDOW_MENU);
+  GET (icons_drag,  "icons-drag",        xfconf_channel_get_bool, DEFAULT_ICONS_DRAG);
   GET (hide_minimized, "icons-hide-minimized", xfconf_channel_get_bool, DEFAULT_HIDE_MINIMIZED);
   GET (padding,     "button-padding",    xfspaces_get_number, -1);
   GET (icons_padding, "icons-padding",   xfspaces_get_number, -1);
@@ -2144,8 +2147,10 @@ xfspaces_mini_motion (GtkWidget      *area,
 {
   xfspaces_mini_set_hover (xs, xfspaces_mini_workspace_at (xs, event->x, event->y));
 
-  /* arrastrar una ventana (no las fijas, que están en todos) */
+  /* arrastrar una ventana (no las fijas, que están en todos; en la vista de
+   * íconos, si se pide) */
   if (xs->press_window != NULL && !xs->dragging
+      && (!xs->mini_icons || xs->icons_drag)
       && !wnck_window_is_pinned (xs->press_window)
       && gtk_drag_check_threshold (area, (gint) xs->press_x, (gint) xs->press_y,
                                    (gint) event->x, (gint) event->y))

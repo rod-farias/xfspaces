@@ -1354,7 +1354,7 @@ PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   # en ella, sin las ventanas que están en todos los workspaces
                   "icons-hide-pinned": True,
                   # en ella, el clic derecho en un ícono abre el menú de la ventana
-                  "icons-window-menu": True,
+                  "icons-window-menu": True, "icons-drag": True,
                   # y sin las ventanas minimizadas (si no, se ven atenuadas)
                   "icons-hide-minimized": True,
                   # separación a los lados de cada workspace, en píxeles (-1: la
@@ -1659,6 +1659,15 @@ def cmd_preferences(args):
                             lambda w, _p: panel_set(f"{base}/icons-window-menu", w.get_active()))
         grid_row("Clic derecho en un ícono: opciones de la ventana", window_menu)
         window_menu_label = grid.get_child_at(0, row - 1)
+
+        icons_drag = Gtk.Switch(active=conf["icons-drag"])
+        icons_drag.connect("notify::active",
+                           lambda w, _p: panel_set(f"{base}/icons-drag", w.get_active()))
+        grid_row("Arrastrar un ícono a otro workspace mueve su ventana", icons_drag)
+        icons_drag_label = grid.get_child_at(0, row - 1)
+        icons_drag_label.set_tooltip_text(
+            "Sin esta opción, un ícono no se puede arrastrar: así no se mueve una "
+            "ventana sin querer al hacer clic.")
         window_menu_label.set_tooltip_text(
             "Minimizar, maximizar, mover a otro workspace, cerrar… Fuera de los "
             "íconos, el clic derecho sigue abriendo el menú del panel.")
@@ -1779,7 +1788,7 @@ def cmd_preferences(args):
             for w in (icons_row_label, icons_row):
                 w.set_visible(icons and not vertical)
             for w in (hide_pinned_label, hide_pinned, hide_minimized_label, hide_minimized,
-                      window_menu_label, window_menu):
+                      window_menu_label, window_menu, icons_drag_label, icons_drag):
                 w.set_visible(icons)
             for w in (numbering_label, numbering):
                 w.set_visible(buttons or ((miniatures or icons) and mini_names.get_active()))
@@ -1799,7 +1808,8 @@ def cmd_preferences(args):
             for w in (look_label, look, click_label, click, rows_label, rows,
                       mini_names_label, mini_names, mini_bg_label, mini_bg,
                       icons_row_label, icons_row, hide_pinned_label, hide_pinned,
-                      window_menu_label, window_menu, hide_minimized_label, hide_minimized,
+                      window_menu_label, window_menu, icons_drag_label, icons_drag,
+                      hide_minimized_label, hide_minimized,
                       numbering_label, padding_label, padding,
                       numbering, fixed_label, fixed, width_label, angle_label, angle):
                 w.set_sensitive(pager)
