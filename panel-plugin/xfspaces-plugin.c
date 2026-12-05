@@ -90,6 +90,10 @@ static const gchar *default_backdrops[] = {
  * poco más cortas que el panel. */
 #define SEPARATOR_ALPHA      0.25
 #define SEPARATOR_MARGIN     4
+/* Entre miniaturas, el espacio a lo largo del panel: 1 px, o con separador,
+ * la línea con 1 px libre a cada lado. */
+#define MINI_GAP             1
+#define MINI_GAP_SEPARATOR   3
 
 /* Estilo personalizado de los botones: fondo, fondo con el mouse encima, letra
  * y color de la letra, para el botón del workspace activo y para los demás. Cada uno es una cadena en
@@ -565,6 +569,12 @@ xfspaces_mini_inner (Xfspaces           *xs,
     }
 }
 
+static gint
+xfspaces_mini_gap (Xfspaces *xs)
+{
+  return xs->separators ? MINI_GAP_SEPARATOR : MINI_GAP;
+}
+
 /* ¿Vista de íconos en una fila? Solo en un panel horizontal. */
 static gboolean
 xfspaces_icons_row (Xfspaces *xs)
@@ -593,20 +603,21 @@ xfspaces_mini_rect (Xfspaces     *xs,
     }
   gint per = (count + lines - 1) / lines;
   gint line = n / per, pos = n % per;
+  gint gap = xfspaces_mini_gap (xs);   /* a lo largo del panel */
 
   if (xfspaces_orientation (xs) == GTK_ORIENTATION_HORIZONTAL)
     {
-      r->width = (w - (per - 1)) / per;
+      r->width = (w - (per - 1) * gap) / per;
       r->height = (h - (lines - 1)) / lines;
-      r->x = pos * (r->width + 1);
+      r->x = pos * (r->width + gap);
       r->y = line * (r->height + 1);
     }
   else
     {
       r->width = (w - (lines - 1)) / lines;
-      r->height = (h - (per - 1)) / per;
+      r->height = (h - (per - 1) * gap) / per;
       r->x = line * (r->width + 1);
-      r->y = pos * (r->height + 1);
+      r->y = pos * (r->height + gap);
     }
 }
 
@@ -1624,6 +1635,41 @@ xfspaces_mini_draw (GtkWidget *area,
         }
     }
 
+  /* los separadores: entre cada workspace y el siguiente de su línea, en el
+   * medio del espacio entre ellos, más cortos que el panel */
+  if (xs->separators)
+    {
+      gboolean horizontal = xfspaces_orientation (xs) == GTK_ORIENTATION_HORIZONTAL;
+      GdkRGBA line = fg;
+
+      line.alpha = SEPARATOR_ALPHA;
+      gdk_cairo_set_source_rgba (cr, &line);
+      cairo_set_line_width (cr, 1);
+      for (n = 0; n + 1 < count; n++)
+        {
+          GdkRectangle a, b;
+
+          xfspaces_mini_rect (xs, w, h, n, &a);
+          xfspaces_mini_rect (xs, w, h, n + 1, &b);
+          if (horizontal && a.y == b.y && b.x > a.x + a.width)
+            {
+              gdouble x = (a.x + a.width + b.x) / 2.0;
+
+              x = floor (x) + 0.5;
+              cairo_move_to (cr, x, a.y + SEPARATOR_MARGIN);
+              cairo_line_to (cr, x, a.y + a.height - SEPARATOR_MARGIN);
+            }
+          else if (!horizontal && a.x == b.x && b.y > a.y + a.height)
+            {
+              gdouble y = floor ((a.y + a.height + b.y) / 2.0) + 0.5;
+
+              cairo_move_to (cr, a.x + SEPARATOR_MARGIN, y);
+              cairo_line_to (cr, a.x + a.width - SEPARATOR_MARGIN, y);
+            }
+        }
+      cairo_stroke (cr);
+    }
+
   /* la ventana arrastrada, bajo el puntero */
   if (xs->dragging && xs->press_window != NULL && xs->press_ws >= 0)
     {
@@ -1932,7 +1978,7 @@ xfspaces_icons_row_layout (Xfspaces *xs)
       r.width = MAX (h, left + icons_w + (icons_w > 0 ? 6 : 0)) + 2 * xfspaces_padding (xs);
       g_array_append_val (xs->row_rects, r);
       g_array_append_val (xs->row_left, left);
-      x += r.width + 1;
+      x += r.width + xfspaces_mini_gap (xs);
     }
 
   if (layout != NULL)
@@ -1941,7 +1987,7 @@ xfspaces_icons_row_layout (Xfspaces *xs)
         pango_font_description_free (fonts[st]);
       g_object_unref (layout);
     }
-  gtk_widget_set_size_request (xs->pager, MAX (1, x - 1), -1);
+  gtk_widget_set_size_request (xs->pager, MAX (1, x - xfspaces_mini_gap (xs)), -1);
 }
 
 /* Cambió algo de las ventanas o los workspaces. */
@@ -1998,12 +2044,15 @@ xfspaces_miniature_size (Xfspaces *xs)
       return;
     }
   /* y la separación a los lados de cada uno, a lo largo del panel */
+  /* (y, con separadores, el espacio para ellos) */
   if (mode == XFCE_PANEL_PLUGIN_MODE_HORIZONTAL)
     gtk_widget_set_size_request (xs->pager, (gint) (size / xs->rows * ratio * cols)
-                                            + 2 * xfspaces_padding (xs) * cols, -1);
+                                            + 2 * xfspaces_padding (xs) * cols
+                                            + (cols - 1) * (xfspaces_mini_gap (xs) - MINI_GAP), -1);
   else if (mode == XFCE_PANEL_PLUGIN_MODE_VERTICAL)
     gtk_widget_set_size_request (xs->pager, -1, (gint) (size / xs->rows / ratio * cols)
-                                                + 2 * xfspaces_padding (xs) * cols);
+                                                + 2 * xfspaces_padding (xs) * cols
+                                                + (cols - 1) * (xfspaces_mini_gap (xs) - MINI_GAP));
   else
     gtk_widget_set_size_request (xs->pager, -1, (gint) (size / cols / ratio * xs->rows));
 }

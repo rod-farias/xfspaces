@@ -1355,7 +1355,9 @@ PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   "icons-hide-pinned": True,
                   # separación a los lados de cada workspace, en píxeles (-1: la
                   # por defecto de la vista, ICONS_PADDING en la de íconos)
-                  "button-padding": -1}
+                  "button-padding": -1,
+                  # líneas tenues entre los workspaces y en los bordes del plugin
+                  "separators": False}
 ICONS_PADDING = 6
 LABEL_ANGLES = [(270, "De arriba hacia abajo"), (90, "De abajo hacia arriba"),
                 (0, "Horizontal")]
@@ -1649,6 +1651,15 @@ def cmd_preferences(args):
                 panel_set(f"{base}/button-padding", int(w.get_value()))
         padding.set_value(conf["button-padding"] if padding_set else padding_default())
         padding.connect("value-changed", padding_changed)
+
+        separators = Gtk.Switch(active=conf["separators"])
+        separators.connect("notify::active",
+                           lambda w, _p: panel_set(f"{base}/separators", w.get_active()))
+        grid_row("Separadores entre los workspaces", separators)
+        grid.get_child_at(0, row - 1).set_tooltip_text(
+            "Una línea delgada, del color de la letra del panel, tenue, entre los "
+            "workspaces y en los bordes del plugin (en un panel horizontal, el "
+            "izquierdo y el derecho; en uno vertical, el de arriba y el de abajo).")
 
         def width_changed(*_):
             value = int(width.get_value()) if fixed.get_active() else 0
@@ -1966,17 +1977,6 @@ def cmd_preferences(args):
         custom.connect("toggled", lambda w: (panel_set(f"{base}/custom-style", w.get_active()),
                                              sync()))
         sync()
-
-        # Independiente del estilo: también con el del sistema.
-        box.pack_start(Gtk.Separator(margin_top=6, margin_bottom=6), False, False, 0)
-        box.pack_start(heading("Separadores"), False, False, 0)
-        switch_row(box, "Líneas entre los botones y en los bordes del plugin",
-                   panel_get(f"{base}/separators", False),
-                   lambda on: panel_set(f"{base}/separators", on))
-        box.pack_start(label("Una línea delgada, del color de la letra del panel, tenue. "
-                             "En un panel horizontal los bordes son el izquierdo y el "
-                             "derecho; en uno vertical, el de arriba y el de abajo.",
-                             dim=True, wrap=True), False, False, 0)
 
     def activate(application):
         windows = application.get_windows()
