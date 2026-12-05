@@ -100,7 +100,9 @@ DESKTOP_CHANNEL = os.environ.get("XFSPACES_CHANNEL", "xfce4-desktop")
 FAKE_ACTIVE = os.environ.get("XFSPACES_FAKE_ACTIVE")   # solo para pruebas
 
 FEATURE_DEFAULTS = {"sticky": True, "assign": True, "launch": True,
-                    "wallpaper": False, "icons": False}
+                    "wallpaper": False, "icons": False,
+                    # el workspace de cada aplicación, solo para su primera ventana
+                    "assign-first-only": True}
 # Al arrancar el daemon (al iniciar sesión), las ventanas ya abiertas de
 # procesos más nuevos que esto también se llevan a su workspace.
 ASSIGN_STARTUP_SECONDS = 60
@@ -925,9 +927,9 @@ def run_daemon():
 
     # ------------------------------------------------ workspace de cada aplicación
     def assign_target(win):
-        """El workspace al que va la ventana, o None. Solo la primera ventana
-        de la aplicación (las siguientes quedan donde se abran), y no las fijas
-        (están en todos)."""
+        """El workspace al que va la ventana, o None. Normalmente solo la
+        primera ventana de la aplicación (las siguientes quedan donde se
+        abran), y no las fijas (están en todos)."""
         if not features["assign"] or not is_candidate(win) or win.is_sticky():
             return None
         key = key_of(win)
@@ -937,7 +939,8 @@ def run_daemon():
         ws = screen.get_workspace(rule["workspace"])
         if ws is None or win.get_workspace() == ws:
             return None
-        if any(w != win and is_candidate(w) and key_of(w) == key for w in screen.get_windows()):
+        if features["assign-first-only"] and any(
+                w != win and is_candidate(w) and key_of(w) == key for w in screen.get_windows()):
             return None
         return ws
 
@@ -2193,12 +2196,68 @@ def cmd_preferences(args):
         f = load_features()
         box = page(nb, "Aplicaciones")
         box.pack_start(heading("Workspace de cada aplicación"), False, False, 0)
-        box.pack_start(label("La primera ventana de cada aplicación se abre en su workspace, "
-                             "aunque la lances desde otro o se inicie sola al iniciar sesión. "
-                             "Las siguientes quedan donde las abras. También se elige con el "
-                             "clic derecho en un ícono del selector (vista de íconos).",
-                             dim=True, wrap=True), False, False, 0)
+        box.pack_start(label("Cada aplicación de la lista se abre en su workspace, aunque la "
+                             "lances desde otro o se inicie sola al iniciar sesión. También se "
+                             "elige con el clic derecho en un ícono del selector (vista de "
+                             "íconos).", dim=True, wrap=True), False, False, 0)
         switch_row(box, "Activado", f["assign"], after(lambda on: set_feature("assign", on)))
+
+        # Solo la primera ventana: desmarcarlo lleva también las ventanas que abras
+        # a propósito en otro workspace; se pide confirmar y queda una advertencia.
+        first_row = Gtk.Box(spacing=12)
+        first_row.pack_start(label("Solo la primera ventana de cada aplicación"), True, True, 0)
+        first_only = Gtk.Switch(active=f["assign-first-only"], valign=Gtk.Align.CENTER)
+        first_row.pack_end(first_only, False, False, 0)
+        box.pack_start(first_row, False, False, 0)
+        # marcado, la descripción; desmarcado, la advertencia en su lugar
+        first_desc = indented(label(
+            "Las ventanas siguientes de la aplicación quedan donde las abras.",
+            dim=True, wrap=True))
+        first_desc.set_no_show_all(True)
+        first_desc.set_visible(f["assign-first-only"])
+        box.pack_start(first_desc, False, False, 0)
+        first_warning = Gtk.Box(spacing=6, margin_start=18)
+        first_warning.pack_start(Gtk.Image.new_from_icon_name(
+            "dialog-warning-symbolic", Gtk.IconSize.MENU), False, False, 0)
+        first_warning.pack_start(label(
+            "Todas las ventanas de estas aplicaciones van a su workspace, también las que "
+            "abras a propósito en otro: puede provocar comportamientos indeseados en las "
+            "ventanas.", dim=True, wrap=True), True, True, 0)
+        first_warning.set_no_show_all(True)
+        first_warning.get_children()[0].show()
+        first_warning.get_children()[1].show()
+        first_warning.set_visible(not f["assign-first-only"])
+        box.pack_start(first_warning, False, False, 0)
+        reverting = [False]
+
+        def first_only_changed(w, _p):
+            if reverting[0]:
+                return
+            if not w.get_active():
+                ask = Gtk.MessageDialog(
+                    transient_for=w.get_toplevel(), modal=True,
+                    message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.NONE,
+                    text="Desmarcar esta opción puede provocar comportamientos indeseados "
+                         "en las ventanas")
+                ask.format_secondary_text(
+                    "Cada ventana nueva de las aplicaciones de la lista se moverá a su "
+                    "workspace, también las que abras a propósito en otro (por ejemplo, una "
+                    "segunda ventana de Firefox).")
+                ask.add_button("_Cancelar", Gtk.ResponseType.CANCEL)
+                ask.add_button("_Desmarcar", Gtk.ResponseType.OK)
+                ask.set_default_response(Gtk.ResponseType.CANCEL)
+                answer = ask.run()
+                ask.destroy()
+                if answer != Gtk.ResponseType.OK:
+                    reverting[0] = True
+                    w.set_active(True)
+                    reverting[0] = False
+                    return
+            set_feature("assign-first-only", w.get_active())
+            refresh_genmon()
+            first_warning.set_visible(not w.get_active())
+            first_desc.set_visible(w.get_active())
+        first_only.connect("notify::active", first_only_changed)
         switch_row(box, "Abrir donde se lanzó", f["launch"],
                    after(lambda on: set_feature("launch", on)))
         box.pack_start(indented(label(

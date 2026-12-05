@@ -90,7 +90,7 @@ Las ventanas nuevas de una aplicación recordada se abren ya marcadas. Las venta
 | Que vuelva a abrirse donde la lances | Desmarca esa opción, Propiedades → *Olvidar*, el menú del pin, o `xfspaces assign forget <app>` |
 | Ver la lista                      | Pasa el mouse sobre el pin, o `xfspaces assign list`                      |
 
-Solo se lleva la primera ventana de la aplicación: las siguientes quedan donde las abras (una segunda ventana de Firefox en otro workspace, por ejemplo). Al iniciar sesión, si una aplicación se abrió antes que el daemon, igual se lleva a su workspace si su proceso arrancó hace menos de un minuto; así, reiniciar el daemon no mueve las ventanas que ya tenías. El workspace que estás viendo no cambia.
+Solo se lleva la primera ventana de la aplicación: las siguientes quedan donde las abras (una segunda ventana de Firefox en otro workspace, por ejemplo). Se puede cambiar en Propiedades → *Aplicaciones* → *Solo la primera ventana de cada aplicación*: desmarcada, todas las ventanas nuevas de esas aplicaciones van a su workspace, también las que abras a propósito en otro; el diálogo pide confirmarlo y deja una advertencia. Al iniciar sesión, si una aplicación se abrió antes que el daemon, igual se lleva a su workspace si su proceso arrancó hace menos de un minuto; así, reiniciar el daemon no mueve las ventanas que ya tenías. El workspace que estás viendo no cambia.
 
 ### Abrir donde se lanzó
 
