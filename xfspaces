@@ -93,6 +93,9 @@ Usage:
     xfspaces icons share NAME                 NAME is shown on all workspaces
     xfspaces icons unshare NAME               NAME belongs to the current workspace again
 
+    xfspaces shortcuts                        show the XFCE keyboard shortcuts
+                                              related to workspaces
+
 WS is a workspace name (e.g. HOME) or its number counting from 1.
 """)
 
@@ -1554,6 +1557,160 @@ def toggle_shared(name, on):
     save_icons(conf)
 
 
+# ================================================================ atajos de teclado
+
+SHORTCUTS_CHANNEL = "xfce4-keyboard-shortcuts"
+# Los programas donde se cambian: los del gestor de ventanas (xfwm4) y los de
+# comandos (Teclado → Atajos de aplicaciones).
+SHORTCUTS_SETTINGS = {"xfwm4": "xfwm4-settings", "command": "xfce4-keyboard-settings"}
+# Comandos que tienen que ver con workspaces.
+WORKSPACE_COMMAND_RE = re.compile(
+    r"\bwmctrl\b.*\s-[stD]\b|\bxdotool\b.*\b(set_desktop|get_desktop)|\bxfspaces\b"
+    r"|\bxfce4-panel\b.*pager")
+SHORTCUT_GROUPS = ["go", "move", "manage", "window", "command"]
+
+
+def shortcut_group_title(group):
+    return {"go": _("Go to a workspace"), "move": _("Move the window"),
+            "manage": _("Add and remove workspaces"), "window": _("Window"),
+            "command": _("Commands")}[group]
+
+
+def xfwm_shortcut(action, names):
+    """(grupo, orden, etiqueta) de una acción de xfwm4 relacionada con
+    workspaces; None si no lo es. Las de un workspace que no existe: "missing"."""
+    m = re.fullmatch(r"(move_window_)?workspace_(\d+)_key", action)
+    if m:
+        n = int(m.group(2))
+        if n > len(names):
+            return "missing"
+        name = ws_label(n - 1, names)
+        if m.group(1):
+            return "move", n, _("Move the window to workspace {n} ({name})").format(n=n, name=name)
+        return "go", n, _("Go to workspace {n} ({name})").format(n=n, name=name)
+    fixed = {
+        "next_workspace_key": ("go", 100, _("Next workspace")),
+        "prev_workspace_key": ("go", 101, _("Previous workspace")),
+        "up_workspace_key": ("go", 102, _("Workspace above")),
+        "down_workspace_key": ("go", 103, _("Workspace below")),
+        "left_workspace_key": ("go", 104, _("Workspace on the left")),
+        "right_workspace_key": ("go", 105, _("Workspace on the right")),
+        "move_window_next_workspace_key": ("move", 100, _("Move the window to the next workspace")),
+        "move_window_prev_workspace_key": ("move", 101,
+                                           _("Move the window to the previous workspace")),
+        "move_window_up_workspace_key": ("move", 102, _("Move the window to the workspace above")),
+        "move_window_down_workspace_key": ("move", 103,
+                                           _("Move the window to the workspace below")),
+        "move_window_left_workspace_key": ("move", 104,
+                                           _("Move the window to the workspace on the left")),
+        "move_window_right_workspace_key": ("move", 105,
+                                            _("Move the window to the workspace on the right")),
+        "add_workspace_key": ("manage", 1, _("Add a workspace")),
+        "add_adjacent_workspace_key": ("manage", 2, _("Add a workspace next to the current one")),
+        "del_workspace_key": ("manage", 3, _("Remove the last workspace")),
+        "del_active_workspace_key": ("manage", 4, _("Remove the current workspace")),
+        "stick_window_key": ("window", 1, _("Always on visible workspace (on / off)")),
+    }
+    if action in fixed:
+        return fixed[action]
+    if "workspace" in action:                   # una acción nueva de xfwm4
+        return "window", 50, action
+    return None
+
+
+def read_channel(channel):
+    """Las propiedades de un canal de xfconf: {propiedad: valor (texto)}."""
+    try:
+        out = subprocess.run(["xfconf-query", "-c", channel, "-l", "-v"],
+                             capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    props = {}
+    for line in out.splitlines():
+        parts = line.split(None, 1)
+        if parts:
+            props[parts[0]] = parts[1].strip() if len(parts) > 1 else ""
+    return props
+
+
+def scan_shortcuts(names=None):
+    """Los atajos de teclado de XFCE relacionados con workspaces: los del gestor
+    de ventanas (ir, mover la ventana, agregar y quitar workspaces…) y los
+    comandos que los usan. Devuelve (atajos, omitidos): cada atajo es un dict
+    con kind (xfwm4 o command), group, label, accel (como en xfconf) y keys
+    (para leer); omitidos, cuántos son de workspaces que no existen."""
+    names = names if names is not None else workspace_names()
+    props = read_channel(SHORTCUTS_CHANNEL)
+    found, missing = [], 0
+    for section, kind in (("xfwm4", "xfwm4"), ("commands", "command")):
+        # los personalizados rigen si override es true; si no, los de fábrica
+        use = "custom" if props.get(f"/{section}/custom/override", "true") == "true" else "default"
+        prefix = f"/{section}/{use}/"
+        for prop, value in props.items():
+            if not prop.startswith(prefix) or prop == prefix + "override" or not value:
+                continue
+            accel = prop[len(prefix):]
+            if kind == "xfwm4":
+                info = xfwm_shortcut(value, names)
+                if info == "missing":
+                    missing += 1
+                    continue
+            else:
+                info = ("command", 0, value) if WORKSPACE_COMMAND_RE.search(value) else None
+            if info:
+                group, order, label = info
+                found.append({"kind": kind, "group": group, "order": order, "label": label,
+                              "accel": accel, "keys": accel_text(accel)})
+    found.sort(key=lambda s: (SHORTCUT_GROUPS.index(s["group"]), s["order"], s["label"]))
+    return found, missing
+
+
+def accel_text(accel):
+    """Un atajo de xfconf (<Primary><Alt>KP_1) para leer: Ctrl+Alt+Num 1."""
+    mods = re.findall(r"<(\w+)>", accel)
+    key = re.sub(r"<\w+>", "", accel)
+    names = {"Primary": "Ctrl", "Control": "Ctrl", "Alt": "Alt", "Super": "Super",
+             "Shift": "Shift", "Meta": "Meta", "Hyper": "Hyper", "Mod4": "Super"}
+    arrows = {"Left": "←", "Right": "→", "Up": "↑", "Down": "↓"}
+    if key.startswith("KP_"):
+        key = "Num " + arrows.get(key[3:], key[3:])
+    else:
+        key = arrows.get(key, key.upper() if len(key) == 1 else key.replace("_", " "))
+    return "+".join([names.get(m, m) for m in mods] + [key])
+
+
+def open_shortcut_settings(kind="xfwm4"):
+    subprocess.Popen([SHORTCUTS_SETTINGS[kind]], start_new_session=True,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def cmd_shortcuts(args):
+    shortcuts, missing = scan_shortcuts()
+    if args == ["--tsv"]:
+        # para el plugin del panel: tipo, título del grupo, etiqueta y atajo
+        for s in shortcuts:
+            print("\t".join((s["kind"], shortcut_group_title(s["group"]), s["label"],
+                             s["accel"])))
+        return 0
+    if args:
+        print(USAGE.strip(), file=sys.stderr)
+        return 2
+    if not shortcuts:
+        print(_("There are no workspace shortcuts."))
+    width = max((len(s["keys"]) for s in shortcuts), default=0)
+    group = None
+    for s in shortcuts:
+        if s["group"] != group:
+            group = s["group"]
+            print(("\n" if s is not shortcuts[0] else "") + shortcut_group_title(group))
+        print(f"  {s['keys']:<{width}}  {s['label']}")
+    if missing:
+        print("\n" + ngettext("({n} more shortcut is for a workspace that does not exist.)",
+                              "({n} more shortcuts are for workspaces that do not exist.)",
+                              missing).format(n=missing))
+    return 0
+
+
 # ================================================================ panel
 
 ICON = "view-pin-symbolic"
@@ -1620,6 +1777,37 @@ def cmd_genmon():
     print(f"<iconclick>{escape(os.path.abspath(__file__))} menu</iconclick>")
     print(f"<tool>{escape(chr(10).join(lines))}</tool>")
     return 0
+
+
+def shortcuts_menu(Gtk):
+    """Un submenú con los atajos de teclado de los workspaces, por grupo, con
+    la tecla a la derecha. Cada uno abre la configuración donde se cambia."""
+    sub = Gtk.Menu()
+    shortcuts, missing = scan_shortcuts()
+    group = None
+    for s in shortcuts:
+        if s["group"] != group:
+            if group is not None:
+                sub.append(Gtk.SeparatorMenuItem())
+            group = s["group"]
+            title = Gtk.MenuItem(label=shortcut_group_title(group))
+            title.set_sensitive(False)
+            sub.append(title)
+        item = Gtk.MenuItem(label=s["label"])
+        key, mods = Gtk.accelerator_parse(s["accel"])
+        if key:
+            item.get_child().set_accel(key, mods)
+        item.connect("activate", lambda _w, kind=s["kind"]: open_shortcut_settings(kind))
+        sub.append(item)
+    if not shortcuts:
+        none = Gtk.MenuItem(label=_("There are no workspace shortcuts."))
+        none.set_sensitive(False)
+        sub.append(none)
+    sub.append(Gtk.SeparatorMenuItem())
+    edit = Gtk.MenuItem(label=_("Configure shortcuts…"))
+    edit.connect("activate", lambda _w: open_shortcut_settings("xfwm4"))
+    sub.append(edit)
+    return sub
 
 
 def cmd_menu():
@@ -1737,6 +1925,11 @@ def cmd_menu():
         add(Gtk.MenuItem(label=_("The desktop is empty")), sub).set_sensitive(False)
     common.set_submenu(sub)
     common.set_sensitive(f["icons"])
+    add(Gtk.SeparatorMenuItem())
+
+    # Atajos de teclado de los workspaces (de XFCE): cada uno abre donde se cambia
+    keys_item = add(Gtk.MenuItem(label=_("Workspace shortcuts")))
+    keys_item.set_submenu(shortcuts_menu(Gtk))
 
     menu.show_all()
     menu.connect("deactivate", lambda *_: GLib.idle_add(Gtk.main_quit))
@@ -2594,6 +2787,51 @@ def cmd_preferences(args):
         box.pack_start(common_box, True, True, 0)
         box.connect("map", lambda *_: warning.set_visible(bool(warning.get_text())))
 
+    # ------------------------------------------------ Atajos
+    def build_shortcuts(nb):
+        box = page(nb, _("Shortcuts"))
+        box.pack_start(heading(_("Workspace shortcuts")), False, False, 0)
+        box.pack_start(label(_("The XFCE keyboard shortcuts related to workspaces. Those of the "
+                               "window manager are changed in Settings → Window Manager → "
+                               "Keyboard; the commands, in Settings → Keyboard → Application "
+                               "Shortcuts."), dim=True, wrap=True), False, False, 0)
+        shortcuts, missing = scan_shortcuts(names)
+        grid = Gtk.Grid(row_spacing=4, column_spacing=18, margin_start=6, margin_end=6)
+        row = 0
+        group = None
+        for s in shortcuts:
+            if s["group"] != group:
+                group = s["group"]
+                title = heading(shortcut_group_title(group))
+                title.set_margin_top(0 if row == 0 else 8)
+                grid.attach(title, 0, row, 2, 1)
+                row += 1
+            name = label(s["label"])
+            name.set_hexpand(True)
+            name.set_margin_start(12)
+            keys = label(s["keys"], dim=True)
+            keys.set_halign(Gtk.Align.END)
+            grid.attach(name, 0, row, 1, 1)
+            grid.attach(keys, 1, row, 1, 1)
+            row += 1
+        if not shortcuts:
+            grid.attach(label(_("There are no workspace shortcuts."), dim=True), 0, 0, 2, 1)
+        inner = Gtk.Box(border_width=6)
+        inner.pack_start(grid, True, True, 0)
+        box.pack_start(scrolled(inner, 220), True, True, 0)
+        if missing:
+            box.pack_start(label(ngettext(
+                "{n} more shortcut is for a workspace that does not exist.",
+                "{n} more shortcuts are for workspaces that do not exist.",
+                missing).format(n=missing), dim=True, wrap=True), False, False, 0)
+        buttons = Gtk.Box(spacing=6)
+        for text, kind in ((_("Window manager shortcuts…"), "xfwm4"),
+                           (_("Application shortcuts…"), "command")):
+            button = Gtk.Button(label=text)
+            button.connect("clicked", lambda _b, k=kind: open_shortcut_settings(k))
+            buttons.pack_start(button, False, False, 0)
+        box.pack_start(buttons, False, False, 0)
+
     # ------------------------------------------------ Estilo (plugin del panel)
     def build_style(nb):
         box = page(nb, _("Style"))
@@ -2678,7 +2916,7 @@ def cmd_preferences(args):
         dialog.connect("response", lambda d, _r: d.destroy())
         nb = Gtk.Notebook(border_width=6)
         for build in (build_general, build_style if base else None,
-                      build_assign, build_wallpaper, build_icons):
+                      build_assign, build_wallpaper, build_icons, build_shortcuts):
             if build:
                 build(nb)
         dialog.get_content_area().pack_start(nb, True, True, 0)
@@ -2714,6 +2952,8 @@ def main(argv):
         return cmd_icons(args)
     if cmd == "preferences":
         return cmd_preferences(args)
+    if cmd == "shortcuts":
+        return cmd_shortcuts(args)
     print(USAGE.strip(), file=sys.stderr)
     return 2
 

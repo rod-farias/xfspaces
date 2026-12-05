@@ -7,6 +7,7 @@ Mejoras de workspaces para XFCE, sin modificar XFCE: un pequeño daemon que agre
 - **Workspace de cada aplicación.** Una aplicación se abre siempre en su workspace, aunque la lances desde otro y te cambies mientras carga, o se inicie sola al iniciar sesión. O siempre visible, en todos los workspaces: en XFCE, la opción *"Siempre en el espacio de trabajo visible"* del menú de una ventana se pierde al cerrarla; con xfspaces, cada ventana nueva de esa aplicación se abre ya marcada.
 - **Abrir donde se lanzó.** Si lanzas una aplicación y te cambias de workspace mientras carga, su ventana se abre en el workspace donde la lanzaste, no en el que estás viendo.
 - **Fondos por workspace.** Los servicios de fondos de pantalla (Variety, WallpaperDownloader, wallutils, tus propios scripts) ponen la misma imagen en todos los workspaces. xfspaces decide dónde se aplica cada fondo nuevo: en algunos workspaces, por turnos, o solo en el que estás viendo.
+- **Atajos de workspaces.** Encuentra los atajos de teclado de XFCE relacionados con los workspaces (ir a uno, mover la ventana, agregar o quitar workspaces…) y los muestra en sus menús y en Propiedades.
 - **Íconos por workspace.** XFCE muestra los mismos archivos en el escritorio de todos los workspaces. Con xfspaces, cada workspace tiene los suyos: lo que dejas en el escritorio de CASA no aparece en TRABAJO.
 
 Cada característica se activa por separado. El workspace de cada aplicación y abrir donde se lanzó vienen activados; los fondos y los íconos por workspace, desactivados.
@@ -64,7 +65,7 @@ Un selector de workspaces como el *Selector de áreas de trabajo* de XFCE: un cl
 
 A su izquierda, un pin muestra el estado de xfspaces: blanco si está activo, atenuado si está en pausa. Se puede ocultar en *Propiedades → General*, salvo si también ocultas el selector: entonces el pin es todo el plugin.
 
-Su menú (clic derecho en el plugin; en la vista de íconos, fuera de los íconos) tiene **Propiedades** y **Configuración de los workspaces…**, que abre la configuración de XFCE para agregar, quitar o renombrar workspaces.
+Su menú (clic derecho en el plugin; en la vista de íconos, fuera de los íconos) tiene **Propiedades**, **Atajos de workspaces** (ver abajo) y **Configuración de los workspaces…**, que abre la configuración de XFCE para agregar, quitar o renombrar workspaces.
 
 #### Vistas
 
@@ -81,7 +82,7 @@ En la vista de **íconos**:
 
 - El tamaño se ajusta a la cantidad de aplicaciones y a las filas de íconos que caben. En un panel horizontal se pueden poner **todos en una sola fila**: cada workspace se ensancha según sus aplicaciones y el nombre va a la izquierda.
 - Se pueden ocultar los íconos de las ventanas **siempre visibles** y los de las **minimizadas** (si no se ocultan, las minimizadas se ven atenuadas). Si no caben todos, el último lugar muestra "+N".
-- **Clic derecho en un ícono** abre el menú de su ventana (minimizar, mover a otro workspace, cerrar…) y, al final, *Abrir siempre en este workspace*, *Siempre visible (en todos los workspaces)*, *Configuración de los workspaces…* y *Propiedades*. Se puede desactivar.
+- **Clic derecho en un ícono** abre el menú de su ventana (minimizar, mover a otro workspace, cerrar…) y, al final, *Abrir siempre en este workspace*, *Siempre visible (en todos los workspaces)*, *Atajos de workspaces*, *Configuración de los workspaces…* y *Propiedades*. Se puede desactivar.
 - **Arrastrar un ícono** a otro workspace mueve su ventana. Se puede desactivar.
 - Viene con 6 píxeles de separación entre los workspaces.
 
@@ -107,6 +108,7 @@ Si un nombre no cabe (en un panel vertical, con ancho fijo, en una miniatura), s
 | **Aplicaciones** | El workspace de cada aplicación y abrir donde se lanzó (ver abajo) |
 | **Fondos** | Los fondos por workspace |
 | **Íconos** | Los íconos del escritorio por workspace |
+| **Atajos** | Los atajos de teclado de los workspaces (ver abajo) |
 
 ### El ícono de Generic Monitor (opcional)
 
@@ -136,6 +138,18 @@ Se activa o desactiva en *Propiedades → Aplicaciones*, en el menú de xfspaces
 - Solo actúa si la ventana aparece hasta un minuto después de lanzar la aplicación.
 - Solo con su primera ventana: si después abres otra (por ejemplo, Ctrl+N en Firefox) en el workspace donde estás, se queda ahí.
 - Las aplicaciones que tienen su propio workspace van a ese.
+
+### Atajos de workspaces
+
+xfspaces lee los atajos de teclado de XFCE (canal `xfce4-keyboard-shortcuts`) y muestra los relacionados con los workspaces: los del gestor de ventanas (ir a un workspace, al de arriba o al de la izquierda…, mover la ventana, agregar o quitar workspaces, siempre en el workspace visible) y los comandos que usan workspaces (`wmctrl`, `xdotool`, `xfspaces`). Los workspaces se muestran con su nombre; los atajos de workspaces que no existen se cuentan, pero no se listan.
+
+Están en:
+
+- el submenú *Atajos de workspaces* del menú de xfspaces, del menú del plugin y del menú de cada ícono (vista de íconos), con la tecla a la derecha; un clic en uno abre la configuración donde se cambia;
+- la pestaña *Atajos* de Propiedades, con botones a los atajos del gestor de ventanas y a los de aplicaciones;
+- `xfspaces shortcuts`.
+
+Se cambian en el mismo XFCE: *Configuración → Gestor de ventanas → Teclado*, o *Configuración → Teclado → Atajos de aplicaciones* para los comandos.
 
 ### Fondos por workspace
 
@@ -216,6 +230,8 @@ xfspaces icons                           estado de los íconos por workspace
 xfspaces icons on | off                  activa / desactiva (off los junta todos)
 xfspaces icons share NOMBRE              NOMBRE se ve en todos los workspaces
 xfspaces icons unshare NOMBRE            NOMBRE vuelve a ser del workspace actual
+
+xfspaces shortcuts                       muestra los atajos de teclado de XFCE relacionados con los workspaces
 ```
 
 ## Cómo funciona

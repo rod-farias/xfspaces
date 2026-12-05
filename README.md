@@ -7,6 +7,7 @@ Workspace improvements for XFCE, without modifying XFCE: a small daemon that add
 - **Application workspaces.** An application always opens on its workspace, even if you launch it from another one and switch while it loads, or it starts on its own at login. Or always visible, on all workspaces: in XFCE, the *"Always on Visible Workspace"* option of a window's menu is lost when the window closes; with xfspaces, every new window of that application opens already checked.
 - **Open where launched.** If you launch an application and switch workspaces while it loads, its window opens on the workspace where you launched it, not on the one you are viewing.
 - **Per-workspace wallpapers.** Wallpaper services (Variety, WallpaperDownloader, wallutils, your own scripts) put the same image on every workspace. xfspaces decides where each new wallpaper is applied: on some workspaces, in turns, or only on the one you are viewing.
+- **Workspace shortcuts.** It finds the XFCE keyboard shortcuts related to workspaces (go to one, move the window, add or remove workspaces…) and shows them in its menus and in Properties.
 - **Per-workspace desktop icons.** XFCE shows the same files on the desktop of every workspace. With xfspaces, each workspace has its own: what you leave on the HOME desktop does not show up on WORK.
 
 Each feature is turned on separately. Application workspaces and open where launched come on; per-workspace wallpapers and desktop icons, off.
@@ -64,7 +65,7 @@ A workspace switcher like XFCE's *Workspace Switcher*: a click switches workspac
 
 On its left, a pin shows the xfspaces status: white when active, dimmed when paused. It can be hidden in *Properties → General*, except when you also hide the switcher: then the pin is the whole plugin.
 
-Its menu (right-click on the plugin; in the icons view, outside the icons) has **Properties** and **Workspace settings…**, which opens the XFCE settings to add, remove or rename workspaces.
+Its menu (right-click on the plugin; in the icons view, outside the icons) has **Properties**, **Workspace shortcuts** (see below) and **Workspace settings…**, which opens the XFCE settings to add, remove or rename workspaces.
 
 #### Views
 
@@ -81,7 +82,7 @@ In the **icons** view:
 
 - The size adapts to the number of applications and to the rows of icons that fit. On a horizontal panel they can all go **in a single row**: each workspace widens with its applications and the name goes on the left.
 - The icons of **always visible** and **minimized** windows can be hidden (if not hidden, minimized ones are dimmed). If they do not all fit, the last spot shows "+N".
-- **Right-click on an icon** opens its window's menu (minimize, move to another workspace, close…) and, at the end, *Always open on this workspace*, *Always visible (on all workspaces)*, *Workspace settings…* and *Properties*. It can be turned off.
+- **Right-click on an icon** opens its window's menu (minimize, move to another workspace, close…) and, at the end, *Always open on this workspace*, *Always visible (on all workspaces)*, *Workspace shortcuts*, *Workspace settings…* and *Properties*. It can be turned off.
 - **Dragging an icon** to another workspace moves its window. It can be turned off.
 - It comes with 6 pixels of spacing between workspaces.
 
@@ -107,6 +108,7 @@ If a name does not fit (on a vertical panel, with a fixed width, in a miniature)
 | **Applications** | Application workspaces and open where launched (see below) |
 | **Wallpapers** | Per-workspace wallpapers |
 | **Icons** | Per-workspace desktop icons |
+| **Shortcuts** | The workspace keyboard shortcuts (see below) |
 
 ### The Generic Monitor icon (optional)
 
@@ -136,6 +138,18 @@ Turn it on or off in *Properties → Applications*, in the xfspaces menu or with
 - It only acts if the window appears within a minute of launching the application.
 - Only with its first window: if you then open another one (for example, Ctrl+N in Firefox) on the workspace you are on, it stays there.
 - Applications that have their own workspace go to it.
+
+### Workspace shortcuts
+
+xfspaces reads the XFCE keyboard shortcuts (channel `xfce4-keyboard-shortcuts`) and shows those related to workspaces: those of the window manager (go to a workspace, the one above or on the left…, move the window, add or remove workspaces, always on visible workspace) and the commands that use workspaces (`wmctrl`, `xdotool`, `xfspaces`). Workspaces are shown with their name; shortcuts for workspaces that do not exist are counted but not listed.
+
+They are in:
+
+- the *Workspace shortcuts* submenu of the xfspaces menu, of the plugin's menu and of the menu of each icon (icons view), with the key on the right; clicking one opens the settings where it is changed;
+- the *Shortcuts* tab of Properties, with buttons to the window manager shortcuts and the application shortcuts;
+- `xfspaces shortcuts`.
+
+They are changed in XFCE itself: *Settings → Window Manager → Keyboard*, or *Settings → Keyboard → Application Shortcuts* for commands.
 
 ### Per-workspace wallpapers
 
@@ -216,6 +230,8 @@ xfspaces icons                           status of per-workspace desktop icons
 xfspaces icons on | off                  turn on / off (off gathers them all)
 xfspaces icons share NAME                NAME is shown on all workspaces
 xfspaces icons unshare NAME              NAME belongs to the current workspace again
+
+xfspaces shortcuts                       show the XFCE keyboard shortcuts related to workspaces
 ```
 
 ## How it works

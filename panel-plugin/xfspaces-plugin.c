@@ -35,6 +35,9 @@
 
 #define PANEL_CHANNEL        "xfce4-panel"
 #define WORKSPACE_SETTINGS   "xfwm4-workspace-settings"
+/* donde se cambian los atajos: los del gestor de ventanas y los de comandos */
+#define SHORTCUTS_XFWM4      "xfwm4-settings"
+#define SHORTCUTS_COMMANDS   "xfce4-keyboard-settings"
 
 /* Valores por defecto del selector nativo (en X11). */
 #define DEFAULT_SCROLLING    TRUE
@@ -2205,6 +2208,122 @@ xfspaces_assign_toggled (GtkCheckMenuItem *item,
 static void xfspaces_configure (XfcePanelPlugin *plugin, Xfspaces *xs);
 static void xfspaces_open_workspace_settings (GtkMenuItem *item, Xfspaces *xs);
 
+/* ---- atajos de teclado de los workspaces: los busca el programa xfspaces
+ * ("xfspaces shortcuts --tsv"), que también los traduce */
+
+static void
+xfspaces_open_shortcut_settings (GtkMenuItem *item,
+                                 gpointer     data)
+{
+  const gchar *program = g_object_get_data (G_OBJECT (item), "xfspaces-settings");
+  gchar *argv[] = { (gchar *) program, NULL };
+  GError *error = NULL;
+
+  if (!g_spawn_async (NULL, argv, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, &error))
+    {
+      g_warning ("xfspaces: %s", error->message);
+      g_error_free (error);
+    }
+}
+
+/* Un ítem que abre la configuración de los atajos (program). */
+static GtkWidget *
+xfspaces_shortcut_item (const gchar *text,
+                        const gchar *accel,
+                        const gchar *program)
+{
+  GtkWidget *item = gtk_menu_item_new_with_label (text);
+  guint key = 0;
+  GdkModifierType mods = 0;
+
+  if (accel != NULL)
+    gtk_accelerator_parse (accel, &key, &mods);
+  if (key != 0)
+    gtk_accel_label_set_accel (GTK_ACCEL_LABEL (gtk_bin_get_child (GTK_BIN (item))), key, mods);
+  g_object_set_data_full (G_OBJECT (item), "xfspaces-settings", g_strdup (program), g_free);
+  g_signal_connect (item, "activate", G_CALLBACK (xfspaces_open_shortcut_settings), NULL);
+  return item;
+}
+
+/* Llena el submenú con los atajos, por grupo y con la tecla a la derecha. */
+static void
+xfspaces_fill_shortcuts (GtkMenuItem *parent,
+                         gpointer     data)
+{
+  GtkWidget *menu = gtk_menu_item_get_submenu (parent);
+  gchar *program = xfspaces_find_program ();
+  gchar *argv[] = { program, "shortcuts", "--tsv", NULL };
+  gchar *out = NULL, *group = NULL;
+  GList *children, *li;
+  gboolean any = FALSE;
+
+  children = gtk_container_get_children (GTK_CONTAINER (menu));
+  for (li = children; li != NULL; li = li->next)
+    gtk_widget_destroy (li->data);
+  g_list_free (children);
+
+  if (program != NULL
+      && g_spawn_sync (NULL, argv, NULL, G_SPAWN_STDERR_TO_DEV_NULL, NULL, NULL, &out, NULL,
+                       NULL, NULL) && out != NULL)
+    {
+      gchar **lines = g_strsplit (out, "\n", -1);
+      gchar **line;
+
+      for (line = lines; *line != NULL; line++)
+        {
+          /* tipo, grupo, etiqueta y atajo */
+          gchar **f = g_strsplit (*line, "\t", 4);
+
+          if (g_strv_length (f) == 4)
+            {
+              if (g_strcmp0 (group, f[1]) != 0)
+                {
+                  GtkWidget *title = gtk_menu_item_new_with_label (f[1]);
+
+                  if (group != NULL)
+                    gtk_menu_shell_append (GTK_MENU_SHELL (menu), gtk_separator_menu_item_new ());
+                  gtk_widget_set_sensitive (title, FALSE);
+                  gtk_menu_shell_append (GTK_MENU_SHELL (menu), title);
+                  g_free (group);
+                  group = g_strdup (f[1]);
+                }
+              gtk_menu_shell_append (GTK_MENU_SHELL (menu), xfspaces_shortcut_item (
+                f[2], f[3], g_strcmp0 (f[0], "command") == 0 ? SHORTCUTS_COMMANDS
+                                                             : SHORTCUTS_XFWM4));
+              any = TRUE;
+            }
+          g_strfreev (f);
+        }
+      g_strfreev (lines);
+    }
+  if (!any)
+    {
+      GtkWidget *none = gtk_menu_item_new_with_label (_("There are no workspace shortcuts."));
+
+      gtk_widget_set_sensitive (none, FALSE);
+      gtk_menu_shell_append (GTK_MENU_SHELL (menu), none);
+    }
+  gtk_menu_shell_append (GTK_MENU_SHELL (menu), gtk_separator_menu_item_new ());
+  gtk_menu_shell_append (GTK_MENU_SHELL (menu),
+                         xfspaces_shortcut_item (_("Configure shortcuts…"), NULL, SHORTCUTS_XFWM4));
+  gtk_widget_show_all (menu);
+  g_free (group);
+  g_free (out);
+  g_free (program);
+}
+
+/* "Atajos de workspaces", con su submenú: se llena al pasar el mouse, así
+ * muestra siempre los atajos actuales. */
+static GtkWidget *
+xfspaces_shortcuts_item (void)
+{
+  GtkWidget *item = gtk_menu_item_new_with_mnemonic (_("Workspace _shortcuts"));
+
+  gtk_menu_item_set_submenu (GTK_MENU_ITEM (item), gtk_menu_new ());
+  g_signal_connect (item, "select", G_CALLBACK (xfspaces_fill_shortcuts), NULL);
+  return item;
+}
+
 /* "Configuración de los workspaces…", en el menú del panel y en el de cada
  * ícono. */
 static GtkWidget *
@@ -2242,6 +2361,7 @@ xfspaces_properties_menu_item (Xfspaces  *xs,
 
   g_signal_connect (item, "activate", G_CALLBACK (xfspaces_properties_activate), xs);
   gtk_menu_shell_append (GTK_MENU_SHELL (menu), gtk_separator_menu_item_new ());
+  gtk_menu_shell_append (GTK_MENU_SHELL (menu), xfspaces_shortcuts_item ());
   gtk_menu_shell_append (GTK_MENU_SHELL (menu), xfspaces_workspace_settings_item (xs));
   gtk_menu_shell_append (GTK_MENU_SHELL (menu), item);
   gtk_widget_show_all (menu);
@@ -3978,6 +4098,9 @@ xfspaces_construct (XfcePanelPlugin *plugin)
 
   xfce_panel_plugin_menu_show_configure (plugin);
   item = xfspaces_workspace_settings_item (xs);
+  xfce_panel_plugin_menu_insert_item (plugin, GTK_MENU_ITEM (item));
+  gtk_widget_show (item);
+  item = xfspaces_shortcuts_item ();
   xfce_panel_plugin_menu_insert_item (plugin, GTK_MENU_ITEM (item));
   gtk_widget_show (item);
 
