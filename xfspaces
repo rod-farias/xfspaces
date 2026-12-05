@@ -1836,9 +1836,10 @@ def cmd_preferences(args):
     # ------------------------------------------------ Estilo (plugin del panel)
     def build_style(nb):
         box = page(nb, "Estilo")
-        box.pack_start(heading("Estilo de los botones"), False, False, 0)
-        box.pack_start(label("Se aplica a la vista de botones (no a las miniaturas).",
-                             dim=True, wrap=True), False, False, 0)
+        box.pack_start(heading("Estilo del selector"), False, False, 0)
+        box.pack_start(label("Se aplica a los botones, al botón único y a las miniaturas. "
+                             "En las miniaturas, un fondo con transparencia tiñe el fondo "
+                             "de pantalla.", dim=True, wrap=True), False, False, 0)
         system = Gtk.RadioButton.new_with_label(None, "El del sistema")
         custom = Gtk.RadioButton.new_with_label_from_widget(system, "Personalizado")
         custom.set_active(panel_get(f"{base}/custom-style", False))

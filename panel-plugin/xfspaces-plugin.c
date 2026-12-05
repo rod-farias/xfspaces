@@ -939,6 +939,91 @@ xfspaces_bg_surface (Xfspaces *xs,
   return g_ptr_array_index (xs->bg_surfaces, n);
 }
 
+/* Los colores de una miniatura en un estado (activo o no): los del tema o,
+ * con el estilo personalizado, los elegidos en la pestaña Estilo. */
+typedef struct
+{
+  GdkRGBA fill;        /* el workspace (opaco) */
+  GdkRGBA hover;       /* el workspace con el mouse encima (opaco) */
+  GdkRGBA text;        /* el nombre y los bordes de las ventanas (opaco) */
+  GdkRGBA tint;        /* capa sobre el fondo de pantalla */
+  GdkRGBA hover_tint;  /* y otra más con el mouse encima */
+  GdkRGBA border;      /* el borde del activo */
+} XfspacesMiniColors;
+
+static GdkRGBA xfspaces_over (const GdkRGBA *top, const GdkRGBA *bottom);
+static GdkRGBA xfspaces_auto_hover (const GdkRGBA *bg, const GdkRGBA *text);
+
+static const gchar *
+xfspaces_custom (Xfspaces *xs,
+                 guint     st,
+                 guint     at,
+                 GdkRGBA  *color)
+{
+  const gchar *value = xs->custom_style ? xs->style[st][at] : NULL;
+
+  if (value == NULL || *value == '\0' || (color != NULL && !gdk_rgba_parse (color, value)))
+    return NULL;
+  return value;
+}
+
+static void
+xfspaces_mini_colors (Xfspaces            *xs,
+                      guint                st,
+                      const GdkRGBA       *panel,
+                      const GdkRGBA       *fg,
+                      const GdkRGBA       *selected,
+                      XfspacesMiniColors  *c)
+{
+  gboolean active = st == STYLE_ACTIVE;
+  GdkRGBA bg, hover, color;
+  gboolean has_bg = xfspaces_custom (xs, st, STYLE_BACKGROUND, &bg) != NULL;
+  gboolean has_hover = xfspaces_custom (xs, st, STYLE_HOVER, &hover) != NULL;
+  gboolean has_color = xfspaces_custom (xs, st, STYLE_COLOR, &color) != NULL;
+
+  /* el workspace: un poco distinto del panel; el activo, con el color de
+   * selección del tema; o el fondo elegido, sobre el panel */
+  c->fill = has_bg ? xfspaces_over (&bg, panel)
+                   : active ? xfspaces_mix (panel, selected, 0.5) : xfspaces_mix (panel, fg, 0.08);
+  c->text = has_color ? xfspaces_over (&color, &c->fill) : *fg;
+
+  /* con el mouse encima: el elegido; si no, con estilo personalizado, uno
+   * calculado para que el nombre se siga leyendo; con el del tema, más claro
+   * hacia la letra */
+  if (has_hover)
+    c->hover = xfspaces_over (&hover, panel);
+  else if (has_bg || has_color)
+    c->hover = xfspaces_auto_hover (&c->fill, &c->text);
+  else
+    c->hover = xfspaces_mix (&c->fill, fg, 0.15);
+
+  /* sobre el fondo de pantalla: el fondo elegido como capa (con su
+   * transparencia); sin él, los inactivos se atenúan hacia el panel */
+  if (has_bg)
+    c->tint = bg;
+  else
+    {
+      c->tint = *panel;
+      c->tint.alpha = active ? 0 : 0.3;
+    }
+  if (has_hover)
+    c->hover_tint = hover;
+  else
+    {
+      c->hover_tint = c->text;
+      c->hover_tint.alpha = 0.15;
+    }
+
+  /* el borde del activo: el color de selección o, con un fondo elegido, ese
+   * fondo sin transparencia */
+  c->border = *selected;
+  if (has_bg)
+    {
+      c->border = bg;
+      c->border.alpha = 1;
+    }
+}
+
 /* El nombre del workspace dentro de su miniatura, centrado y sobre una franja
  * del color del workspace para que se lea encima de las ventanas. Todas las
  * miniaturas usan la misma forma: el texto completo con la letra del panel o
@@ -947,20 +1032,23 @@ xfspaces_bg_surface (Xfspaces *xs,
 typedef enum { NAME_FULL, NAME_NUMBER, NAME_SHORT } XfspacesNameForm;
 static const gdouble name_scales[] = { 1.0, 0.85, 0.7 };
 
-/* Prepara el layout con el nombre del workspace n en esa forma y escala. */
+/* Prepara el layout con el nombre del workspace n en esa forma y escala, con
+ * la letra de su estado (fonts[STYLE_ACTIVE] o fonts[STYLE_INACTIVE]). */
 static void
-xfspaces_mini_name_layout (Xfspaces         *xs,
-                           PangoLayout      *layout,
-                           gint              base_size,
-                           gint              n,
-                           XfspacesNameForm  form,
-                           gdouble           scale,
-                           gint              max_w)
+xfspaces_mini_name_layout (Xfspaces                    *xs,
+                           PangoLayout                 *layout,
+                           PangoFontDescription *const *fonts,
+                           gint                         n,
+                           XfspacesNameForm             form,
+                           gdouble                      scale,
+                           gint                         max_w)
 {
   WnckWorkspace *workspace = wnck_screen_get_workspace (xs->screen, n);
   const gchar *name = workspace != NULL ? wnck_workspace_get_name (workspace) : NULL;
-  PangoFontDescription *font = pango_font_description_copy (
-    pango_context_get_font_description (pango_layout_get_context (layout)));
+  gboolean active = workspace != NULL && workspace == wnck_screen_get_active_workspace (xs->screen);
+  PangoFontDescription *font = pango_font_description_copy (fonts[active ? STYLE_ACTIVE
+                                                                         : STYLE_INACTIVE]);
+  gint base_size = pango_font_description_get_size (font);
   gchar *text;
 
   if (form == NAME_NUMBER || name == NULL || *name == '\0')
@@ -970,7 +1058,12 @@ xfspaces_mini_name_layout (Xfspaces         *xs,
   else
     text = g_strdup (name);
 
-  pango_font_description_set_size (font, (gint) (base_size * scale));
+  if (base_size <= 0)
+    base_size = 10 * PANGO_SCALE;
+  if (pango_font_description_get_size_is_absolute (font))
+    pango_font_description_set_absolute_size (font, base_size * scale);
+  else
+    pango_font_description_set_size (font, (gint) (base_size * scale));
   pango_layout_set_font_description (layout, font);
   pango_layout_set_text (layout, text, -1);
   pango_layout_set_width (layout, form == NAME_SHORT ? max_w * PANGO_SCALE : -1);
@@ -983,9 +1076,9 @@ xfspaces_mini_name_layout (Xfspaces         *xs,
 /* Busca la forma y la escala en que caben todos los nombres en miniaturas de
  * max_w × max_h. FALSE si ninguna. */
 static gboolean
-xfspaces_mini_name_fit (Xfspaces         *xs,
-                        PangoLayout      *layout,
-                        gint              base_size,
+xfspaces_mini_name_fit (Xfspaces                    *xs,
+                        PangoLayout                 *layout,
+                        PangoFontDescription *const *fonts,
                         gint              max_w,
                         gint              max_h,
                         XfspacesNameForm *form,
@@ -1005,7 +1098,7 @@ xfspaces_mini_name_fit (Xfspaces         *xs,
           continue;
         for (n = 0; n < count; n++)
           {
-            xfspaces_mini_name_layout (xs, layout, base_size, n, forms[f], name_scales[i], max_w);
+            xfspaces_mini_name_layout (xs, layout, fonts, n, forms[f], name_scales[i], max_w);
             pango_layout_get_pixel_size (layout, &tw, &th);
             if (tw > max_w || th > max_h)
               break;
@@ -1055,9 +1148,10 @@ xfspaces_mini_draw (GtkWidget *area,
   GdkRGBA fg, panel = { 0.2, 0.2, 0.2, 1 }, selected, *bg;
   GList *stacked = wnck_screen_get_windows_stacked (xs->screen), *li;
   PangoLayout *layout = NULL;
+  PangoFontDescription *fonts[N_STYLE_STATES] = { NULL, NULL };
   XfspacesNameForm form = NAME_FULL;
   gdouble scale = 1;
-  gint base_size = 0;
+  guint st;
 
   /* colores del panel y del tema */
   gtk_style_context_get_color (ctx, gtk_style_context_get_state (ctx), &fg);
@@ -1082,12 +1176,24 @@ xfspaces_mini_draw (GtkWidget *area,
       GdkRectangle r;
 
       layout = gtk_widget_create_pango_layout (area, NULL);
-      base_size = pango_font_description_get_size (
-        pango_context_get_font_description (pango_layout_get_context (layout)));
-      if (base_size <= 0)
-        base_size = 10 * PANGO_SCALE;
+      /* la letra del panel o, con el estilo personalizado, la elegida para
+       * ese estado (lo que no diga, como el tamaño, queda como el del panel) */
+      for (st = 0; st < N_STYLE_STATES; st++)
+        {
+          const gchar *custom = xs->custom_style ? xs->style[st][STYLE_FONT] : NULL;
+
+          fonts[st] = pango_font_description_copy (
+            pango_context_get_font_description (pango_layout_get_context (layout)));
+          if (custom != NULL && *custom != '\0')
+            {
+              PangoFontDescription *chosen = pango_font_description_from_string (custom);
+
+              pango_font_description_merge (fonts[st], chosen, TRUE);
+              pango_font_description_free (chosen);
+            }
+        }
       xfspaces_mini_rect (xs, w, h, 0, &r);
-      if (!xfspaces_mini_name_fit (xs, layout, base_size, r.width - 4, r.height - 2,
+      if (!xfspaces_mini_name_fit (xs, layout, fonts, r.width - 4, r.height - 2,
                                    &form, &scale))
         g_clear_object (&layout);
     }
@@ -1096,6 +1202,8 @@ xfspaces_mini_draw (GtkWidget *area,
     {
       WnckWorkspace *workspace = wnck_screen_get_workspace (xs->screen, n);
       gboolean is_active = workspace == active;
+      gboolean hover = n == xs->hover_ws;
+      XfspacesMiniColors c;
       GdkRectangle r, wr;
       GdkRGBA fill, win_fill;
 
@@ -1103,32 +1211,26 @@ xfspaces_mini_draw (GtkWidget *area,
       if (r.width <= 0 || r.height <= 0)
         continue;
 
-      /* el workspace: un poco distinto del panel; el activo, con el color de
-       * selección del tema; con el mouse encima (o de destino al arrastrar), más
-       * claro hacia la letra */
-      fill = is_active ? xfspaces_mix (&panel, &selected, 0.5) : xfspaces_mix (&panel, &fg, 0.08);
-      if (n == xs->hover_ws)
-        fill = xfspaces_mix (&fill, &fg, 0.15);
+      xfspaces_mini_colors (xs, is_active ? STYLE_ACTIVE : STYLE_INACTIVE,
+                            &panel, &fg, &selected, &c);
+      fill = hover ? c.hover : c.fill;
       gdk_cairo_set_source_rgba (cr, &fill);
       cairo_rectangle (cr, r.x, r.y, r.width, r.height);
       cairo_fill (cr);
       if (xs->mini_wallpaper)
         {
-          /* el fondo de pantalla; los inactivos, atenuados hacia el panel, y el
-           * del mouse encima, más claro hacia la letra */
+          /* el fondo de pantalla, teñido con su capa (la del mouse encima, si
+           * está) */
           cairo_set_source_surface (cr, xfspaces_bg_surface (xs, n, r.width, r.height,
                                                              gtk_widget_get_scale_factor (area)),
                                     r.x, r.y);
           cairo_paint (cr);
-          if (!is_active)
+          gdk_cairo_set_source_rgba (cr, &c.tint);
+          cairo_rectangle (cr, r.x, r.y, r.width, r.height);
+          cairo_fill (cr);
+          if (hover)
             {
-              xfspaces_cairo_color (cr, &panel, 0.3);
-              cairo_rectangle (cr, r.x, r.y, r.width, r.height);
-              cairo_fill (cr);
-            }
-          if (n == xs->hover_ws)
-            {
-              xfspaces_cairo_color (cr, &fg, 0.15);
+              gdk_cairo_set_source_rgba (cr, &c.hover_tint);
               cairo_rectangle (cr, r.x, r.y, r.width, r.height);
               cairo_fill (cr);
             }
@@ -1137,7 +1239,7 @@ xfspaces_mini_draw (GtkWidget *area,
       cairo_save (cr);
       cairo_rectangle (cr, r.x, r.y, r.width, r.height);
       cairo_clip (cr);
-      win_fill = xfspaces_mix (&fill, &fg, 0.25);
+      win_fill = xfspaces_mix (&fill, &c.text, 0.25);
       for (li = stacked; li != NULL; li = li->next)
         if (xfspaces_mini_shows (li->data, workspace)
             && !(xs->dragging && li->data == xs->press_window))
@@ -1149,12 +1251,12 @@ xfspaces_mini_draw (GtkWidget *area,
             if (xs->mini_wallpaper)
               f.alpha = 0.6;
             xfspaces_mini_window_rect (xs, li->data, &r, &wr);
-            xfspaces_mini_draw_window (cr, li->data, &wr, &f, &fg);
+            xfspaces_mini_draw_window (cr, li->data, &wr, &f, &c.text);
           }
       if (layout != NULL)
         {
-          xfspaces_mini_name_layout (xs, layout, base_size, n, form, scale, r.width - 4);
-          xfspaces_mini_draw_name (cr, layout, &r, &fill, &fg);
+          xfspaces_mini_name_layout (xs, layout, fonts, n, form, scale, r.width - 4);
+          xfspaces_mini_draw_name (cr, layout, &r, &fill, &c.text);
         }
       cairo_restore (cr);
 
@@ -1163,7 +1265,7 @@ xfspaces_mini_draw (GtkWidget *area,
           /* sobre el fondo de pantalla, el borde más grueso para que se note */
           gint lw = xs->mini_wallpaper && r.width > 8 && r.height > 8 ? 2 : 1;
 
-          gdk_cairo_set_source_rgba (cr, &selected);
+          gdk_cairo_set_source_rgba (cr, &c.border);
           cairo_set_line_width (cr, lw);
           cairo_rectangle (cr, r.x + lw / 2.0, r.y + lw / 2.0, r.width - lw, r.height - lw);
           cairo_stroke (cr);
@@ -1186,6 +1288,9 @@ xfspaces_mini_draw (GtkWidget *area,
       cairo_paint_with_alpha (cr, 0.75);
     }
   g_clear_object (&layout);
+  for (st = 0; st < N_STYLE_STATES; st++)
+    if (fonts[st] != NULL)
+      pango_font_description_free (fonts[st]);
   return TRUE;
 }
 
