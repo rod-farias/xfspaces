@@ -59,6 +59,9 @@
 #define DEFAULT_ICON_VIEW    FALSE
 #define DEFAULT_ICONS_ROW    FALSE   /* panel horizontal: los íconos en una fila */
 #define DEFAULT_HIDE_PINNED  TRUE    /* sin las ventanas que están en todos los workspaces */
+#define DEFAULT_WINDOW_MENU  TRUE    /* clic derecho en un ícono: el menú de su ventana */
+#define DEFAULT_HIDE_MINIMIZED TRUE  /* sin las ventanas minimizadas (si no, atenuadas) */
+#define MINIMIZED_ALPHA      0.45
 /* Separación: relleno a los lados de cada workspace (izquierda y derecha en un
  * panel horizontal, arriba y abajo en uno vertical). Sin la propiedad, en la
  * vista de íconos es ICONS_PADDING y en las demás no se agrega nada. */
@@ -168,6 +171,8 @@ typedef struct
   gboolean         icon_view;     /* vista de íconos */
   gboolean         icons_row;     /* en ella, panel horizontal: todo en una fila */
   gboolean         hide_pinned;   /* y sin las ventanas siempre visibles */
+  gboolean         window_menu;   /* y con el menú de la ventana en el clic derecho */
+  gboolean         hide_minimized;/* y sin las ventanas minimizadas */
   gint             padding;       /* separación en píxeles; -1: la por defecto */
   gboolean         mini_icons;    /* se dibujan íconos (= icon_view) */
   GArray          *row_rects;     /* en una fila: x y ancho de cada workspace */
@@ -255,6 +260,8 @@ xfspaces_load_settings (Xfspaces *xs)
   GET (icon_view,   "icon-view",         xfconf_channel_get_bool, DEFAULT_ICON_VIEW);
   GET (icons_row,   "icons-single-row",  xfconf_channel_get_bool, DEFAULT_ICONS_ROW);
   GET (hide_pinned, "icons-hide-pinned", xfconf_channel_get_bool, DEFAULT_HIDE_PINNED);
+  GET (window_menu, "icons-window-menu", xfconf_channel_get_bool, DEFAULT_WINDOW_MENU);
+  GET (hide_minimized, "icons-hide-minimized", xfconf_channel_get_bool, DEFAULT_HIDE_MINIMIZED);
   GET (padding,     "button-padding",    xfspaces_get_number, -1);
   GET (single,      "single-button",     xfconf_channel_get_bool, DEFAULT_SINGLE);
 #undef GET
@@ -685,7 +692,26 @@ typedef struct
   WnckWindow   *window;   /* NULL: el lugar del "+N" */
   GdkRectangle  r;
   gboolean      active;   /* la aplicación tiene la ventana activa */
+  gboolean      minimized;/* todas sus ventanas están minimizadas */
 } XfspacesMiniIcon;
+
+/* ¿Lleva ícono la ventana en ese workspace? Como en las miniaturas, salvo
+ * que, si se pide, también las minimizadas, y sin las siempre visibles si se
+ * pide. */
+static gboolean
+xfspaces_icon_shows (Xfspaces      *xs,
+                     WnckWindow    *window,
+                     WnckWorkspace *workspace)
+{
+  WnckWindowType type = wnck_window_get_window_type (window);
+
+  if (type == WNCK_WINDOW_DESKTOP || type == WNCK_WINDOW_DOCK
+      || wnck_window_is_skip_pager (window)
+      || (xs->hide_pinned && wnck_window_is_pinned (window)))
+    return FALSE;
+  return xs->hide_minimized ? wnck_window_is_visible_on_workspace (window, workspace)
+                            : wnck_window_is_on_workspace (window, workspace);
+}
 
 /* Los íconos del workspace n, centrados en area (lo que deja su nombre).
  * *more: cuántas aplicaciones quedaron fuera. */
@@ -709,8 +735,7 @@ xfspaces_mini_icons (Xfspaces           *xs,
 
   /* las aplicaciones, en el orden en que se abrieron */
   for (li = wnck_screen_get_windows (xs->screen); li != NULL; li = li->next)
-    if (xfspaces_mini_shows (li->data, workspace)
-        && !(xs->hide_pinned && wnck_window_is_pinned (li->data)))
+    if (xfspaces_icon_shows (xs, li->data, workspace))
       {
         gpointer key = wnck_window_get_class_group (li->data);
 
@@ -718,18 +743,18 @@ xfspaces_mini_icons (Xfspaces           *xs,
           key = li->data;
         if (!g_ptr_array_find (groups, key, NULL))
           {
-            XfspacesMiniIcon icon = { NULL, { 0, 0, 0, 0 }, FALSE };
+            XfspacesMiniIcon icon = { NULL, { 0, 0, 0, 0 }, FALSE, TRUE };
 
             g_ptr_array_add (groups, key);
             g_array_append_val (icons, icon);
           }
       }
-  /* cada una con su ventana de más arriba */
+  /* cada una con su ventana de más arriba, prefiriendo las no minimizadas */
   for (li = wnck_screen_get_windows_stacked (xs->screen); li != NULL; li = li->next)
-    if (xfspaces_mini_shows (li->data, workspace)
-        && !(xs->hide_pinned && wnck_window_is_pinned (li->data)))
+    if (xfspaces_icon_shows (xs, li->data, workspace))
       {
         gpointer key = wnck_window_get_class_group (li->data);
+        gboolean minimized = wnck_window_is_minimized (li->data);
         guint idx;
 
         if (key == NULL)
@@ -738,7 +763,9 @@ xfspaces_mini_icons (Xfspaces           *xs,
           {
             XfspacesMiniIcon *icon = &g_array_index (icons, XfspacesMiniIcon, idx);
 
-            icon->window = li->data;
+            if (icon->window == NULL || !minimized || icon->minimized)
+              icon->window = li->data;
+            icon->minimized &= minimized;
             icon->active |= li->data == active_window;
           }
       }
@@ -765,7 +792,10 @@ xfspaces_mini_icons (Xfspaces           *xs,
   *more = count - shown;
   g_array_set_size (icons, shown + (*more > 0 ? 1 : 0));
   if (*more > 0)
-    g_array_index (icons, XfspacesMiniIcon, shown).window = NULL;
+    {
+      g_array_index (icons, XfspacesMiniIcon, shown).window = NULL;
+      g_array_index (icons, XfspacesMiniIcon, shown).minimized = FALSE;
+    }
 
   /* el bloque, centrado en lo que queda bajo el nombre */
   count = icons->len;
@@ -898,7 +928,16 @@ xfspaces_mini_draw_icons (Xfspaces           *xs,
           cairo_rectangle (cr, r->x - 1, r->y - 1, r->width + 2, r->height + 2);
           cairo_fill (cr);
         }
-      xfspaces_draw_window_icon (cr, icon->window, r, scale);
+      if (icon->minimized)
+        {
+          /* minimizada: atenuada */
+          cairo_push_group (cr);
+          xfspaces_draw_window_icon (cr, icon->window, r, scale);
+          cairo_pop_group_to_source (cr);
+          cairo_paint_with_alpha (cr, MINIMIZED_ALPHA);
+        }
+      else
+        xfspaces_draw_window_icon (cr, icon->window, r, scale);
     }
   g_array_unref (icons);
 }
@@ -1727,11 +1766,33 @@ xfspaces_mini_reset (Xfspaces *xs)
   xs->dragging = FALSE;
 }
 
+static void xfspaces_single_menu_closed (GtkMenuShell *menu, gpointer data);
+
 static gboolean
 xfspaces_mini_press (GtkWidget      *area,
                      GdkEventButton *event,
                      Xfspaces       *xs)
 {
+  /* vista de íconos: el clic derecho en un ícono abre el menú de su ventana
+   * (minimizar, mover a otro workspace, cerrar…); fuera de los íconos, el del
+   * panel */
+  if (event->button == 3 && event->type == GDK_BUTTON_PRESS
+      && xs->mini_icons && xs->window_menu)
+    {
+      gint n = xfspaces_mini_workspace_at (xs, event->x, event->y);
+      WnckWindow *window = n >= 0 ? xfspaces_mini_window_at (xs, n, event->x, event->y) : NULL;
+
+      if (window != NULL)
+        {
+          GtkWidget *menu = wnck_action_menu_new (window);
+
+          g_signal_connect (menu, "deactivate", G_CALLBACK (xfspaces_single_menu_closed), NULL);
+          xfce_panel_plugin_popup_menu (xs->plugin, GTK_MENU (menu), NULL, (GdkEvent *) event);
+          return TRUE;
+        }
+      return FALSE;
+    }
+
   if (event->button != 1 || event->type != GDK_BUTTON_PRESS)
     return FALSE;
   xfspaces_mini_reset (xs);

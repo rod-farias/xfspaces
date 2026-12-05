@@ -1353,6 +1353,10 @@ PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   "icon-view": False, "icons-single-row": False,
                   # en ella, sin las ventanas que están en todos los workspaces
                   "icons-hide-pinned": True,
+                  # en ella, el clic derecho en un ícono abre el menú de la ventana
+                  "icons-window-menu": True,
+                  # y sin las ventanas minimizadas (si no, se ven atenuadas)
+                  "icons-hide-minimized": True,
                   # separación a los lados de cada workspace, en píxeles (-1: la
                   # por defecto de la vista, ICONS_PADDING en la de íconos)
                   "button-padding": -1,
@@ -1604,6 +1608,22 @@ def cmd_preferences(args):
         grid_row("Ocultar íconos de ventanas siempre visibles", hide_pinned)
         hide_pinned_label = grid.get_child_at(0, row - 1)
 
+        hide_minimized = Gtk.Switch(active=conf["icons-hide-minimized"])
+        hide_minimized.connect("notify::active", lambda w, _p: panel_set(
+            f"{base}/icons-hide-minimized", w.get_active()))
+        grid_row("Ocultar íconos de ventanas minimizadas", hide_minimized)
+        hide_minimized_label = grid.get_child_at(0, row - 1)
+        hide_minimized_label.set_tooltip_text("Si no se ocultan, se ven atenuados.")
+
+        window_menu = Gtk.Switch(active=conf["icons-window-menu"])
+        window_menu.connect("notify::active",
+                            lambda w, _p: panel_set(f"{base}/icons-window-menu", w.get_active()))
+        grid_row("Clic derecho en un ícono: opciones de la ventana", window_menu)
+        window_menu_label = grid.get_child_at(0, row - 1)
+        window_menu_label.set_tooltip_text(
+            "Minimizar, maximizar, mover a otro workspace, cerrar… Fuera de los "
+            "íconos, el clic derecho sigue abriendo el menú del panel.")
+
         fixed_label = label("Ancho fijo de los botones")
         fixed = Gtk.Switch(active=conf["button-width"] > 0, halign=Gtk.Align.END, hexpand=True)
         grid.attach(fixed_label, 0, row, 1, 1)
@@ -1711,7 +1731,8 @@ def cmd_preferences(args):
                 w.set_visible(miniatures)
             for w in (icons_row_label, icons_row):
                 w.set_visible(icons and not vertical)
-            for w in (hide_pinned_label, hide_pinned):
+            for w in (hide_pinned_label, hide_pinned, hide_minimized_label, hide_minimized,
+                      window_menu_label, window_menu):
                 w.set_visible(icons)
             for w in (numbering_label, numbering):
                 w.set_visible(buttons or ((miniatures or icons) and mini_names.get_active()))
@@ -1724,6 +1745,7 @@ def cmd_preferences(args):
             for w in (look_label, look, click_label, click, rows_label, rows,
                       mini_names_label, mini_names, mini_bg_label, mini_bg,
                       icons_row_label, icons_row, hide_pinned_label, hide_pinned,
+                      window_menu_label, window_menu, hide_minimized_label, hide_minimized,
                       numbering_label, padding_label, padding,
                       numbering, fixed_label, fixed, width_label, angle_label, angle):
                 w.set_sensitive(pager)
