@@ -53,6 +53,20 @@
 #define DEFAULT_SEPARATORS   FALSE   /* líneas entre los botones y en los bordes */
 #define DEFAULT_MINI_NAMES   TRUE    /* el nombre dentro de cada miniatura */
 #define DEFAULT_MINI_BG      TRUE    /* el fondo de pantalla en cada miniatura */
+/* Vista de íconos: como las miniaturas, pero con un ícono por aplicación en
+ * vez de las ventanas a escala, y sin fondo de pantalla. Manda sobre
+ * miniature-view, como el botón único. */
+#define DEFAULT_ICON_VIEW    FALSE
+#define DEFAULT_ICONS_ROW    FALSE   /* panel horizontal: los íconos en una fila */
+#define DEFAULT_HIDE_PINNED  TRUE    /* sin las ventanas que están en todos los workspaces */
+/* Separación: relleno a los lados de cada workspace (izquierda y derecha en un
+ * panel horizontal, arriba y abajo en uno vertical). Sin la propiedad, en la
+ * vista de íconos es ICONS_PADDING y en las demás no se agrega nada. */
+#define ICONS_PADDING        6
+#define MAX_PADDING          50
+#define MINI_ICON_MAX        22      /* tamaño de esos íconos: a lo más */
+#define MINI_ICON_MIN        8       /* y al menos; si no caben así, no van */
+#define MINI_ICON_GAP        2
 
 /* Fondos de pantalla, como los guarda xfdesktop 4.20. */
 #define DESKTOP_CHANNEL      "xfce4-desktop"
@@ -147,6 +161,14 @@ typedef struct
   gboolean         separators;
   gboolean         mini_names;    /* el nombre dentro de cada miniatura */
   gboolean         mini_wallpaper;/* el fondo de pantalla en cada miniatura */
+  gboolean         icon_view;     /* vista de íconos */
+  gboolean         icons_row;     /* en ella, panel horizontal: todo en una fila */
+  gboolean         hide_pinned;   /* y sin las ventanas siempre visibles */
+  gint             padding;       /* separación en píxeles; -1: la por defecto */
+  gboolean         mini_icons;    /* se dibujan íconos (= icon_view) */
+  GArray          *row_rects;     /* en una fila: x y ancho de cada workspace */
+  GArray          *row_left;      /* y el ancho de su nombre, a la izquierda */
+  gint             icons_top;     /* alto del nombre sobre los íconos (último dibujo) */
   XfconfChannel   *desktop;       /* xfce4-desktop, para los fondos */
   GHashTable      *bg_images;     /* ruta -> GdkPixbuf reducido (NULL: no se pudo) */
   GPtrArray       *bg_surfaces;   /* por workspace: su fondo al tamaño de la miniatura */
@@ -183,6 +205,26 @@ xfspaces_prop (Xfspaces    *xs,
   return g_strconcat (xs->base, "/", name, NULL);
 }
 
+/* Un número de xfconf de cualquier tipo entero (el diálogo los guarda como
+ * uint; xfconf_channel_get_int no convierte y daría def). */
+static gint
+xfspaces_get_number (XfconfChannel *channel,
+                     const gchar   *property,
+                     gint           def)
+{
+  GValue value = G_VALUE_INIT, number = G_VALUE_INIT;
+  gint result = def;
+
+  if (!xfconf_channel_get_property (channel, property, &value))
+    return def;
+  g_value_init (&number, G_TYPE_INT);
+  if (g_value_transform (&value, &number))
+    result = g_value_get_int (&number);
+  g_value_unset (&number);
+  g_value_unset (&value);
+  return result;
+}
+
 static void
 xfspaces_load_settings (Xfspaces *xs)
 {
@@ -206,6 +248,10 @@ xfspaces_load_settings (Xfspaces *xs)
   GET (separators,  "separators",        xfconf_channel_get_bool, DEFAULT_SEPARATORS);
   GET (mini_names,  "miniature-names",   xfconf_channel_get_bool, DEFAULT_MINI_NAMES);
   GET (mini_wallpaper, "miniature-wallpaper", xfconf_channel_get_bool, DEFAULT_MINI_BG);
+  GET (icon_view,   "icon-view",         xfconf_channel_get_bool, DEFAULT_ICON_VIEW);
+  GET (icons_row,   "icons-single-row",  xfconf_channel_get_bool, DEFAULT_ICONS_ROW);
+  GET (hide_pinned, "icons-hide-pinned", xfconf_channel_get_bool, DEFAULT_HIDE_PINNED);
+  GET (padding,     "button-padding",    xfspaces_get_number, -1);
   GET (single,      "single-button",     xfconf_channel_get_bool, DEFAULT_SINGLE);
 #undef GET
 
@@ -235,6 +281,10 @@ xfspaces_load_settings (Xfspaces *xs)
   g_free (p);
 
   xs->rows = CLAMP (xs->rows, 1, 50);
+  /* la vista de íconos no lleva fondo de pantalla */
+  xs->mini_icons = xs->icon_view;
+  if (xs->icon_view)
+    xs->mini_wallpaper = FALSE;
   xs->button_width = MIN (xs->button_width, MAX_BUTTON_WIDTH);
   if (xs->label_angle != 0 && xs->label_angle != 90)
     xs->label_angle = DEFAULT_LABEL_ANGLE;
@@ -326,7 +376,8 @@ xfspaces_property_changed (XfconfChannel *channel,
 static gboolean
 xfspaces_bottom_to_top (Xfspaces *xs)
 {
-  return xs->show_pager && !xs->miniature && !xs->single && xs->label_angle == 90
+  return xs->show_pager && !xs->miniature && !xs->single && !xs->icon_view
+         && xs->label_angle == 90
          && xfce_panel_plugin_get_mode (xs->plugin) == XFCE_PANEL_PLUGIN_MODE_VERTICAL;
 }
 
@@ -481,6 +532,47 @@ xfspaces_release_layout (Xfspaces *xs)
 /* El rectángulo de la miniatura n dentro de un área de ancho w y alto h. En un
  * panel horizontal los workspaces van en filas (rows); en uno vertical, en
  * columnas (rows son columnas), como WnckPager. */
+/* La separación que rige: la elegida o la por defecto de la vista. */
+static gint
+xfspaces_padding (Xfspaces *xs)
+{
+  if (xs->padding >= 0)
+    return MIN (xs->padding, MAX_PADDING);
+  return xs->icon_view && !xs->single ? ICONS_PADDING : 0;
+}
+
+/* Lo que queda dentro de una miniatura descontando la separación, que va a
+ * lo largo del panel. */
+static void
+xfspaces_mini_inner (Xfspaces           *xs,
+                     const GdkRectangle *outer,
+                     GdkRectangle       *inner)
+{
+  gint pad = xfspaces_padding (xs);
+
+  *inner = *outer;
+  if (xfspaces_orientation (xs) == GTK_ORIENTATION_HORIZONTAL)
+    {
+      pad = MIN (pad, (outer->width - 1) / 2);
+      inner->x += pad;
+      inner->width -= 2 * pad;
+    }
+  else
+    {
+      pad = MIN (pad, (outer->height - 1) / 2);
+      inner->y += pad;
+      inner->height -= 2 * pad;
+    }
+}
+
+/* ¿Vista de íconos en una fila? Solo en un panel horizontal. */
+static gboolean
+xfspaces_icons_row (Xfspaces *xs)
+{
+  return xs->icon_view && xs->icons_row
+         && xfce_panel_plugin_get_mode (xs->plugin) == XFCE_PANEL_PLUGIN_MODE_HORIZONTAL;
+}
+
 static void
 xfspaces_mini_rect (Xfspaces     *xs,
                     gint          w,
@@ -490,6 +582,15 @@ xfspaces_mini_rect (Xfspaces     *xs,
 {
   gint count = MAX (1, wnck_screen_get_workspace_count (xs->screen));
   gint lines = MIN ((gint) xs->rows, count);
+
+  /* en una fila, cada workspace con el ancho que necesitan sus íconos */
+  if (xfspaces_icons_row (xs) && xs->row_rects != NULL && (guint) n < xs->row_rects->len)
+    {
+      *r = g_array_index (xs->row_rects, GdkRectangle, n);
+      r->y = 0;
+      r->height = h;
+      return;
+    }
   gint per = (count + lines - 1) / lines;
   gint line = n / per, pos = n % per;
 
@@ -558,6 +659,239 @@ xfspaces_mini_window_rect (Xfspaces           *xs,
   r->height = MAX (1, (gint) (h * sy + 0.5));
 }
 
+static GdkRGBA xfspaces_mix (const GdkRGBA *a, const GdkRGBA *b, gdouble f);
+
+/* ------------------------------------------------------------ miniaturas de solo íconos
+ *
+ * Un ícono por aplicación en cada workspace, en filas centradas, en el orden
+ * en que se abrieron (así no saltan al cambiar de ventana). Cada ícono
+ * representa la ventana de más arriba de su aplicación. Las siempre visibles
+ * (en todos los workspaces) se pueden ocultar: si no, salen en todos. Si no
+ * caben, el último lugar muestra "+N". */
+
+typedef struct
+{
+  WnckWindow   *window;   /* NULL: el lugar del "+N" */
+  GdkRectangle  r;
+  gboolean      active;   /* la aplicación tiene la ventana activa */
+} XfspacesMiniIcon;
+
+/* Los íconos del workspace n, centrados en area (lo que deja su nombre).
+ * *more: cuántas aplicaciones quedaron fuera. */
+static GArray *
+xfspaces_mini_icons (Xfspaces           *xs,
+                     gint                n,
+                     const GdkRectangle *area,
+                     gint               *more)
+{
+  WnckWorkspace *workspace = wnck_screen_get_workspace (xs->screen, n);
+  WnckWindow *active_window = wnck_screen_get_active_window (xs->screen);
+  GArray *icons = g_array_new (FALSE, TRUE, sizeof (XfspacesMiniIcon));
+  GPtrArray *groups = g_ptr_array_new ();     /* la clave de cada aplicación */
+  GList *li;
+  gint aw = area->width, ah = area->height;
+  gint size, per, lines, shown, count, i, used_w, used_h, x0, y0;
+
+  *more = 0;
+  if (workspace == NULL)
+    goto out;
+
+  /* las aplicaciones, en el orden en que se abrieron */
+  for (li = wnck_screen_get_windows (xs->screen); li != NULL; li = li->next)
+    if (xfspaces_mini_shows (li->data, workspace)
+        && !(xs->hide_pinned && wnck_window_is_pinned (li->data)))
+      {
+        gpointer key = wnck_window_get_class_group (li->data);
+
+        if (key == NULL)
+          key = li->data;
+        if (!g_ptr_array_find (groups, key, NULL))
+          {
+            XfspacesMiniIcon icon = { NULL, { 0, 0, 0, 0 }, FALSE };
+
+            g_ptr_array_add (groups, key);
+            g_array_append_val (icons, icon);
+          }
+      }
+  /* cada una con su ventana de más arriba */
+  for (li = wnck_screen_get_windows_stacked (xs->screen); li != NULL; li = li->next)
+    if (xfspaces_mini_shows (li->data, workspace)
+        && !(xs->hide_pinned && wnck_window_is_pinned (li->data)))
+      {
+        gpointer key = wnck_window_get_class_group (li->data);
+        guint idx;
+
+        if (key == NULL)
+          key = li->data;
+        if (g_ptr_array_find (groups, key, &idx))
+          {
+            XfspacesMiniIcon *icon = &g_array_index (icons, XfspacesMiniIcon, idx);
+
+            icon->window = li->data;
+            icon->active |= li->data == active_window;
+          }
+      }
+
+  count = icons->len;
+  size = MIN (MINI_ICON_MAX, MIN (ah, aw));
+  if (count == 0 || size < MINI_ICON_MIN)
+    {
+      g_array_set_size (icons, 0);
+      *more = count;
+      goto out;
+    }
+  /* el tamaño más grande con el que caben todos, sin bajar del mínimo */
+  for (; size > MINI_ICON_MIN; size--)
+    {
+      per = MAX (1, (aw + MINI_ICON_GAP) / (size + MINI_ICON_GAP));
+      lines = MAX (1, (ah + MINI_ICON_GAP) / (size + MINI_ICON_GAP));
+      if (per * lines >= count)
+        break;
+    }
+  per = MAX (1, (aw + MINI_ICON_GAP) / (size + MINI_ICON_GAP));
+  lines = MAX (1, (ah + MINI_ICON_GAP) / (size + MINI_ICON_GAP));
+  shown = per * lines >= count ? count : per * lines - 1;
+  *more = count - shown;
+  g_array_set_size (icons, shown + (*more > 0 ? 1 : 0));
+  if (*more > 0)
+    g_array_index (icons, XfspacesMiniIcon, shown).window = NULL;
+
+  /* el bloque, centrado en lo que queda bajo el nombre */
+  count = icons->len;
+  lines = (count + per - 1) / per;
+  per = MIN (per, count);
+  used_w = per * size + (per - 1) * MINI_ICON_GAP;
+  used_h = lines * size + (lines - 1) * MINI_ICON_GAP;
+  x0 = area->x + (aw - used_w) / 2;
+  y0 = area->y + (ah - used_h) / 2;
+  for (i = 0; i < count; i++)
+    {
+      GdkRectangle *r = &g_array_index (icons, XfspacesMiniIcon, i).r;
+
+      r->x = x0 + (i % per) * (size + MINI_ICON_GAP);
+      r->y = y0 + (i / per) * (size + MINI_ICON_GAP);
+      r->width = r->height = size;
+    }
+
+out:
+  g_ptr_array_unref (groups);
+  return icons;
+}
+
+static gboolean xfspaces_icons_row (Xfspaces *xs);
+
+/* Dónde van los íconos en la miniatura ws del workspace n: en una fila, a la
+ * derecha del nombre; si no, bajo él. */
+static void
+xfspaces_mini_icon_area (Xfspaces           *xs,
+                         gint                n,
+                         const GdkRectangle *ws,
+                         GdkRectangle       *area)
+{
+  gint left = 0, top = 0;
+
+  if (xfspaces_icons_row (xs))
+    {
+      if (xs->row_left != NULL && (guint) n < xs->row_left->len)
+        left = g_array_index (xs->row_left, gint, n);
+    }
+  else
+    top = xs->icons_top;
+  area->x = ws->x + left + 1;
+  area->y = ws->y + top + 1;
+  area->width = ws->width - left - 2;
+  area->height = ws->height - top - 2;
+}
+
+/* El ícono de la ventana en r, nítido también con escala de pantalla. */
+static void
+xfspaces_draw_window_icon (cairo_t            *cr,
+                           WnckWindow         *window,
+                           const GdkRectangle *r,
+                           gint                scale)
+{
+  gint px = r->width * scale;
+  GdkPixbuf *icon = px > 16 ? wnck_window_get_icon (window) : wnck_window_get_mini_icon (window);
+  GdkPixbuf *scaled;
+
+  if (icon == NULL)
+    return;
+  scaled = gdk_pixbuf_get_width (icon) == px && gdk_pixbuf_get_height (icon) == px
+           ? g_object_ref (icon) : gdk_pixbuf_scale_simple (icon, px, px, GDK_INTERP_BILINEAR);
+  cairo_save (cr);
+  cairo_translate (cr, r->x, r->y);
+  cairo_scale (cr, 1.0 / scale, 1.0 / scale);
+  gdk_cairo_set_source_pixbuf (cr, scaled, 0, 0);
+  cairo_paint (cr);
+  cairo_restore (cr);
+  g_object_unref (scaled);
+}
+
+static void
+xfspaces_mini_draw_icons (Xfspaces           *xs,
+                          cairo_t            *cr,
+                          GtkWidget          *area,
+                          gint                n,
+                          const GdkRectangle *ws,
+                          const GdkRGBA      *fill,
+                          const GdkRGBA      *text)
+{
+  gint more, scale = gtk_widget_get_scale_factor (area);
+  GdkRectangle inner;
+  GArray *icons;
+
+  xfspaces_mini_icon_area (xs, n, ws, &inner);
+  icons = xfspaces_mini_icons (xs, n, &inner, &more);
+  guint i;
+
+  for (i = 0; i < icons->len; i++)
+    {
+      XfspacesMiniIcon *icon = &g_array_index (icons, XfspacesMiniIcon, i);
+      GdkRectangle *r = &icon->r;
+
+      if (icon->window == NULL)
+        {
+          /* "+N", lo más grande que quepa en el lugar de un ícono */
+          PangoLayout *layout = gtk_widget_create_pango_layout (area, NULL);
+          PangoFontDescription *font = pango_font_description_copy (
+            pango_context_get_font_description (pango_layout_get_context (layout)));
+          gchar *label = g_strdup_printf ("+%d", more);
+          gint tw, th, px;
+
+          for (px = r->height; px >= 5; px--)
+            {
+              pango_font_description_set_absolute_size (font, px * PANGO_SCALE);
+              pango_layout_set_font_description (layout, font);
+              pango_layout_set_text (layout, label, -1);
+              pango_layout_get_pixel_size (layout, &tw, &th);
+              if (tw <= r->width + MINI_ICON_GAP && th <= r->height + MINI_ICON_GAP)
+                break;
+            }
+          gdk_cairo_set_source_rgba (cr, text);
+          cairo_move_to (cr, r->x + (r->width - tw) / 2.0, r->y + (r->height - th) / 2.0);
+          pango_cairo_show_layout (cr, layout);
+          g_free (label);
+          pango_font_description_free (font);
+          g_object_unref (layout);
+          continue;
+        }
+      if (icon->window == xs->press_window && xs->dragging)
+        continue;
+      if (icon->active)
+        {
+          /* la aplicación activa: un fondo hacia el color de la letra (el de
+           * selección no se notaría en el workspace activo) */
+          GdkRGBA hl = xfspaces_mix (fill, text, 0.35);
+
+          gdk_cairo_set_source_rgba (cr, &hl);
+          cairo_rectangle (cr, r->x - 1, r->y - 1, r->width + 2, r->height + 2);
+          cairo_fill (cr);
+        }
+      xfspaces_draw_window_icon (cr, icon->window, r, scale);
+    }
+  g_array_unref (icons);
+}
+
 /* La ventana de arriba bajo el punto, en el workspace n. */
 static WnckWindow *
 xfspaces_mini_window_at (Xfspaces *xs,
@@ -573,7 +907,30 @@ xfspaces_mini_window_at (Xfspaces *xs,
   if (workspace == NULL)
     return NULL;
   xfspaces_mini_rect (xs, gtk_widget_get_allocated_width (xs->pager),
-                      gtk_widget_get_allocated_height (xs->pager), n, &ws);
+                      gtk_widget_get_allocated_height (xs->pager), n, &r);
+  xfspaces_mini_inner (xs, &r, &ws);
+  if (xs->mini_icons)
+    {
+      gint more;
+      GdkRectangle inner;
+      GArray *icons;
+
+      xfspaces_mini_icon_area (xs, n, &ws, &inner);
+      icons = xfspaces_mini_icons (xs, n, &inner, &more);
+      guint i;
+
+      for (i = 0; i < icons->len; i++)
+        {
+          XfspacesMiniIcon *icon = &g_array_index (icons, XfspacesMiniIcon, i);
+
+          r = icon->r;
+          if (icon->window != NULL && x >= r.x - 1 && x < r.x + r.width + 1
+              && y >= r.y - 1 && y < r.y + r.height + 1)
+            found = icon->window;
+        }
+      g_array_unref (icons);
+      return found;
+    }
   /* de abajo hacia arriba: la última que calza es la de arriba */
   for (li = wnck_screen_get_windows_stacked (xs->screen); li != NULL; li = li->next)
     if (xfspaces_mini_shows (li->data, workspace))
@@ -593,7 +950,6 @@ xfspaces_cairo_color (cairo_t       *cr,
   cairo_set_source_rgba (cr, c->red, c->green, c->blue, c->alpha * alpha);
 }
 
-static GdkRGBA xfspaces_mix (const GdkRGBA *a, const GdkRGBA *b, gdouble f);
 
 static void
 xfspaces_mini_draw_window (cairo_t            *cr,
@@ -1113,18 +1469,22 @@ xfspaces_mini_name_fit (Xfspaces                    *xs,
   return FALSE;
 }
 
+/* Centrado; con íconos, arriba de ellos o, en una fila, a su izquierda. */
+typedef enum { NAME_AT_CENTER, NAME_AT_TOP, NAME_AT_LEFT } XfspacesNamePlace;
+
 static void
 xfspaces_mini_draw_name (cairo_t            *cr,
                          PangoLayout        *layout,
                          const GdkRectangle *r,
+                         XfspacesNamePlace   place,
                          const GdkRGBA      *fill,
                          const GdkRGBA      *fg)
 {
   gint tw, th, x, y;
 
   pango_layout_get_pixel_size (layout, &tw, &th);
-  x = r->x + (r->width - tw) / 2;
-  y = r->y + (r->height - th) / 2;
+  x = place == NAME_AT_LEFT ? r->x + 4 : r->x + (r->width - tw) / 2;
+  y = place == NAME_AT_TOP ? r->y + 1 : r->y + (r->height - th) / 2;
   xfspaces_cairo_color (cr, fill, 0.75);
   cairo_rectangle (cr, x - 2, y, tw + 4, th);
   cairo_fill (cr);
@@ -1132,6 +1492,13 @@ xfspaces_mini_draw_name (cairo_t            *cr,
   cairo_move_to (cr, x, y);
   pango_cairo_show_layout (cr, layout);
 }
+
+static PangoLayout *xfspaces_mini_names_prepare (Xfspaces *xs, GtkWidget *area, gint w, gint h,
+                                                 PangoFontDescription **fonts,
+                                                 XfspacesNameForm *form, gdouble *scale);
+static gint xfspaces_mini_names_height (Xfspaces *xs, PangoLayout *layout,
+                                        PangoFontDescription *const *fonts,
+                                        XfspacesNameForm form, gdouble scale);
 
 static gboolean
 xfspaces_mini_draw (GtkWidget *area,
@@ -1170,33 +1537,10 @@ xfspaces_mini_draw (GtkWidget *area,
     selected = xfspaces_mix (&panel, &fg, 0.4);
   fg.alpha = 1;
 
-  /* los nombres: la misma forma en todas las miniaturas (son del mismo tamaño) */
-  if (xs->mini_names && count > 0)
-    {
-      GdkRectangle r;
-
-      layout = gtk_widget_create_pango_layout (area, NULL);
-      /* la letra del panel o, con el estilo personalizado, la elegida para
-       * ese estado (lo que no diga, como el tamaño, queda como el del panel) */
-      for (st = 0; st < N_STYLE_STATES; st++)
-        {
-          const gchar *custom = xs->custom_style ? xs->style[st][STYLE_FONT] : NULL;
-
-          fonts[st] = pango_font_description_copy (
-            pango_context_get_font_description (pango_layout_get_context (layout)));
-          if (custom != NULL && *custom != '\0')
-            {
-              PangoFontDescription *chosen = pango_font_description_from_string (custom);
-
-              pango_font_description_merge (fonts[st], chosen, TRUE);
-              pango_font_description_free (chosen);
-            }
-        }
-      xfspaces_mini_rect (xs, w, h, 0, &r);
-      if (!xfspaces_mini_name_fit (xs, layout, fonts, r.width - 4, r.height - 2,
-                                   &form, &scale))
-        g_clear_object (&layout);
-    }
+  /* los nombres: la misma forma en todas las miniaturas */
+  layout = xfspaces_mini_names_prepare (xs, area, w, h, fonts, &form, &scale);
+  xs->icons_top = layout != NULL && xs->mini_icons && !xfspaces_icons_row (xs)
+                  ? xfspaces_mini_names_height (xs, layout, fonts, form, scale) : 0;
 
   for (n = 0; n < count; n++)
     {
@@ -1204,12 +1548,14 @@ xfspaces_mini_draw (GtkWidget *area,
       gboolean is_active = workspace == active;
       gboolean hover = n == xs->hover_ws;
       XfspacesMiniColors c;
-      GdkRectangle r, wr;
+      GdkRectangle r, in, wr;
       GdkRGBA fill, win_fill;
 
       xfspaces_mini_rect (xs, w, h, n, &r);
       if (r.width <= 0 || r.height <= 0)
         continue;
+      /* r: todo el workspace; in: sin la separación, para su contenido */
+      xfspaces_mini_inner (xs, &r, &in);
 
       xfspaces_mini_colors (xs, is_active ? STYLE_ACTIVE : STYLE_INACTIVE,
                             &panel, &fg, &selected, &c);
@@ -1221,10 +1567,11 @@ xfspaces_mini_draw (GtkWidget *area,
         {
           /* el fondo de pantalla, teñido con su capa (la del mouse encima, si
            * está) */
-          cairo_set_source_surface (cr, xfspaces_bg_surface (xs, n, r.width, r.height,
+          cairo_set_source_surface (cr, xfspaces_bg_surface (xs, n, in.width, in.height,
                                                              gtk_widget_get_scale_factor (area)),
-                                    r.x, r.y);
-          cairo_paint (cr);
+                                    in.x, in.y);
+          cairo_rectangle (cr, in.x, in.y, in.width, in.height);
+          cairo_fill (cr);
           gdk_cairo_set_source_rgba (cr, &c.tint);
           cairo_rectangle (cr, r.x, r.y, r.width, r.height);
           cairo_fill (cr);
@@ -1240,7 +1587,9 @@ xfspaces_mini_draw (GtkWidget *area,
       cairo_rectangle (cr, r.x, r.y, r.width, r.height);
       cairo_clip (cr);
       win_fill = xfspaces_mix (&fill, &c.text, 0.25);
-      for (li = stacked; li != NULL; li = li->next)
+      if (xs->mini_icons)
+        xfspaces_mini_draw_icons (xs, cr, area, n, &in, &fill, &c.text);
+      else for (li = stacked; li != NULL; li = li->next)
         if (xfspaces_mini_shows (li->data, workspace)
             && !(xs->dragging && li->data == xs->press_window))
           {
@@ -1250,13 +1599,16 @@ xfspaces_mini_draw (GtkWidget *area,
             /* con fondo de pantalla, las ventanas dejan verlo un poco */
             if (xs->mini_wallpaper)
               f.alpha = 0.6;
-            xfspaces_mini_window_rect (xs, li->data, &r, &wr);
+            xfspaces_mini_window_rect (xs, li->data, &in, &wr);
             xfspaces_mini_draw_window (cr, li->data, &wr, &f, &c.text);
           }
       if (layout != NULL)
         {
-          xfspaces_mini_name_layout (xs, layout, fonts, n, form, scale, r.width - 4);
-          xfspaces_mini_draw_name (cr, layout, &r, &fill, &c.text);
+          xfspaces_mini_name_layout (xs, layout, fonts, n, form, scale, in.width - 4);
+          xfspaces_mini_draw_name (cr, layout, &in,
+                                   !xs->mini_icons ? NAME_AT_CENTER
+                                   : xfspaces_icons_row (xs) ? NAME_AT_LEFT : NAME_AT_TOP,
+                                   &fill, &c.text);
         }
       cairo_restore (cr);
 
@@ -1278,12 +1630,19 @@ xfspaces_mini_draw (GtkWidget *area,
       GdkRectangle r, wr;
       GdkRGBA f = xfspaces_mix (&panel, &selected, 0.7);
 
-      xfspaces_mini_rect (xs, w, h, xs->press_ws, &r);
-      xfspaces_mini_window_rect (xs, xs->press_window, &r, &wr);
+      xfspaces_mini_rect (xs, w, h, xs->press_ws, &wr);
+      xfspaces_mini_inner (xs, &wr, &r);
+      if (xs->mini_icons)
+        wr.width = wr.height = 16;    /* el ícono */
+      else
+        xfspaces_mini_window_rect (xs, xs->press_window, &r, &wr);
       wr.x = (gint) xs->drag_x - wr.width / 2;
       wr.y = (gint) xs->drag_y - wr.height / 2;
       cairo_push_group (cr);
-      xfspaces_mini_draw_window (cr, xs->press_window, &wr, &f, &fg);
+      if (xs->mini_icons)
+        xfspaces_draw_window_icon (cr, xs->press_window, &wr, gtk_widget_get_scale_factor (area));
+      else
+        xfspaces_mini_draw_window (cr, xs->press_window, &wr, &f, &fg);
       cairo_pop_group_to_source (cr);
       cairo_paint_with_alpha (cr, 0.75);
     }
@@ -1441,6 +1800,161 @@ xfspaces_mini_query_tooltip (GtkWidget  *area,
   return TRUE;
 }
 
+/* Prepara los nombres de las miniaturas en un área de w × h: la letra de
+ * cada estado en fonts y la forma y escala en que caben todos. NULL si no se
+ * muestran o no caben; si no, el layout y fonts los libera quien llama. */
+static PangoLayout *
+xfspaces_mini_names_prepare (Xfspaces              *xs,
+                             GtkWidget             *area,
+                             gint                   w,
+                             gint                   h,
+                             PangoFontDescription **fonts,
+                             XfspacesNameForm      *form,
+                             gdouble               *scale)
+{
+  gint count = wnck_screen_get_workspace_count (xs->screen);
+  PangoLayout *layout;
+  GdkRectangle r;
+  gint max_w, max_h;
+  guint st;
+
+  if (!xs->mini_names || count <= 0)
+    return NULL;
+
+  layout = gtk_widget_create_pango_layout (area, NULL);
+  /* la letra del panel o, con el estilo personalizado, la elegida para ese
+   * estado (lo que no diga, como el tamaño, queda como el del panel) */
+  for (st = 0; st < N_STYLE_STATES; st++)
+    {
+      const gchar *custom = xs->custom_style ? xs->style[st][STYLE_FONT] : NULL;
+
+      fonts[st] = pango_font_description_copy (
+        pango_context_get_font_description (pango_layout_get_context (layout)));
+      if (custom != NULL && *custom != '\0')
+        {
+          PangoFontDescription *chosen = pango_font_description_from_string (custom);
+
+          pango_font_description_merge (fonts[st], chosen, TRUE);
+          pango_font_description_free (chosen);
+        }
+    }
+
+  if (xfspaces_icons_row (xs))
+    {
+      /* en una fila cada workspace se ensancha: solo cuenta el alto */
+      max_w = G_MAXINT / (4 * PANGO_SCALE);
+      max_h = h - 2;
+    }
+  else
+    {
+      GdkRectangle outer;
+
+      xfspaces_mini_rect (xs, w, h, 0, &outer);
+      xfspaces_mini_inner (xs, &outer, &r);
+      max_w = r.width - 4;
+      max_h = r.height - 2;
+    }
+  /* sobre los íconos, el nombre deja lugar para ellos debajo (en una fila
+   * van al lado) */
+  if (xs->mini_icons && !xfspaces_icons_row (xs))
+    max_h -= MINI_ICON_MIN + 2;
+
+  if (!xfspaces_mini_name_fit (xs, layout, fonts, max_w, max_h, form, scale))
+    {
+      for (st = 0; st < N_STYLE_STATES; st++)
+        g_clear_pointer (&fonts[st], pango_font_description_free);
+      g_clear_object (&layout);
+    }
+  return layout;
+}
+
+/* El alto que ocupan los nombres sobre los íconos. */
+static gint
+xfspaces_mini_names_height (Xfspaces                    *xs,
+                            PangoLayout                 *layout,
+                            PangoFontDescription *const *fonts,
+                            XfspacesNameForm             form,
+                            gdouble                      scale)
+{
+  gint n, th, top = 0, count = wnck_screen_get_workspace_count (xs->screen);
+
+  for (n = 0; n < count; n++)
+    {
+      xfspaces_mini_name_layout (xs, layout, fonts, n, form, scale, G_MAXINT / (4 * PANGO_SCALE));
+      pango_layout_get_pixel_size (layout, NULL, &th);
+      top = MAX (top, th + 1);
+    }
+  return top;
+}
+
+/* En una fila: el ancho de cada workspace es el de sus íconos o el de su
+ * nombre, y al menos el alto del panel. Cambia el ancho del plugin. */
+static void
+xfspaces_icons_row_layout (Xfspaces *xs)
+{
+  gint h = gtk_widget_get_allocated_height (xs->pager);
+  gint n, x = 0, count = wnck_screen_get_workspace_count (xs->screen);
+  PangoFontDescription *fonts[N_STYLE_STATES] = { NULL, NULL };
+  XfspacesNameForm form = NAME_FULL;
+  gdouble scale = 1;
+  PangoLayout *layout;
+  guint st;
+
+  if (h <= 1)
+    h = xfce_panel_plugin_get_size (xs->plugin);
+  if (xs->row_rects == NULL)
+    {
+      xs->row_rects = g_array_new (FALSE, TRUE, sizeof (GdkRectangle));
+      xs->row_left = g_array_new (FALSE, TRUE, sizeof (gint));
+    }
+  g_array_set_size (xs->row_rects, 0);
+  g_array_set_size (xs->row_left, 0);
+
+  layout = xfspaces_mini_names_prepare (xs, xs->pager, G_MAXINT / 4, h, fonts, &form, &scale);
+
+  for (n = 0; n < count; n++)
+    {
+      GdkRectangle big = { 0, 1, G_MAXINT / 4, h - 2 }, r = { x, 0, h, h };
+      gint more, left = 0, icons_w = 0;
+      GArray *icons = xfspaces_mini_icons (xs, n, &big, &more);
+
+      if (icons->len > 0)
+        icons_w = (gint) icons->len * (g_array_index (icons, XfspacesMiniIcon, 0).r.width
+                                       + MINI_ICON_GAP) - MINI_ICON_GAP;
+      g_array_unref (icons);
+      if (layout != NULL)
+        {
+          xfspaces_mini_name_layout (xs, layout, fonts, n, form, scale, G_MAXINT / (4 * PANGO_SCALE));
+          pango_layout_get_pixel_size (layout, &left, NULL);
+          left += icons_w > 0 ? 6 : 8;    /* el nombre y su margen */
+        }
+      /* nombre, íconos y márgenes; al menos un cuadrado */
+      r.width = MAX (h, left + icons_w + (icons_w > 0 ? 6 : 0)) + 2 * xfspaces_padding (xs);
+      g_array_append_val (xs->row_rects, r);
+      g_array_append_val (xs->row_left, left);
+      x += r.width + 1;
+    }
+
+  if (layout != NULL)
+    {
+      for (st = 0; st < N_STYLE_STATES; st++)
+        pango_font_description_free (fonts[st]);
+      g_object_unref (layout);
+    }
+  gtk_widget_set_size_request (xs->pager, MAX (1, x - 1), -1);
+}
+
+/* Cambió algo de las ventanas o los workspaces. */
+static void
+xfspaces_mini_changed (GtkWidget *area)
+{
+  Xfspaces *xs = g_object_get_data (G_OBJECT (area), "xfspaces");
+
+  if (xs != NULL && xs->pager == area && xfspaces_icons_row (xs))
+    xfspaces_icons_row_layout (xs);
+  gtk_widget_queue_draw (area);
+}
+
 /* Las miniaturas se vuelven a dibujar cuando cambia algo de una ventana. */
 static void
 xfspaces_mini_watch_window (WnckWindow *window,
@@ -1451,7 +1965,7 @@ xfspaces_mini_watch_window (WnckWindow *window,
   guint i;
 
   for (i = 0; i < G_N_ELEMENTS (signals); i++)
-    g_signal_connect_object (window, signals[i], G_CALLBACK (gtk_widget_queue_draw),
+    g_signal_connect_object (window, signals[i], G_CALLBACK (xfspaces_mini_changed),
                              area, G_CONNECT_SWAPPED);
 }
 
@@ -1461,7 +1975,7 @@ xfspaces_mini_window_opened (WnckScreen *screen,
                              GtkWidget  *area)
 {
   xfspaces_mini_watch_window (window, area);
-  gtk_widget_queue_draw (area);
+  xfspaces_mini_changed (area);
 }
 
 /* Tamaño de las miniaturas: proporcional a la pantalla, como el nativo. */
@@ -1478,10 +1992,18 @@ xfspaces_miniature_size (Xfspaces *xs)
   if (xs->pager == NULL || !GTK_IS_DRAWING_AREA (xs->pager))
     return;
 
+  if (xfspaces_icons_row (xs))
+    {
+      xfspaces_icons_row_layout (xs);
+      return;
+    }
+  /* y la separación a los lados de cada uno, a lo largo del panel */
   if (mode == XFCE_PANEL_PLUGIN_MODE_HORIZONTAL)
-    gtk_widget_set_size_request (xs->pager, (gint) (size / xs->rows * ratio * cols), -1);
+    gtk_widget_set_size_request (xs->pager, (gint) (size / xs->rows * ratio * cols)
+                                            + 2 * xfspaces_padding (xs) * cols, -1);
   else if (mode == XFCE_PANEL_PLUGIN_MODE_VERTICAL)
-    gtk_widget_set_size_request (xs->pager, -1, (gint) (size / xs->rows / ratio * cols));
+    gtk_widget_set_size_request (xs->pager, -1, (gint) (size / xs->rows / ratio * cols)
+                                                + 2 * xfspaces_padding (xs) * cols);
   else
     gtk_widget_set_size_request (xs->pager, -1, (gint) (size / cols / ratio * xs->rows));
 }
@@ -1497,9 +2019,11 @@ xfspaces_build_miniatures (Xfspaces *xs)
 
   /* el layout, como en la vista de botones: para los atajos de teclado */
   xs->layout_token = wnck_screen_try_set_workspace_layout (xs->screen, xs->layout_token,
-                                                           xs->rows, 0);
+                                                           xfspaces_icons_row (xs) ? 1 : xs->rows,
+                                                           0);
 
   xs->pager = gtk_drawing_area_new ();
+  g_object_set_data (G_OBJECT (xs->pager), "xfspaces", xs);
   gtk_widget_add_events (xs->pager, GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK
                                     | GDK_POINTER_MOTION_MASK | GDK_LEAVE_NOTIFY_MASK
                                     | GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
@@ -1513,14 +2037,14 @@ xfspaces_build_miniatures (Xfspaces *xs)
   xfce_panel_plugin_add_action_widget (xs->plugin, xs->pager);
 
   for (i = 0; i < G_N_ELEMENTS (screen_signals); i++)
-    g_signal_connect_object (xs->screen, screen_signals[i], G_CALLBACK (gtk_widget_queue_draw),
+    g_signal_connect_object (xs->screen, screen_signals[i], G_CALLBACK (xfspaces_mini_changed),
                              xs->pager, G_CONNECT_SWAPPED);
   g_signal_connect_object (xs->screen, "window-opened",
                            G_CALLBACK (xfspaces_mini_window_opened), xs->pager, 0);
   for (li = wnck_screen_get_windows (xs->screen); li != NULL; li = li->next)
     xfspaces_mini_watch_window (li->data, xs->pager);
   for (li = wnck_screen_get_workspaces (xs->screen); li != NULL; li = li->next)
-    g_signal_connect_object (li->data, "name-changed", G_CALLBACK (gtk_widget_queue_draw),
+    g_signal_connect_object (li->data, "name-changed", G_CALLBACK (xfspaces_mini_changed),
                              xs->pager, G_CONNECT_SWAPPED);
 
   gtk_box_pack_start (GTK_BOX (xs->box), xs->pager, FALSE, FALSE, 0);
@@ -2056,6 +2580,17 @@ xfspaces_apply_style (Xfspaces *xs)
       g_free (color);
     }
 
+  /* la separación elegida, como relleno de los botones a lo largo del panel
+   * (sin elegir, el del tema) */
+  if (xs->padding >= 0)
+    {
+      gboolean horizontal = xfspaces_orientation (xs) == GTK_ORIENTATION_HORIZONTAL;
+
+      g_string_append_printf (css, "#%s button { padding-%s: %dpx; padding-%s: %dpx; }\n",
+                              name, horizontal ? "left" : "top", xfspaces_padding (xs),
+                              horizontal ? "right" : "bottom", xfspaces_padding (xs));
+    }
+
   if (xs->custom_style)
     for (st = 0; st < N_STYLE_STATES; st++)
       {
@@ -2078,10 +2613,12 @@ xfspaces_apply_style (Xfspaces *xs)
 
   if (xs->css == NULL)
     {
+      /* un nivel sobre APPLICATION: libxfce4panel pone su propio relleno a
+       * cada botón con esa prioridad, y en un empate gana el del botón */
       xs->css = gtk_css_provider_new ();
       gtk_style_context_add_provider_for_screen (gtk_widget_get_screen (GTK_WIDGET (xs->plugin)),
                                                  GTK_STYLE_PROVIDER (xs->css),
-                                                 GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+                                                 GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
     }
   gtk_css_provider_load_from_data (xs->css, css->str, -1, NULL);
 
@@ -2176,7 +2713,7 @@ xfspaces_rebuild (gpointer data)
 
   if (xs->single)
     xfspaces_build_single (xs);
-  else if (xs->miniature)
+  else if (xs->icon_view || xs->miniature)
     xfspaces_build_miniatures (xs);
   else
     xfspaces_build_buttons (xs);
@@ -2569,6 +3106,11 @@ xfspaces_free (XfcePanelPlugin *plugin,
   g_signal_handlers_disconnect_by_data (xs->desktop, xs);
   g_signal_handlers_disconnect_by_data (gdk_screen_get_default (), xs);
   g_hash_table_destroy (xs->bg_images);
+  if (xs->row_rects != NULL)
+    {
+      g_array_unref (xs->row_rects);
+      g_array_unref (xs->row_left);
+    }
   g_ptr_array_unref (xs->bg_surfaces);
   g_signal_handlers_disconnect_by_data (xs->screen, xs);
   xfspaces_release_layout (xs);

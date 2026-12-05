@@ -1347,7 +1347,16 @@ PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   # el nombre del workspace dentro de cada miniatura
                   "miniature-names": True,
                   # el fondo de pantalla de cada workspace en su miniatura
-                  "miniature-wallpaper": True}
+                  "miniature-wallpaper": True,
+                  # vista de íconos (manda sobre miniature-view, como el botón
+                  # único) y, en un panel horizontal, todos en una fila
+                  "icon-view": False, "icons-single-row": False,
+                  # en ella, sin las ventanas que están en todos los workspaces
+                  "icons-hide-pinned": True,
+                  # separación a los lados de cada workspace, en píxeles (-1: la
+                  # por defecto de la vista, ICONS_PADDING en la de íconos)
+                  "button-padding": -1}
+ICONS_PADDING = 6
 LABEL_ANGLES = [(270, "De arriba hacia abajo"), (90, "De abajo hacia arriba"),
                 (0, "Horizontal")]
 BUTTON_WIDTH = 80   # el que se propone al activar el ancho fijo
@@ -1537,8 +1546,10 @@ def cmd_preferences(args):
         look = Gtk.ComboBoxText()
         look.append("buttons", "Botones")
         look.append("miniatures", "Miniaturas")
+        look.append("icons", "Íconos de las ventanas")
         look.append("single", "Botón único (el workspace activo)")
         look.set_active_id("single" if conf["single-button"] else
+                           "icons" if conf["icon-view"] else
                            "miniatures" if conf["miniature-view"] else "buttons")
         grid_row("Apariencia", look)
         look_label = grid.get_child_at(0, row - 1)
@@ -1562,7 +1573,7 @@ def cmd_preferences(args):
         mini_names = Gtk.Switch(active=conf["miniature-names"])
         mini_names.connect("notify::active",
                            lambda w, _p: panel_set(f"{base}/miniature-names", w.get_active()))
-        grid_row("Mostrar el nombre en las miniaturas", mini_names)
+        grid_row("Mostrar el nombre del workspace", mini_names)
         mini_names_label = grid.get_child_at(0, row - 1)
 
         numbering_label = label("Mostrar el número del workspace")
@@ -1578,6 +1589,18 @@ def cmd_preferences(args):
                         lambda w, _p: panel_set(f"{base}/miniature-wallpaper", w.get_active()))
         grid_row("Mostrar el fondo de pantalla en las miniaturas", mini_bg)
         mini_bg_label = grid.get_child_at(0, row - 1)
+
+        icons_row = Gtk.Switch(active=conf["icons-single-row"])
+        icons_row.connect("notify::active",
+                          lambda w, _p: panel_set(f"{base}/icons-single-row", w.get_active()))
+        grid_row("Todos los íconos en una sola fila", icons_row)
+        icons_row_label = grid.get_child_at(0, row - 1)
+
+        hide_pinned = Gtk.Switch(active=conf["icons-hide-pinned"])
+        hide_pinned.connect("notify::active",
+                            lambda w, _p: panel_set(f"{base}/icons-hide-pinned", w.get_active()))
+        grid_row("Ocultar íconos de ventanas siempre visibles", hide_pinned)
+        hide_pinned_label = grid.get_child_at(0, row - 1)
 
         fixed_label = label("Ancho fijo de los botones")
         fixed = Gtk.Switch(active=conf["button-width"] > 0, halign=Gtk.Align.END, hexpand=True)
@@ -1604,6 +1627,28 @@ def cmd_preferences(args):
         grid.attach(angle, 1, row, 1, 1)
         row += 1
         vertical = plugin_vertical(base)
+
+        # Separación: sin elegirla, se muestra la por defecto de la vista y
+        # sigue a la vista hasta que se cambie a mano.
+        padding_label = label("Separación entre workspaces (píxeles)")
+        padding = Gtk.SpinButton.new_with_range(0, 50, 1)
+        padding.set_halign(Gtk.Align.END)
+        grid.attach(padding_label, 0, row, 1, 1)
+        grid.attach(padding, 1, row, 1, 1)
+        row += 1
+        padding_set = conf["button-padding"] >= 0
+        padding_syncing = False
+
+        def padding_default():
+            return ICONS_PADDING if look.get_active_id() == "icons" else 0
+
+        def padding_changed(w):
+            nonlocal padding_set
+            if not padding_syncing:
+                padding_set = True
+                panel_set(f"{base}/button-padding", int(w.get_value()))
+        padding.set_value(conf["button-padding"] if padding_set else padding_default())
+        padding.connect("value-changed", padding_changed)
 
         def width_changed(*_):
             value = int(width.get_value()) if fixed.get_active() else 0
@@ -1634,26 +1679,41 @@ def cmd_preferences(args):
         status_label = grid.get_child_at(0, row - 1)
 
         def sync(*_):
-            nonlocal syncing
+            nonlocal syncing, padding_syncing
+            if not padding_set:
+                padding_syncing = True
+                padding.set_value(padding_default())
+                padding_syncing = False
             single = look.get_active_id() == "single"
             # el botón único también es un botón con texto
             buttons = look.get_active_id() == "buttons" or single
             pager = show_pager.get_active()
             miniatures = look.get_active_id() == "miniatures"
+            icons = look.get_active_id() == "icons"
+            # en una fila (solo en un panel horizontal) no hay filas de workspaces
+            one_row = icons and not vertical and icons_row.get_active()
             for w in (fixed_label, fixed, width_label, width):
                 w.set_visible(buttons)
-            for w in (mini_names_label, mini_names, mini_bg_label, mini_bg):
+            for w in (mini_names_label, mini_names):
+                w.set_visible(miniatures or icons)
+            for w in (mini_bg_label, mini_bg):
                 w.set_visible(miniatures)
+            for w in (icons_row_label, icons_row):
+                w.set_visible(icons and not vertical)
+            for w in (hide_pinned_label, hide_pinned):
+                w.set_visible(icons)
             for w in (numbering_label, numbering):
-                w.set_visible(buttons or (miniatures and mini_names.get_active()))
+                w.set_visible(buttons or ((miniatures or icons) and mini_names.get_active()))
             for w in (angle_label, angle):
                 w.set_visible(buttons and vertical)
             for w in (click_label, click):
                 w.set_visible(single)
             for w in (rows_label, rows):
-                w.set_visible(not single)
+                w.set_visible(not single and not one_row)
             for w in (look_label, look, click_label, click, rows_label, rows,
-                      mini_names_label, mini_names, mini_bg_label, mini_bg, numbering_label,
+                      mini_names_label, mini_names, mini_bg_label, mini_bg,
+                      icons_row_label, icons_row, hide_pinned_label, hide_pinned,
+                      numbering_label, padding_label, padding,
                       numbering, fixed_label, fixed, width_label, angle_label, angle):
                 w.set_sensitive(pager)
             width.set_sensitive(pager and fixed.get_active())
@@ -1667,7 +1727,8 @@ def cmd_preferences(args):
         def look_changed(w):
             # miniature-view es del selector nativo: el botón único va aparte
             panel_set(f"{base}/single-button", w.get_active_id() == "single")
-            if w.get_active_id() != "single":
+            panel_set(f"{base}/icon-view", w.get_active_id() == "icons")
+            if w.get_active_id() in ("buttons", "miniatures"):
                 panel_set(f"{base}/miniature-view", w.get_active_id() == "miniatures")
             sync()
         look.connect("changed", look_changed)
@@ -1675,6 +1736,7 @@ def cmd_preferences(args):
         show_pager.connect("notify::active", sync)
         fixed.connect("notify::active", sync)
         mini_names.connect("notify::active", sync)
+        icons_row.connect("notify::active", sync)
         box.pack_start(grid, False, False, 0)
 
         settings = Gtk.Button(label="Configuración de los workspaces…", halign=Gtk.Align.START,
