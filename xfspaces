@@ -1363,6 +1363,8 @@ PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   # líneas tenues entre los workspaces y en los bordes del plugin
                   "separators": False}
 ICONS_PADDING = 6
+MIN_LINE_BUTTONS = 20   # lo mínimo de una fila de workspaces (como el plugin)
+MIN_LINE_MINI = 24
 LONG_NAME = 10      # un nombre más largo no suele caber en una miniatura
 LABEL_ANGLES = [(270, "De arriba hacia abajo"), (90, "De abajo hacia arriba"),
                 (0, "Horizontal")]
@@ -1402,6 +1404,12 @@ def panel_get(prop, default):
 
 def plugin_vertical(base):
     """¿Está el plugin /plugins/plugin-N en un panel vertical?"""
+    # mode: 0 horizontal, 1 vertical, 2 deskbar (texto horizontal)
+    return plugin_panel(base)[0] == 1
+
+
+def plugin_panel(base):
+    """El modo y el tamaño del panel del plugin /plugins/plugin-N."""
     plugin_id = base.rsplit("-", 1)[1]
     try:
         panels = subprocess.run(["xfconf-query", "-c", PANEL_CHANNEL, "-p", "/panels"],
@@ -1411,11 +1419,11 @@ def plugin_vertical(base):
                                   "-p", f"/panels/panel-{n}/plugin-ids"],
                                  capture_output=True, text=True, timeout=3).stdout.split()
             if plugin_id in ids:
-                # mode: 0 horizontal, 1 vertical, 2 deskbar (texto horizontal)
-                return panel_get(f"/panels/panel-{n}/mode", 0) == 1
+                return (panel_get(f"/panels/panel-{n}/mode", 0),
+                        panel_get(f"/panels/panel-{n}/size", 30))
     except (OSError, subprocess.TimeoutExpired):
         pass
-    return False
+    return 0, 30
 
 
 def panel_set(prop, value):
@@ -1576,6 +1584,18 @@ def cmd_preferences(args):
                      lambda w: panel_set(f"{base}/rows", int(w.get_value())))
         grid_row("Número de filas", rows)
         rows_label = grid.get_child_at(0, row - 1)
+        # Con más filas de las que caben en el panel, el plugin usa las que caben.
+        panel_mode, panel_size = plugin_panel(base)
+        if panel_mode == 1:
+            # en un panel vertical, las filas de workspaces van como columnas
+            rows_label.set_text("Número de columnas")
+        rows_note = indented(label("", dim=True, wrap=True))
+        grid.attach(rows_note, 0, row, 2, 1)
+        row += 1
+
+        def rows_fit():
+            mini = look.get_active_id() in ("miniatures", "icons")
+            return max(1, (panel_size + 1) // ((MIN_LINE_MINI if mini else MIN_LINE_BUTTONS) + 1))
 
         mini_names = Gtk.Switch(active=conf["miniature-names"])
         mini_names.connect("notify::active",
@@ -1769,6 +1789,13 @@ def cmd_preferences(args):
                 w.set_visible(single)
             for w in (rows_label, rows):
                 w.set_visible(not single and not one_row)
+            fit = rows_fit()
+            what = "columna" if panel_mode == 1 else "fila"
+            rows_note.set_text(
+                f"En este panel ({panel_size} píxeles) cabe{'n' if fit > 1 else ''} "
+                f"{fit} {what}{'s' if fit > 1 else ''} con esta apariencia: "
+                f"se {'usan' if fit > 1 else 'usa'} {'esas' if fit > 1 else 'esa'}.")
+            rows_note.set_visible(not single and not one_row and rows.get_value() > fit)
             for w in (look_label, look, click_label, click, rows_label, rows,
                       mini_names_label, mini_names, mini_bg_label, mini_bg,
                       icons_row_label, icons_row, hide_pinned_label, hide_pinned,
@@ -1797,6 +1824,7 @@ def cmd_preferences(args):
         fixed.connect("notify::active", sync)
         mini_names.connect("notify::active", sync)
         icons_row.connect("notify::active", sync)
+        rows.connect("value-changed", sync)
         box.pack_start(grid, False, False, 0)
 
         settings = Gtk.Button(label="Configuración de los workspaces…", halign=Gtk.Align.START,

@@ -40,6 +40,10 @@
 #define DEFAULT_WRAP         FALSE
 #define DEFAULT_MINIATURE    TRUE
 #define DEFAULT_ROWS         1
+/* lo mínimo que mide una fila (columna en un panel vertical) de workspaces:
+ * con más filas de las que caben así, se usan las que caben */
+#define MIN_LINE_BUTTONS     20
+#define MIN_LINE_MINI        24
 #define DEFAULT_NUMBERING    FALSE
 /* Propias de este plugin. */
 #define DEFAULT_SHOW_STATUS  TRUE
@@ -165,6 +169,7 @@ typedef struct
   gboolean         wrap;
   gboolean         miniature;
   guint            rows;
+  guint            lines;         /* las filas que se usan: las que caben */
   gboolean         numbering;
   gboolean         show_status;
   gboolean         show_pager;
@@ -887,6 +892,17 @@ xfspaces_mini_gap (Xfspaces *xs)
   return xs->separators ? MINI_GAP_SEPARATOR : MINI_GAP;
 }
 
+/* Las filas de workspaces (columnas en un panel vertical) que se usan: las
+ * elegidas, si caben en el panel con su tamaño mínimo. */
+static guint
+xfspaces_lines (Xfspaces *xs)
+{
+  gint size = xfce_panel_plugin_get_size (xs->plugin);
+  gint min = xs->icon_view || xs->miniature ? MIN_LINE_MINI : MIN_LINE_BUTTONS;
+
+  return (guint) MIN ((gint) xs->rows, MAX (1, (size + 1) / (min + 1)));
+}
+
 /* ¿Vista de íconos en una fila? Solo en un panel horizontal. */
 static gboolean
 xfspaces_icons_row (Xfspaces *xs)
@@ -903,7 +919,7 @@ xfspaces_mini_rect (Xfspaces     *xs,
                     GdkRectangle *r)
 {
   gint count = MAX (1, wnck_screen_get_workspace_count (xs->screen));
-  gint lines = MIN ((gint) xs->rows, count);
+  gint lines = MIN ((gint) xs->lines, count);
 
   /* en una fila, cada workspace con el ancho que necesitan sus íconos */
   if (xfspaces_icons_row (xs) && xs->row_rects != NULL && (guint) n < xs->row_rects->len)
@@ -2356,7 +2372,7 @@ xfspaces_icons_grid_length (Xfspaces *xs,
   gboolean horizontal = xfspaces_orientation (xs) == GTK_ORIENTATION_HORIZONTAL;
   gint n, apps = 0, name_w = 0, top = 0, len, size, fit, need;
   gint count = wnck_screen_get_workspace_count (xs->screen);
-  gint lines = MAX (1, MIN ((gint) xs->rows, count));
+  gint lines = MAX (1, MIN ((gint) xs->lines, count));
   gint per = MAX (1, (count + lines - 1) / lines);
   PangoFontDescription *fonts[N_STYLE_STATES] = { NULL, NULL };
   XfspacesNameForm form = NAME_FULL;
@@ -2469,7 +2485,7 @@ xfspaces_miniature_size (Xfspaces *xs)
   XfcePanelPluginMode mode = xfce_panel_plugin_get_mode (xs->plugin);
   gint size = xfce_panel_plugin_get_size (xs->plugin);
   gint n = wnck_screen_get_workspace_count (xs->screen);
-  gint cols = MAX (1, ((gint) xs->rows + n - 1) / (gint) xs->rows);
+  gint cols = MAX (1, ((gint) xs->lines + n - 1) / (gint) xs->lines);
   gdouble ratio = (gdouble) wnck_screen_get_width (xs->screen)
                   / MAX (1, wnck_screen_get_height (xs->screen));
 
@@ -2483,7 +2499,7 @@ xfspaces_miniature_size (Xfspaces *xs)
     }
   if (xs->icon_view && mode != XFCE_PANEL_PLUGIN_MODE_DESKBAR)
     {
-      gint lines = MAX (1, MIN ((gint) xs->rows, n));
+      gint lines = MAX (1, MIN ((gint) xs->lines, n));
       gint across = mode == XFCE_PANEL_PLUGIN_MODE_HORIZONTAL
                     ? gtk_widget_get_allocated_height (xs->pager)
                     : gtk_widget_get_allocated_width (xs->pager);
@@ -2500,15 +2516,15 @@ xfspaces_miniature_size (Xfspaces *xs)
   /* y la separación a los lados de cada uno, a lo largo del panel */
   /* (y, con separadores, el espacio para ellos) */
   if (mode == XFCE_PANEL_PLUGIN_MODE_HORIZONTAL)
-    gtk_widget_set_size_request (xs->pager, (gint) (size / xs->rows * ratio * cols)
+    gtk_widget_set_size_request (xs->pager, (gint) (size / xs->lines * ratio * cols)
                                             + 2 * xfspaces_padding (xs) * cols
                                             + (cols - 1) * (xfspaces_mini_gap (xs) - MINI_GAP), -1);
   else if (mode == XFCE_PANEL_PLUGIN_MODE_VERTICAL)
-    gtk_widget_set_size_request (xs->pager, -1, (gint) (size / xs->rows / ratio * cols)
+    gtk_widget_set_size_request (xs->pager, -1, (gint) (size / xs->lines / ratio * cols)
                                                 + 2 * xfspaces_padding (xs) * cols
                                                 + (cols - 1) * (xfspaces_mini_gap (xs) - MINI_GAP));
   else
-    gtk_widget_set_size_request (xs->pager, -1, (gint) (size / cols / ratio * xs->rows));
+    gtk_widget_set_size_request (xs->pager, -1, (gint) (size / cols / ratio * xs->lines));
 }
 
 static void
@@ -2522,7 +2538,7 @@ xfspaces_build_miniatures (Xfspaces *xs)
 
   /* el layout, como en la vista de botones: para los atajos de teclado */
   xs->layout_token = wnck_screen_try_set_workspace_layout (xs->screen, xs->layout_token,
-                                                           xfspaces_icons_row (xs) ? 1 : xs->rows,
+                                                           xfspaces_icons_row (xs) ? 1 : xs->lines,
                                                            0);
 
   xs->pager = gtk_drawing_area_new ();
@@ -2615,7 +2631,7 @@ xfspaces_build_buttons (Xfspaces *xs)
       return;
     }
 
-  rows = xs->rows;
+  rows = xs->lines;
   cols = (n_workspaces + rows - 1) / rows;
   /* con separadores, los botones van en las posiciones pares de la grilla */
   step = xs->separators ? 2 : 1;
@@ -3188,6 +3204,7 @@ xfspaces_rebuild (gpointer data)
   Xfspaces *xs = data;
 
   xs->rebuild_id = 0;
+  xs->lines = xfspaces_lines (xs);
   if (xs->fit_id != 0)
     {
       g_source_remove (xs->fit_id);
@@ -3260,6 +3277,9 @@ xfspaces_size_changed (XfcePanelPlugin *plugin,
                        gint             size,
                        Xfspaces        *xs)
 {
+  /* en un panel más chico o más grande caben otras filas */
+  if (xfspaces_lines (xs) != xs->lines)
+    xfspaces_queue_rebuild (xs);
   xfspaces_miniature_size (xs);
   xfspaces_status_icon_size (xs);
   gtk_widget_queue_resize (GTK_WIDGET (plugin));
@@ -3663,6 +3683,7 @@ xfspaces_construct (XfcePanelPlugin *plugin)
   xs->hover_ws = -1;
   xs->press_ws = -1;
   xs->label_scale = 1;
+  xs->lines = 1;
 
   if (!GDK_IS_X11_DISPLAY (gtk_widget_get_display (GTK_WIDGET (plugin))))
     {
