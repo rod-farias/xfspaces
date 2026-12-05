@@ -103,6 +103,10 @@ ASSIGN_STARTUP_SECONDS = 60
 # Una ventana que aparece más tarde que esto después de lanzar la aplicación
 # ya no se lleva al workspace donde se lanzó.
 LAUNCH_MAX_SECONDS = 60
+# Programas que lanzan a otros: su nombre no dice de qué aplicación es la ventana.
+GENERIC_LAUNCHERS = {"sh", "bash", "dash", "env", "python", "python3", "perl", "java",
+                     "flatpak", "snap", "gtk-launch", "exo-open", "xdg-open", "gio",
+                     "sudo", "pkexec", "nohup", "setsid"}
 WALLPAPER_MODES = {
     "per-workspace": "por workspace",
     "interleave": "intercalado",
@@ -857,6 +861,114 @@ class XProperty:
             x11.XFree(data)
 
 
+def parse_startup_message(text):
+    """Un mensaje de inicio de aplicación (_NET_STARTUP_INFO), como
+    'new: ID="x" NAME="Prueba\\ lenta" DESKTOP=1': ("new", {"ID": "x", ...})."""
+    kind, _, rest = text.partition(":")
+    fields, i, n = {}, 0, len(rest)
+    while i < n:
+        while i < n and rest[i] == " ":
+            i += 1
+        eq = rest.find("=", i)
+        if eq < 0:
+            break
+        key, i, value, quoted = rest[i:eq].strip(), eq + 1, [], False
+        while i < n and (quoted or rest[i] != " "):
+            c = rest[i]
+            if c == "\\" and i + 1 < n:
+                value.append(rest[i + 1])
+                i += 2
+                continue
+            if c == '"':
+                quoted = not quoted
+            else:
+                value.append(c)
+            i += 1
+        fields[key] = "".join(value)
+    return kind.strip(), fields
+
+
+class StartupWatcher:
+    """Escucha los avisos de inicio de aplicaciones (_NET_STARTUP_INFO): los
+    mandan el panel, los menús y los lanzadores al abrir una aplicación, con su
+    identificador, su programa, su .desktop y a veces su workspace. Por cada
+    "new:" llama a on_new(campos)."""
+
+    CLIENT_MESSAGE = 33
+    PROPERTY_CHANGE_MASK = 1 << 22
+
+    def __init__(self, GLib, on_new):
+        self.on_new = on_new
+        self.parts = {}
+        try:
+            x11 = ctypes.CDLL("libX11.so.6")
+        except OSError:
+            return
+        x11.XOpenDisplay.restype = ctypes.c_void_p
+        x11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+        x11.XDefaultRootWindow.restype = ctypes.c_ulong
+        x11.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+        x11.XSelectInput.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_long]
+        x11.XInternAtom.restype = ctypes.c_ulong
+        x11.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+        x11.XConnectionNumber.argtypes = [ctypes.c_void_p]
+        x11.XPending.argtypes = [ctypes.c_void_p]
+        x11.XNextEvent.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        x11.XFlush.argtypes = [ctypes.c_void_p]
+        self.x11, self.dpy = x11, x11.XOpenDisplay(None)
+        if not self.dpy:
+            return
+        self.begin = x11.XInternAtom(self.dpy, b"_NET_STARTUP_INFO_BEGIN", 0)
+        self.more = x11.XInternAtom(self.dpy, b"_NET_STARTUP_INFO", 0)
+        # los avisos se mandan a la ventana raíz para quien escuche sus propiedades
+        x11.XSelectInput(self.dpy, x11.XDefaultRootWindow(self.dpy), self.PROPERTY_CHANGE_MASK)
+        x11.XFlush(self.dpy)
+        self.event = (ctypes.c_long * 24)()
+        GLib.io_add_watch(x11.XConnectionNumber(self.dpy), GLib.PRIORITY_DEFAULT,
+                          GLib.IOCondition.IN, self._read)
+
+    def _read(self, *_):
+        x11 = self.x11
+        while x11.XPending(self.dpy):
+            x11.XNextEvent(self.dpy, self.event)
+            raw = ctypes.string_at(self.event, ctypes.sizeof(self.event))
+            # XClientMessageEvent en 64 bits: type, ..., window @32,
+            # message_type @40, format @48, data (20 bytes) @56
+            if int.from_bytes(raw[0:4], sys.byteorder) != self.CLIENT_MESSAGE:
+                continue
+            sender = int.from_bytes(raw[32:40], sys.byteorder)
+            atom = int.from_bytes(raw[40:48], sys.byteorder)
+            if atom not in (self.begin, self.more):
+                continue
+            if atom == self.begin:
+                self.parts[sender] = b""
+            elif sender not in self.parts:
+                continue
+            chunk = raw[56:76]
+            self.parts[sender] += chunk.split(b"\0")[0]
+            if b"\0" in chunk:
+                text = self.parts.pop(sender).decode(errors="replace")
+                kind, fields = parse_startup_message(text)
+                if kind == "new":
+                    try:
+                        self.on_new(fields)
+                    except Exception as e:      # un aviso raro no detiene el daemon
+                        log(f"aviso de inicio no válido ({e}): {text[:120]}")
+        return True
+
+
+def desktop_wmclass(path):
+    """StartupWMClass de un archivo .desktop, o None."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if line.startswith("StartupWMClass="):
+                    return line.split("=", 1)[1].strip() or None
+    except OSError:
+        pass
+    return None
+
+
 # ================================================================ daemon
 
 def run_daemon():
@@ -962,21 +1074,60 @@ def run_daemon():
     time_window = Gtk.Invisible()
     time_window.realize()
 
+    # Los avisos de inicio recientes: {id: {"time", "desktop", "names"}}. Dicen
+    # cuándo se lanzó cada aplicación (al llegar el aviso) y a veces en qué
+    # workspace; y con sus nombres se reconoce la ventana aunque no traiga
+    # el identificador (por ejemplo, una ventana nueva de un Thunar abierto).
+    launches = {}
+
+    def on_startup(fields):
+        now = time.time()
+        for sid in [k for k, v in launches.items() if v["time"] < now - LAUNCH_MAX_SECONDS]:
+            del launches[sid]
+        sid = fields.get("ID")
+        if not sid:
+            return
+        names = set()
+        binary = os.path.basename(fields.get("BIN", ""))
+        for value in (fields.get("WMCLASS"), desktop_wmclass(fields.get("APPLICATION_ID", "")),
+                      binary if binary.lower() not in GENERIC_LAUNCHERS else None,
+                      os.path.basename(fields.get("APPLICATION_ID", "")).removesuffix(".desktop")):
+            if value:
+                names.add(value.lower())
+        desktop = fields.get("DESKTOP", "")
+        launches[sid] = {"time": now, "names": names,
+                         "desktop": int(desktop) if desktop.lstrip("-").isdigit() else None}
+
+    StartupWatcher(GLib, on_startup)
+
+    def window_names(win):
+        names = {win.get_class_group_name(), win.get_class_instance_name()}
+        return {n.lower() for n in names if n}
+
     def launch_of(win):
-        """(clave, hora) del lanzamiento de la ventana, o None. La hora sale del
-        identificador de inicio (_NET_STARTUP_ID, con la hora del servidor X
-        en que se lanzó) o, si no tiene, de cuándo arrancó su proceso."""
+        """(clave, hora, workspace o None) del lanzamiento de la ventana, o None.
+        Por orden: su identificador de inicio (_NET_STARTUP_ID), si llegó su
+        aviso o trae la hora del servidor X en que se lanzó; un aviso reciente
+        de su misma aplicación; o cuándo arrancó su proceso."""
         app = win.get_application()
         sid = xprop.text(win.get_xid(), "_NET_STARTUP_ID") or (app.get_startup_id() if app else None)
+        if sid in launches:
+            return ("sid", sid), launches[sid]["time"], launches[sid]["desktop"]
         match = re.search(r"_TIME(\d+)", sid or "")
         if match and int(match.group(1)) > 0:
             server = GdkX11.x11_get_server_time(time_window.get_window())
             ago = ((server - int(match.group(1))) & 0xffffffff) / 1000
-            return ("sid", sid), time.time() - ago
+            return ("sid", sid), time.time() - ago, None
+        mine = window_names(win)
+        pending = sorted((v["time"], k) for k, v in launches.items()
+                         if ("sid", k) not in used_launches and v["names"] & mine)
+        if pending:
+            k = pending[0][1]                   # el más antiguo: uno por ventana
+            return ("sid", k), launches[k]["time"], launches[k]["desktop"]
         if win.get_pid() > 0:
             age = process_age(win.get_pid())
             if age is not None:
-                return ("pid", win.get_pid()), time.time() - age
+                return ("pid", win.get_pid()), time.time() - age, None
         return None
 
     def workspace_at(when):
@@ -989,10 +1140,11 @@ def run_daemon():
         if (not features["launch"] or launch is None or not is_candidate(win)
                 or win.is_sticky() or win.get_workspace() is None):
             return
-        _key, when = launch
+        _key, when, desktop = launch
         if time.time() - when > LAUNCH_MAX_SECONDS:
             return
-        n = workspace_at(when)
+        # el workspace que dice el aviso de inicio o, si no, el de esa hora
+        n = desktop if desktop is not None and desktop >= 0 else workspace_at(when)
         ws = screen.get_workspace(n) if n is not None else None
         if ws is not None and ws != win.get_workspace():
             win.move_to_workspace(ws)
@@ -2170,6 +2322,10 @@ def cmd_preferences(args):
             "se abre en el workspace donde la lanzaste (no en el que estás viendo). Las "
             "aplicaciones de la lista de abajo van a su workspace.", dim=True, wrap=True)),
             False, False, 0)
+        box.pack_start(indented(label(
+            "No funciona con aplicaciones Flatpak, ni con una ventana nueva de una "
+            "aplicación que ya estaba abierta si la pides desde una terminal.",
+            dim=True, wrap=True)), False, False, 0)
 
         box.pack_start(heading("Aplicaciones"), False, False, 6)
         listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)

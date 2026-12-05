@@ -126,6 +126,7 @@ Antes del plugin, xfspaces se manejaba con un ícono en un *Generic Monitor*. Si
 
 Se activa o desactiva en *Propiedades → Aplicaciones*, en el menú de xfspaces o con `xfspaces launch on|off`.
 
+- Funciona también con una ventana nueva de una aplicación que ya estaba abierta (por ejemplo, Thunar desde el menú), si la lanzas desde el panel, un menú o un lanzador.
 - Solo actúa si la ventana aparece hasta un minuto después de lanzar la aplicación.
 - Solo con su primera ventana: si después abres otra (por ejemplo, Ctrl+N en Firefox) en el workspace donde estás, se queda ahí.
 - Las aplicaciones que tienen su propio workspace van a ese.
@@ -214,7 +215,7 @@ xfspaces icons unshare NOMBRE            NOMBRE vuelve a ser del workspace actua
 ## Cómo funciona
 
 - **Workspace de cada aplicación:** el daemon usa libwnck para observar las ventanas. Cuando aparece una ventana normal de una aplicación de la lista (por su clase X11, `WM_CLASS`, guardada en `~/.config/xfspaces/assign.json`), la marca siempre visible o, si es la única de esa aplicación, la mueve a su workspace. Las ventanas fijas de versiones anteriores (`sticky.json`) pasan solas a esa lista como siempre visibles; queda un respaldo, `sticky.json.migrado`.
-- **Abrir donde se lanzó:** el daemon anota en qué workspace estabas en cada momento. Cuando aparece una ventana, averigua cuándo se lanzó su aplicación: por su identificador de inicio (`_NET_STARTUP_ID`, que trae la hora del lanzamiento; lo ponen el panel, los menús y los lanzadores) o, si no tiene, por la hora en que arrancó su proceso (`_NET_WM_PID`). Si en ese momento estabas en otro workspace, la lleva ahí.
+- **Abrir donde se lanzó:** el daemon anota en qué workspace estabas en cada momento, y escucha los avisos de inicio que mandan el panel, los menús y los lanzadores al abrir una aplicación (`_NET_STARTUP_INFO`, con su identificador, su programa, su `.desktop` y a veces su workspace). Cuando aparece una ventana, averigua cuándo y desde dónde se lanzó su aplicación, por orden: por su identificador de inicio (`_NET_STARTUP_ID`), si llegó su aviso o trae la hora del lanzamiento; por un aviso reciente de su misma aplicación (su clase de ventana, la de su `.desktop` o su programa), aunque la ventana no traiga identificador; o por la hora en que arrancó su proceso (`_NET_WM_PID`). Si en ese momento estabas en otro workspace, o el aviso pedía otro, la lleva ahí.
 - **Fondos:** el daemon escucha los cambios de xfconf (canal `xfce4-desktop`). Un cambio que toca un solo workspace es deliberado y se respeta. Un cambio que toca varios workspaces a la vez viene de un servicio externo: se aplica donde corresponde según el modo y se deshace en el resto, en milisegundos, antes de que XFCE alcance a dibujarlo.
 - **Íconos:** al cambiar de workspace, el daemon mueve los archivos del escritorio a la carpeta del workspace que dejas y trae los del que entras. Es un cambio de nombre dentro del mismo disco: no copia nada, tarda unos 40 ms y xfdesktop dibuja los íconos nuevos junto con el fondo nuevo, sin parpadeo. Antes de cada paso guarda en disco por dónde va, para terminar un cambio interrumpido (por ejemplo, si se apaga el equipo) la próxima vez que arranque.
 
@@ -224,7 +225,7 @@ No modifica xfwm4, xfdesktop ni ningún archivo del sistema. La configuración e
 
 - **El workspace y "siempre visible" se eligen por aplicación, no por ventana.** Si Firefox está como siempre visible, todas sus ventanas nuevas se abren fijas.
 - **Las aplicaciones se reconocen por su clase X11.** Algunas comparten clase (por ejemplo, varias apps web de un mismo navegador) y van juntas.
-- **Abrir donde se lanzó necesita saber cuándo se lanzó la aplicación.** Si no trae identificador de inicio y ya estaba abierta (una ventana nueva de un proceso que ya corría, como algunas de Thunar), no se sabe y la ventana queda donde se abra. En Flatpak, el proceso que informa la ventana no es el real.
+- **Abrir donde se lanzó necesita saber cuándo se lanzó la aplicación.** Si una aplicación que ya estaba abierta abre una ventana nueva sin identificador de inicio y no la lanzaste desde el panel, un menú o un lanzador (por ejemplo, desde una terminal), no se sabe y la ventana queda donde se abra. En Flatpak, el proceso que informa la ventana no es el real.
 - **Solo ventanas normales.** Los diálogos, el panel y el escritorio no se tocan.
 - **Un servicio que cambie el fondo de un solo workspace** se toma como un cambio deliberado y se respeta siempre.
 - **Los íconos se reparten moviendo archivos reales.** Un programa que guarde una ruta a un archivo del escritorio (por ejemplo, "documentos recientes") no lo encontrará mientras estés en otro workspace.
@@ -239,7 +240,7 @@ En [tests/](tests/):
 - `test-assign.py`: el workspace de cada aplicación y las siempre visibles, con un daemon aislado y ventanas propias (también que el menú de una ventana no cambia la lista, y la migración de `sticky.json`).
 - `test-icons.py`: los íconos por workspace sobre un escritorio falso, con la clase directamente y con el daemon completo (no toca tu escritorio).
 - `menu-test.py`: el menú de xfspaces con teclado y mouse simulados.
-- `test-launch.py`: abrir donde se lanzó, con un daemon aislado y ventanas propias. **Cambia de workspace** durante unos segundos y al final vuelve al de antes.
+- `test-launch.py`: abrir donde se lanzó, con un daemon aislado y ventanas propias, también lanzadas desde un `.desktop` como desde un menú. **Cambia de workspace** durante unos segundos y al final vuelve al de antes.
 - `visual-test.sh`: graba la pantalla mientras Variety cambia el fondo y busca destellos. **Cambia tu fondo real** durante la prueba y al final le pide a Variety que vuelva a poner la imagen original.
 - `visual-icons.sh`: graba la pantalla mientras cambia de workspace con íconos de prueba y mide cuánto tardan en cambiar. Tus archivos del escritorio no se mueven, pero **cambia de workspace y oculta tus ventanas** durante unos segundos.
 
