@@ -52,6 +52,21 @@
 #define DEFAULT_CUSTOM_STYLE FALSE   /* FALSE: el estilo del tema */
 #define DEFAULT_SEPARATORS   FALSE   /* líneas entre los botones y en los bordes */
 #define DEFAULT_MINI_NAMES   TRUE    /* el nombre dentro de cada miniatura */
+#define DEFAULT_MINI_BG      TRUE    /* el fondo de pantalla en cada miniatura */
+
+/* Fondos de pantalla, como los guarda xfdesktop 4.20. */
+#define DESKTOP_CHANNEL      "xfce4-desktop"
+#define BG_IMAGE_MAX         1024    /* lado mayor de las imágenes en memoria */
+enum { BG_COLOR_SOLID, BG_COLOR_HORIZ, BG_COLOR_VERT, BG_COLOR_TRANSPARENT };
+enum { BG_IMAGE_NONE, BG_IMAGE_CENTERED, BG_IMAGE_TILED, BG_IMAGE_STRETCHED,
+       BG_IMAGE_SCALED, BG_IMAGE_ZOOMED, BG_IMAGE_SPANNING };
+/* La imagen de xfdesktop sin last-image depende de cómo se compiló: la de
+ * Xubuntu o la de XFCE. */
+static const gchar *default_backdrops[] = {
+  "/usr/share/xfce4/backdrops/xubuntu-wallpaper.png",
+  "/usr/share/backgrounds/xfce/xfce-x.svg",
+  "/usr/share/backgrounds/xfce/xfce-shapes.svg",
+};
 /* Botón único: manda sobre miniature-view (que es del selector nativo). */
 #define DEFAULT_SINGLE       FALSE
 #define CLICK_NEXT           "next"  /* clic: ir al siguiente workspace */
@@ -131,6 +146,11 @@ typedef struct
   gboolean         custom_style;
   gboolean         separators;
   gboolean         mini_names;    /* el nombre dentro de cada miniatura */
+  gboolean         mini_wallpaper;/* el fondo de pantalla en cada miniatura */
+  XfconfChannel   *desktop;       /* xfce4-desktop, para los fondos */
+  GHashTable      *bg_images;     /* ruta -> GdkPixbuf reducido (NULL: no se pudo) */
+  GPtrArray       *bg_surfaces;   /* por workspace: su fondo al tamaño de la miniatura */
+  gint             bg_w, bg_h, bg_scale;
   gboolean         single;        /* botón único con el workspace activo */
   gboolean         click_list;    /* su clic muestra la lista (si no, el siguiente) */
   GtkWidget       *single_button;
@@ -185,6 +205,7 @@ xfspaces_load_settings (Xfspaces *xs)
   GET (custom_style, "custom-style",     xfconf_channel_get_bool, DEFAULT_CUSTOM_STYLE);
   GET (separators,  "separators",        xfconf_channel_get_bool, DEFAULT_SEPARATORS);
   GET (mini_names,  "miniature-names",   xfconf_channel_get_bool, DEFAULT_MINI_NAMES);
+  GET (mini_wallpaper, "miniature-wallpaper", xfconf_channel_get_bool, DEFAULT_MINI_BG);
   GET (single,      "single-button",     xfconf_channel_get_bool, DEFAULT_SINGLE);
 #undef GET
 
@@ -610,6 +631,314 @@ xfspaces_mini_draw_window (cairo_t            *cr,
     }
 }
 
+/* ------------------------------------------------------------ fondos de las miniaturas
+ *
+ * Se leen de xfce4-desktop como lo hace xfdesktop 4.20: la clave es
+ * /backdrop/screen0/monitor<conector>/workspace<n>/, sin heredar de otro
+ * workspace (lo que falta toma el valor por defecto), y con
+ * single-workspace-mode todos usan el workspace single-workspace-number. */
+
+static void
+xfspaces_unref0 (gpointer object)
+{
+  if (object != NULL)
+    g_object_unref (object);
+}
+
+static void
+xfspaces_surface_free0 (gpointer surface)
+{
+  if (surface != NULL)
+    cairo_surface_destroy (surface);
+}
+
+static void
+xfspaces_bg_clear (Xfspaces *xs,
+                   gboolean  images)
+{
+  if (xs->bg_surfaces != NULL)
+    g_ptr_array_set_size (xs->bg_surfaces, 0);
+  if (images && xs->bg_images != NULL)
+    g_hash_table_remove_all (xs->bg_images);
+}
+
+static void
+xfspaces_bg_changed (Xfspaces *xs)
+{
+  xfspaces_bg_clear (xs, FALSE);
+  if (xs->pager != NULL && GTK_IS_DRAWING_AREA (xs->pager))
+    gtk_widget_queue_draw (xs->pager);
+}
+
+static void
+xfspaces_desktop_changed (XfconfChannel *channel,
+                          const gchar   *property,
+                          const GValue  *value,
+                          Xfspaces      *xs)
+{
+  if (!g_str_has_prefix (property, "/backdrop/"))
+    return;
+  /* otra imagen: las de antes ya no se usan (variety, p. ej., pone una nueva
+   * cada vez) */
+  xfspaces_bg_clear (xs, g_str_has_suffix (property, "/last-image"));
+  xfspaces_bg_changed (xs);
+}
+
+/* La imagen reducida (a lo más BG_IMAGE_MAX), con su tamaño original en
+ * "xfspaces-w" y "xfspaces-h". NULL si no se puede leer. */
+static GdkPixbuf *
+xfspaces_bg_image (Xfspaces    *xs,
+                   const gchar *path)
+{
+  GdkPixbuf *pixbuf = NULL;
+  gint w = 0, h = 0;
+
+  if (g_hash_table_lookup_extended (xs->bg_images, path, NULL, (gpointer *) &pixbuf))
+    return pixbuf;
+
+  if (gdk_pixbuf_get_file_info (path, &w, &h) != NULL && w > 0 && h > 0)
+    {
+      pixbuf = w <= BG_IMAGE_MAX && h <= BG_IMAGE_MAX
+               ? gdk_pixbuf_new_from_file (path, NULL)
+               : gdk_pixbuf_new_from_file_at_scale (path, BG_IMAGE_MAX, BG_IMAGE_MAX,
+                                                    TRUE, NULL);
+      if (pixbuf != NULL)
+        {
+          g_object_set_data (G_OBJECT (pixbuf), "xfspaces-w", GINT_TO_POINTER (w));
+          g_object_set_data (G_OBJECT (pixbuf), "xfspaces-h", GINT_TO_POINTER (h));
+        }
+    }
+  g_hash_table_insert (xs->bg_images, g_strdup (path), pixbuf);
+  return pixbuf;
+}
+
+static const gchar *
+xfspaces_default_backdrop (void)
+{
+  guint i;
+
+  for (i = 0; i < G_N_ELEMENTS (default_backdrops); i++)
+    if (g_file_test (default_backdrops[i], G_FILE_TEST_IS_REGULAR))
+      return default_backdrops[i];
+  return NULL;
+}
+
+static gboolean
+xfspaces_bg_color (Xfspaces    *xs,
+                   const gchar *prefix,
+                   const gchar *name,
+                   GdkRGBA     *c)
+{
+  gchar *prop = g_strconcat (prefix, "/", name, NULL);
+  GPtrArray *arr = xfconf_channel_get_arrayv (xs->desktop, prop);
+  gdouble v[4] = { 1, 1, 1, 1 };   /* sin la clave: blanco, como xfdesktop */
+  guint i;
+
+  if (arr != NULL)
+    {
+      for (i = 0; i < arr->len && i < 4; i++)
+        if (G_VALUE_HOLDS_DOUBLE ((GValue *) g_ptr_array_index (arr, i)))
+          v[i] = g_value_get_double (g_ptr_array_index (arr, i));
+      xfconf_array_free (arr);
+    }
+  g_free (prop);
+  c->red = v[0]; c->green = v[1]; c->blue = v[2]; c->alpha = v[3];
+  return TRUE;
+}
+
+/* Dibuja el fondo de un monitor (prefijo de sus claves) en el rectángulo r de
+ * la miniatura; k es la escala de la pantalla a la miniatura y scale la de
+ * los píxeles del dispositivo. */
+static void
+xfspaces_bg_draw_monitor (Xfspaces           *xs,
+                          cairo_t            *cr,
+                          const gchar        *prefix,
+                          const GdkRectangle *r,
+                          gint                image_style,
+                          gdouble             k,
+                          gint                scale)
+{
+  gchar *prop;
+  gint color_style;
+  GdkRGBA c1, c2;
+  gchar *path;
+  GdkPixbuf *image;
+
+  cairo_save (cr);
+  cairo_rectangle (cr, r->x, r->y, r->width, r->height);
+  cairo_clip (cr);
+
+  /* el lienzo de color */
+  prop = g_strconcat (prefix, "/color-style", NULL);
+  color_style = xfconf_channel_get_int (xs->desktop, prop, BG_COLOR_TRANSPARENT);
+  g_free (prop);
+  xfspaces_bg_color (xs, prefix, "rgba1", &c1);
+  xfspaces_bg_color (xs, prefix, "rgba2", &c2);
+  if (color_style == BG_COLOR_HORIZ || color_style == BG_COLOR_VERT)
+    {
+      cairo_pattern_t *pat = color_style == BG_COLOR_HORIZ
+        ? cairo_pattern_create_linear (r->x, 0, r->x + r->width, 0)
+        : cairo_pattern_create_linear (0, r->y, 0, r->y + r->height);
+
+      cairo_pattern_add_color_stop_rgba (pat, 0, c1.red, c1.green, c1.blue, c1.alpha);
+      cairo_pattern_add_color_stop_rgba (pat, 1, c2.red, c2.green, c2.blue, c2.alpha);
+      cairo_set_source (cr, pat);
+      cairo_paint (cr);
+      cairo_pattern_destroy (pat);
+    }
+  else if (color_style != BG_COLOR_TRANSPARENT)
+    {
+      gdk_cairo_set_source_rgba (cr, &c1);
+      cairo_paint (cr);
+    }
+
+  /* la imagen */
+  prop = g_strconcat (prefix, "/last-image", NULL);
+  path = xfconf_channel_get_string (xs->desktop, prop, NULL);
+  g_free (prop);
+  if (path == NULL || *path == '\0')
+    {
+      g_free (path);
+      path = g_strdup (xfspaces_default_backdrop ());
+    }
+  image = image_style != BG_IMAGE_NONE && path != NULL ? xfspaces_bg_image (xs, path) : NULL;
+  if (image != NULL)
+    {
+      gdouble iw = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (image), "xfspaces-w"));
+      gdouble ih = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (image), "xfspaces-h"));
+      gdouble dw, dh, f;
+      GdkPixbuf *scaled;
+      gint pw, ph;
+
+      switch (image_style)
+        {
+        case BG_IMAGE_CENTERED:
+        case BG_IMAGE_TILED:
+          dw = iw * k; dh = ih * k;
+          break;
+        case BG_IMAGE_STRETCHED:
+          dw = r->width; dh = r->height;
+          break;
+        case BG_IMAGE_SCALED:
+          f = MIN (r->width / iw, r->height / ih);
+          dw = iw * f; dh = ih * f;
+          break;
+        default:          /* zoom, abarcar pantallas y valores desconocidos */
+          f = MAX (r->width / iw, r->height / ih);
+          dw = iw * f; dh = ih * f;
+          break;
+        }
+
+      pw = MAX (1, (gint) (dw * scale + 0.5));
+      ph = MAX (1, (gint) (dh * scale + 0.5));
+      scaled = gdk_pixbuf_scale_simple (image, pw, ph, GDK_INTERP_BILINEAR);
+      if (scaled != NULL)
+        {
+          cairo_scale (cr, 1.0 / scale, 1.0 / scale);
+          if (image_style == BG_IMAGE_TILED)
+            {
+              gdk_cairo_set_source_pixbuf (cr, scaled, r->x * scale, r->y * scale);
+              cairo_pattern_set_extend (cairo_get_source (cr), CAIRO_EXTEND_REPEAT);
+            }
+          else
+            gdk_cairo_set_source_pixbuf (cr, scaled,
+                                         (r->x + (r->width - dw) / 2) * scale,
+                                         (r->y + (r->height - dh) / 2) * scale);
+          cairo_paint (cr);
+          g_object_unref (scaled);
+        }
+    }
+  g_free (path);
+  cairo_restore (cr);
+}
+
+/* El fondo del workspace n, de w × h, para pintarlo en su miniatura. */
+static cairo_surface_t *
+xfspaces_bg_render (Xfspaces *xs,
+                    gint      n,
+                    gint      w,
+                    gint      h,
+                    gint      scale)
+{
+  GdkScreen *gscreen = gdk_screen_get_default ();
+  GdkDisplay *display = gdk_screen_get_display (gscreen);
+  gint sw = MAX (1, wnck_screen_get_width (xs->screen));
+  gint sh = MAX (1, wnck_screen_get_height (xs->screen));
+  gdouble kx = (gdouble) w / sw, ky = (gdouble) h / sh;
+  gint i, count = gdk_display_get_n_monitors (display), ws = n;
+  cairo_surface_t *surface;
+  cairo_t *cr;
+
+  surface = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, w * scale, h * scale);
+  cairo_surface_set_device_scale (surface, scale, scale);
+  cr = cairo_create (surface);
+
+  if (xfconf_channel_get_bool (xs->desktop, "/backdrop/single-workspace-mode", FALSE))
+    ws = xfconf_channel_get_int (xs->desktop, "/backdrop/single-workspace-number", 0);
+
+  for (i = 0; i < count; i++)
+    {
+      GdkMonitor *monitor = gdk_display_get_monitor (display, i);
+      gint factor = gdk_monitor_get_scale_factor (monitor);
+      GdkRectangle geo, r;
+      gchar *plug, *prefix, *prop;
+      gint style;
+
+      G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+      plug = gdk_screen_get_monitor_plug_name (gscreen, i);
+      G_GNUC_END_IGNORE_DEPRECATIONS
+      if (plug == NULL)
+        continue;
+      prefix = g_strdup_printf ("/backdrop/screen%d/monitor%s/workspace%d",
+                                0, plug, ws);
+      g_free (plug);
+      prop = g_strconcat (prefix, "/image-style", NULL);
+      style = xfconf_channel_get_int (xs->desktop, prop, BG_IMAGE_ZOOMED);
+      g_free (prop);
+
+      gdk_monitor_get_geometry (monitor, &geo);
+      if (i == 0 && style == BG_IMAGE_SPANNING)
+        {
+          /* una imagen sobre todas las pantallas, con las claves del primero */
+          GdkRectangle all = { 0, 0, w, h };
+
+          xfspaces_bg_draw_monitor (xs, cr, prefix, &all, style, kx, scale);
+          g_free (prefix);
+          break;
+        }
+      r.x = (gint) (geo.x * factor * kx + 0.5);
+      r.y = (gint) (geo.y * factor * ky + 0.5);
+      r.width = MAX (1, (gint) ((geo.x + geo.width) * factor * kx + 0.5) - r.x);
+      r.height = MAX (1, (gint) ((geo.y + geo.height) * factor * ky + 0.5) - r.y);
+      xfspaces_bg_draw_monitor (xs, cr, prefix, &r, style, kx, scale);
+      g_free (prefix);
+    }
+  cairo_destroy (cr);
+  return surface;
+}
+
+/* El fondo del workspace n, de la caché (que se rehace si cambió el tamaño). */
+static cairo_surface_t *
+xfspaces_bg_surface (Xfspaces *xs,
+                     gint      n,
+                     gint      w,
+                     gint      h,
+                     gint      scale)
+{
+  if (w != xs->bg_w || h != xs->bg_h || scale != xs->bg_scale)
+    {
+      xfspaces_bg_clear (xs, FALSE);
+      xs->bg_w = w;
+      xs->bg_h = h;
+      xs->bg_scale = scale;
+    }
+  if ((guint) n >= xs->bg_surfaces->len)
+    g_ptr_array_set_size (xs->bg_surfaces, n + 1);
+  if (g_ptr_array_index (xs->bg_surfaces, n) == NULL)
+    g_ptr_array_index (xs->bg_surfaces, n) = xfspaces_bg_render (xs, n, w, h, scale);
+  return g_ptr_array_index (xs->bg_surfaces, n);
+}
+
 /* El nombre del workspace dentro de su miniatura, centrado y sobre una franja
  * del color del workspace para que se lea encima de las ventanas. Todas las
  * miniaturas usan la misma forma: el texto completo con la letra del panel o
@@ -783,6 +1112,27 @@ xfspaces_mini_draw (GtkWidget *area,
       gdk_cairo_set_source_rgba (cr, &fill);
       cairo_rectangle (cr, r.x, r.y, r.width, r.height);
       cairo_fill (cr);
+      if (xs->mini_wallpaper)
+        {
+          /* el fondo de pantalla; los inactivos, atenuados hacia el panel, y el
+           * del mouse encima, más claro hacia la letra */
+          cairo_set_source_surface (cr, xfspaces_bg_surface (xs, n, r.width, r.height,
+                                                             gtk_widget_get_scale_factor (area)),
+                                    r.x, r.y);
+          cairo_paint (cr);
+          if (!is_active)
+            {
+              xfspaces_cairo_color (cr, &panel, 0.3);
+              cairo_rectangle (cr, r.x, r.y, r.width, r.height);
+              cairo_fill (cr);
+            }
+          if (n == xs->hover_ws)
+            {
+              xfspaces_cairo_color (cr, &fg, 0.15);
+              cairo_rectangle (cr, r.x, r.y, r.width, r.height);
+              cairo_fill (cr);
+            }
+        }
 
       cairo_save (cr);
       cairo_rectangle (cr, r.x, r.y, r.width, r.height);
@@ -795,6 +1145,9 @@ xfspaces_mini_draw (GtkWidget *area,
             GdkRGBA f = li->data == active_window ? xfspaces_mix (&fill, &selected, 0.7)
                                                   : win_fill;
 
+            /* con fondo de pantalla, las ventanas dejan verlo un poco */
+            if (xs->mini_wallpaper)
+              f.alpha = 0.6;
             xfspaces_mini_window_rect (xs, li->data, &r, &wr);
             xfspaces_mini_draw_window (cr, li->data, &wr, &f, &fg);
           }
@@ -807,9 +1160,12 @@ xfspaces_mini_draw (GtkWidget *area,
 
       if (is_active)
         {
+          /* sobre el fondo de pantalla, el borde más grueso para que se note */
+          gint lw = xs->mini_wallpaper && r.width > 8 && r.height > 8 ? 2 : 1;
+
           gdk_cairo_set_source_rgba (cr, &selected);
-          cairo_set_line_width (cr, 1);
-          cairo_rectangle (cr, r.x + 0.5, r.y + 0.5, r.width - 1, r.height - 1);
+          cairo_set_line_width (cr, lw);
+          cairo_rectangle (cr, r.x + lw / 2.0, r.y + lw / 2.0, r.width - lw, r.height - lw);
           cairo_stroke (cr);
         }
     }
@@ -1683,6 +2039,7 @@ xfspaces_rebuild (gpointer data)
   xs->rebuild_id = 0;
 
   xfspaces_mini_reset (xs);
+  xfspaces_bg_clear (xs, FALSE);
   xs->hover_ws = -1;
   if (xs->pager != NULL)
     gtk_widget_destroy (xs->pager);
@@ -2104,6 +2461,10 @@ xfspaces_free (XfcePanelPlugin *plugin,
   g_free (xs->tooltip);
 
   g_signal_handlers_disconnect_by_data (xs->channel, xs);
+  g_signal_handlers_disconnect_by_data (xs->desktop, xs);
+  g_signal_handlers_disconnect_by_data (gdk_screen_get_default (), xs);
+  g_hash_table_destroy (xs->bg_images);
+  g_ptr_array_unref (xs->bg_surfaces);
   g_signal_handlers_disconnect_by_data (xs->screen, xs);
   xfspaces_release_layout (xs);
   g_slist_free (xs->buttons);
@@ -2159,6 +2520,16 @@ xfspaces_construct (XfcePanelPlugin *plugin)
   xfspaces_load_settings (xs);
   g_signal_connect (xs->channel, "property-changed",
                     G_CALLBACK (xfspaces_property_changed), xs);
+  xs->desktop = xfconf_channel_get (DESKTOP_CHANNEL);
+  g_signal_connect (xs->desktop, "property-changed",
+                    G_CALLBACK (xfspaces_desktop_changed), xs);
+  xs->bg_images = g_hash_table_new_full (g_str_hash, g_str_equal, g_free,
+                                         (GDestroyNotify) xfspaces_unref0);
+  xs->bg_surfaces = g_ptr_array_new_with_free_func ((GDestroyNotify) xfspaces_surface_free0);
+  g_signal_connect_swapped (gdk_screen_get_default (), "monitors-changed",
+                            G_CALLBACK (xfspaces_bg_changed), xs);
+  g_signal_connect_swapped (gdk_screen_get_default (), "size-changed",
+                            G_CALLBACK (xfspaces_bg_changed), xs);
 
   xs->handle = wnck_handle_new (WNCK_CLIENT_TYPE_PAGER);
   xs->screen = wnck_handle_get_default_screen (xs->handle);

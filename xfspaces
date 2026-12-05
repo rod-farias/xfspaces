@@ -1345,7 +1345,9 @@ PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   # y lo que hace su clic: "next" (el siguiente) o "list" (la lista)
                   "single-button": False, "click-action": "next",
                   # el nombre del workspace dentro de cada miniatura
-                  "miniature-names": True}
+                  "miniature-names": True,
+                  # el fondo de pantalla de cada workspace en su miniatura
+                  "miniature-wallpaper": True}
 LABEL_ANGLES = [(270, "De arriba hacia abajo"), (90, "De abajo hacia arriba"),
                 (0, "Horizontal")]
 BUTTON_WIDTH = 80   # el que se propone al activar el ancho fijo
@@ -1571,6 +1573,12 @@ def cmd_preferences(args):
         grid.attach(numbering, 1, row, 1, 1)
         row += 1
 
+        mini_bg = Gtk.Switch(active=conf["miniature-wallpaper"])
+        mini_bg.connect("notify::active",
+                        lambda w, _p: panel_set(f"{base}/miniature-wallpaper", w.get_active()))
+        grid_row("Mostrar el fondo de pantalla en las miniaturas", mini_bg)
+        mini_bg_label = grid.get_child_at(0, row - 1)
+
         fixed_label = label("Ancho fijo de los botones")
         fixed = Gtk.Switch(active=conf["button-width"] > 0, halign=Gtk.Align.END, hexpand=True)
         grid.attach(fixed_label, 0, row, 1, 1)
@@ -1634,7 +1642,7 @@ def cmd_preferences(args):
             miniatures = look.get_active_id() == "miniatures"
             for w in (fixed_label, fixed, width_label, width):
                 w.set_visible(buttons)
-            for w in (mini_names_label, mini_names):
+            for w in (mini_names_label, mini_names, mini_bg_label, mini_bg):
                 w.set_visible(miniatures)
             for w in (numbering_label, numbering):
                 w.set_visible(buttons or (miniatures and mini_names.get_active()))
@@ -1645,7 +1653,7 @@ def cmd_preferences(args):
             for w in (rows_label, rows):
                 w.set_visible(not single)
             for w in (look_label, look, click_label, click, rows_label, rows,
-                      mini_names_label, mini_names, numbering_label,
+                      mini_names_label, mini_names, mini_bg_label, mini_bg, numbering_label,
                       numbering, fixed_label, fixed, width_label, angle_label, angle):
                 w.set_sensitive(pager)
             width.set_sensitive(pager and fixed.get_active())
