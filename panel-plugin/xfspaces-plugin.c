@@ -2167,14 +2167,25 @@ xfspaces_assign_toggled (GtkCheckMenuItem *item,
 {
   const gchar *app = g_object_get_data (G_OBJECT (item), "xfspaces-app");
   gint n = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (item), "xfspaces-ws"));
+  WnckWindow *window = g_object_get_data (G_OBJECT (item), "xfspaces-window");
+  gboolean on = gtk_check_menu_item_get_active (item);
   gchar *program = xfspaces_find_program ();
-  gchar *ws = g_strdup_printf ("%d", n + 1);
+  gchar *ws = n == ASSIGNED_STICKY ? g_strdup ("siempre") : g_strdup_printf ("%d", n + 1);
   gchar *assign[] = { program, "assign", (gchar *) app, ws, NULL };
   gchar *forget[] = { program, "assign", "forget", (gchar *) app, NULL };
   GError *error = NULL;
 
+  /* siempre visible: también la ventana del ícono, como en su menú */
+  if (n == ASSIGNED_STICKY && window != NULL)
+    {
+      if (on)
+        wnck_window_stick (window);
+      else
+        wnck_window_unstick (window);
+    }
+
   if (program != NULL
-      && !g_spawn_async (NULL, gtk_check_menu_item_get_active (item) ? assign : forget,
+      && !g_spawn_async (NULL, on ? assign : forget,
                          NULL, G_SPAWN_STDOUT_TO_DEV_NULL, NULL, NULL, NULL, &error))
     {
       g_warning ("xfspaces assign: %s", error->message);
@@ -2215,8 +2226,30 @@ xfspaces_properties_menu_item (Xfspaces  *xs,
   gtk_widget_show_all (menu);
 }
 
-/* En el menú de la ventana: "Abrir siempre en este workspace", para su
- * aplicación (no en las fijas, que están en todos). */
+/* Un ítem que fija la aplicación de la ventana a n (un workspace o
+ * ASSIGNED_STICKY) o, al desmarcarlo, la olvida. */
+static GtkWidget *
+xfspaces_assign_item (const gchar *text,
+                      const gchar *tooltip,
+                      gboolean     active,
+                      const gchar *app,
+                      WnckWindow  *window,
+                      gint         n)
+{
+  GtkWidget *item = gtk_check_menu_item_new_with_label (text);
+
+  gtk_check_menu_item_set_active (GTK_CHECK_MENU_ITEM (item), active);
+  g_object_set_data_full (G_OBJECT (item), "xfspaces-app", g_strdup (app), g_free);
+  g_object_set_data (G_OBJECT (item), "xfspaces-ws", GINT_TO_POINTER (n));
+  g_object_set_data_full (G_OBJECT (item), "xfspaces-window", g_object_ref (window),
+                          g_object_unref);
+  gtk_widget_set_tooltip_text (item, tooltip);
+  g_signal_connect (item, "toggled", G_CALLBACK (xfspaces_assign_toggled), NULL);
+  return item;
+}
+
+/* En el menú de la ventana, para su aplicación: "Abrir siempre en este
+ * workspace" (no en las que están en todos) y "Siempre visible". */
 static void
 xfspaces_assign_menu_item (Xfspaces   *xs,
                            GtkWidget  *menu,
@@ -2226,11 +2259,10 @@ xfspaces_assign_menu_item (Xfspaces   *xs,
   const gchar *app = xfspaces_app_name (window);
   gchar *program = xfspaces_find_program ();
   WnckWorkspace *other;
-  GtkWidget *item;
   gint assigned;
   gchar *text;
 
-  if (program == NULL || app == NULL || wnck_window_is_pinned (window)
+  if (program == NULL || app == NULL
       || wnck_window_get_window_type (window) != WNCK_WINDOW_NORMAL)
     {
       g_free (program);
@@ -2239,25 +2271,30 @@ xfspaces_assign_menu_item (Xfspaces   *xs,
   g_free (program);
 
   assigned = xfspaces_assigned_workspace (app);
-  other = assigned >= 0 && assigned != n ? wnck_screen_get_workspace (xs->screen, assigned)
-                                         : NULL;
-  text = other != NULL
-         ? g_strdup_printf ("Abrir siempre en este workspace (ahora: %s)",
-                            wnck_workspace_get_name (other))
-         : assigned == ASSIGNED_STICKY
-         ? g_strdup ("Abrir siempre en este workspace (ahora: siempre visible)")
-         : g_strdup ("Abrir siempre en este workspace");
-  item = gtk_check_menu_item_new_with_label (text);
-  g_free (text);
-  gtk_check_menu_item_set_active (GTK_CHECK_MENU_ITEM (item), assigned == n);
-  g_object_set_data_full (G_OBJECT (item), "xfspaces-app", g_strdup (app), g_free);
-  g_object_set_data (G_OBJECT (item), "xfspaces-ws", GINT_TO_POINTER (n));
-  gtk_widget_set_tooltip_text (item, "La primera ventana de la aplicación se abrirá en este "
-                                     "workspace, aunque la lances desde otro o se inicie "
-                                     "sola al iniciar sesión.");
-  g_signal_connect (item, "toggled", G_CALLBACK (xfspaces_assign_toggled), NULL);
   gtk_menu_shell_append (GTK_MENU_SHELL (menu), gtk_separator_menu_item_new ());
-  gtk_menu_shell_append (GTK_MENU_SHELL (menu), item);
+
+  if (!wnck_window_is_pinned (window))
+    {
+      other = assigned >= 0 && assigned != n ? wnck_screen_get_workspace (xs->screen, assigned)
+                                             : NULL;
+      text = other != NULL
+             ? g_strdup_printf ("Abrir siempre en este workspace (ahora: %s)",
+                                wnck_workspace_get_name (other))
+             : assigned == ASSIGNED_STICKY
+             ? g_strdup ("Abrir siempre en este workspace (ahora: siempre visible)")
+             : g_strdup ("Abrir siempre en este workspace");
+      gtk_menu_shell_append (GTK_MENU_SHELL (menu), xfspaces_assign_item (
+        text, "La primera ventana de la aplicación se abrirá en este workspace, aunque la "
+              "lances desde otro o se inicie sola al iniciar sesión.",
+        assigned == n, app, window, n));
+      g_free (text);
+    }
+
+  gtk_menu_shell_append (GTK_MENU_SHELL (menu), xfspaces_assign_item (
+    "Siempre visible (en todos los workspaces)",
+    "Esta ventana y las que abra la aplicación se verán en todos los workspaces. A "
+    "diferencia de la opción de arriba del menú, la aplicación queda recordada.",
+    assigned == ASSIGNED_STICKY, app, window, ASSIGNED_STICKY));
   gtk_widget_show_all (menu);
 }
 
