@@ -1363,6 +1363,7 @@ PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   # líneas tenues entre los workspaces y en los bordes del plugin
                   "separators": False}
 ICONS_PADDING = 6
+LONG_NAME = 10      # un nombre más largo no suele caber en una miniatura
 LABEL_ANGLES = [(270, "De arriba hacia abajo"), (90, "De abajo hacia arriba"),
                 (0, "Horizontal")]
 BUTTON_WIDTH = 80   # el que se propone al activar el ancho fijo
@@ -1582,6 +1583,24 @@ def cmd_preferences(args):
         grid_row("Mostrar el nombre del workspace", mini_names)
         mini_names_label = grid.get_child_at(0, row - 1)
 
+        # Nombres largos o que terminan en número (como "Área de trabajo 1",
+        # el de xfwm4) no caben en una miniatura: se acortan o queda el número.
+        odd = [n for n in names
+               if len(n) > LONG_NAME or (n.rstrip()[-1:] or "x").isdigit()]
+        names_warning = Gtk.Box(spacing=6, margin_start=18)
+        names_warning.pack_start(Gtk.Image.new_from_icon_name(
+            "dialog-warning-symbolic", Gtk.IconSize.MENU), False, False, 0)
+        if odd:
+            names_warning.pack_start(label(
+                f"Hay nombres largos o que terminan en número, como «{odd[0]}». "
+                "Si no caben en la miniatura se acortan o se muestra solo el "
+                "número del workspace. Se leen mejor nombres cortos y distintos "
+                "desde el comienzo, como CASA o TRABAJO; se cambian en "
+                "«Configuración de los workspaces…».", dim=True, wrap=True),
+                True, True, 0)
+        grid.attach(names_warning, 0, row, 2, 1)
+        row += 1
+
         numbering_label = label("Mostrar el número del workspace")
         numbering = Gtk.Switch(active=conf["numbering"], halign=Gtk.Align.END, hexpand=True)
         numbering.connect("notify::active",
@@ -1735,6 +1754,8 @@ def cmd_preferences(args):
                 w.set_visible(miniatures or icons)
             for w in (mini_bg_label, mini_bg):
                 w.set_visible(miniatures)
+            names_warning.set_visible(bool(odd) and (miniatures or icons)
+                                      and mini_names.get_active())
             for w in (icons_row_label, icons_row):
                 w.set_visible(icons and not vertical)
             for w in (hide_pinned_label, hide_pinned, hide_minimized_label, hide_minimized,
