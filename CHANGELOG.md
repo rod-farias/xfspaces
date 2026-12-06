@@ -4,6 +4,8 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+## [0.6] - 2026-12-06
+
 ### Added
 
 - *Properties → General → Start xfspaces when logging in* and `xfspaces autostart [on|off]`: the same setting as the "xfspaces" checkbox in XFCE's *Session and Startup → Application Autostart*, at hand. `xfspaces status` shows it too.
@@ -88,7 +90,8 @@ First version.
 - English interface translated with gettext; Spanish translation included.
 - `install.sh` installs the program, the translations, the Autostart entry and the panel plugin, and migrates `sticky-windows` installations.
 
-[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.5...HEAD
+[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.6...HEAD
+[0.6]: https://github.com/rod-farias/xfspaces/compare/v0.5...v0.6
 [0.5]: https://github.com/rod-farias/xfspaces/compare/v0.4...v0.5
 [0.4]: https://github.com/rod-farias/xfspaces/compare/v0.3...v0.4
 [0.3]: https://github.com/rod-farias/xfspaces/compare/v0.2...v0.3
