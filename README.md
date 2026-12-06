@@ -100,7 +100,7 @@ Chosen in *Properties → General → Appearance*:
 | **Window icons** | One icon per application on each workspace, in the order they were opened; the active application is highlighted | See below |
 | **Single button** | Only the active workspace | On click: go to the next one or show the list of workspaces |
 
-In a deskbar panel (a wide vertical panel), the workspaces go one below the other, as in a vertical panel, across the full width and with horizontal text; the xfspaces icon goes on top, at its usual size.
+In a deskbar panel (a wide vertical panel), the workspaces go one below the other, as in a vertical panel, across the full width and with horizontal text; the xfspaces icon goes on top, at its usual size. In a wide vertical panel it is not larger than 32 px either.
 
 In the **icons** view:
 
@@ -480,6 +480,7 @@ In [tests/](tests/) (their messages are in Spanish):
 - `test-icons.py`: per-workspace desktop icons on a fake desktop, with the class directly and with the full daemon (it does not touch your desktop).
 - `menu-test.py`: the xfspaces menu with simulated keyboard and mouse.
 - `test-tray.py`: the icon in the status tray, with an isolated configuration and daemon, through D-Bus as the tray sees it (icon, menu, clicks, turning it off). A second xfspaces icon appears in the tray during the test.
+- `test-tray-restart.py`: the tray icon when the tray goes away and comes back (as when the panel restarts) and when it starts before the tray, on a private D-Bus with a fake tray: no old-style (XEmbed) icon appears and the icon registers again. Your tray is not touched.
 - `test-launch.py`: open where launched, with an isolated daemon and its own windows, also launched from a `.desktop` as from a menu. **It switches workspaces** for a few seconds and at the end goes back to the original one.
 - `test-back.py`: `xfspaces back`, with an isolated daemon. **It switches workspaces** for a moment and at the end goes back to the original one.
 - `test-actions.py`: workspace actions, with an isolated daemon that touches nothing of yours: do not disturb goes to a test xfconf channel, the layout to a fake `setxkbmap`, the audio output to a fake `pactl` and `wpctl`, and the music to a fake player (your players are not paused). It also checks that, without those programs, their actions are not applied. **It switches workspaces** a few times and at the end goes back to the original one.

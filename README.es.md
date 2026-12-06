@@ -100,7 +100,7 @@ Se elige en *Propiedades → General → Apariencia*:
 | **Íconos** | Un ícono por aplicación en cada workspace, en el orden en que se abrieron; la aplicación activa se resalta | Ver abajo |
 | **Botón único** | Solo el workspace activo | Al hacer clic: pasar al siguiente o mostrar la lista de workspaces |
 
-En un panel en modo escritorio (*deskbar*, un panel vertical ancho), los workspaces van uno debajo del otro, como en un panel vertical, a todo el ancho y con el texto horizontal; el ícono de xfspaces va arriba, de su tamaño habitual.
+En un panel en modo escritorio (*deskbar*, un panel vertical ancho), los workspaces van uno debajo del otro, como en un panel vertical, a todo el ancho y con el texto horizontal; el ícono de xfspaces va arriba, de su tamaño habitual. En un panel vertical ancho tampoco pasa de 32 px.
 
 En la vista de **íconos**:
 
@@ -479,6 +479,7 @@ En [tests/](tests/):
 - `test-icons.py`: los íconos por workspace sobre un escritorio falso, con la clase directamente y con el daemon completo (no toca tu escritorio).
 - `menu-test.py`: el menú de xfspaces con teclado y mouse simulados.
 - `test-tray.py`: el ícono en la bandeja de estado, con configuración y daemon aislados, por D-Bus como lo ve la bandeja (ícono, menú, clics, desactivarlo). Durante la prueba aparece un segundo ícono de xfspaces en la bandeja.
+- `test-tray-restart.py`: el ícono de la bandeja cuando la bandeja se va y vuelve (como al reiniciar el panel) y cuando arranca antes que ella, en un D-Bus propio con una bandeja falsa: no aparece un ícono antiguo (XEmbed) y el ícono se vuelve a anotar. Tu bandeja no se toca.
 - `test-launch.py`: abrir donde se lanzó, con un daemon aislado y ventanas propias, también lanzadas desde un `.desktop` como desde un menú. **Cambia de workspace** durante unos segundos y al final vuelve al de antes.
 - `test-back.py`: `xfspaces back`, con un daemon aislado. **Cambia de workspace** un momento y al final vuelve al de antes.
 - `test-actions.py`: las acciones de los workspaces, con un daemon aislado que no toca nada tuyo: no molestar va a un canal xfconf de prueba, la distribución a un `setxkbmap` falso, la salida de audio a un `pactl` y un `wpctl` falsos, y la música a un reproductor falso (tus reproductores no se pausan). También comprueba que, sin esos programas, sus acciones no se aplican. **Cambia de workspace** unas veces y al final vuelve al de antes.

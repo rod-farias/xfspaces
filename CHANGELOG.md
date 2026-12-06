@@ -8,6 +8,11 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 - Panel plugin: right-clicking a workspace in the switcher (any view; in the icons view, also on a window icon) offers *Add a workspace after «NAME»* and *Remove «NAME»…* (with confirmation), the same as `xfspaces insert` and `xfspaces remove`.
 
+### Fixed
+
+- The status tray icon no longer turns into an old-style (XEmbed) icon while the panel restarts or before it starts at login: the tray used to record it as "xfspaces: active" among its known legacy items. `xfspaces tray` now shows its icon only while the tray is there and registers it again when the tray comes back.
+- Panel plugin: in a wide vertical panel, the xfspaces icon took the whole width (about 100 px in a 120 px panel); it is now at most 32 px.
+
 ## [0.7] - 2026-12-06
 
 ### Added

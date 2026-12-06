@@ -28,6 +28,8 @@ REBUILD_DELAY = 300
 SOURCE_ICONS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                             "icons")
 PACKAGE = "gir1.2-ayatanaappindicator3-0.1"
+# El servicio de la bandeja (el panel) en que se anotan los íconos.
+WATCHER = "org.kde.StatusNotifierWatcher"
 
 
 def indicator_module():
@@ -126,17 +128,38 @@ def run_tray():
             GLib.log_default_handler(domain, level, message, None)
     GLib.log_set_handler("libayatana-appindicator", GLib.LogLevelFlags.LEVEL_WARNING,
                          quiet_deprecated, None)
-    ind = indicator.Indicator.new(APP, ICON_ACTIVE,
-                                  indicator.IndicatorCategory.APPLICATION_STATUS)
-    if not Gtk.IconTheme.get_default().has_icon(ICON_ACTIVE) and os.path.isdir(SOURCE_ICONS):
-        ind.set_icon_theme_path(SOURCE_ICONS)
-    ind.set_status(indicator.IndicatorStatus.ACTIVE)
-    state = {"menu": None, "timer": 0}
+    state = {"menu": None, "timer": 0, "ind": None}
+
+    # El ícono existe solo mientras está la bandeja (StatusNotifierWatcher).
+    # Sin ella (el panel se reinicia, o aún no arranca al iniciar sesión),
+    # libayatana-appindicator pasa a un ícono antiguo (XEmbed), que la bandeja
+    # anota entre sus «ítems antiguos conocidos»: por eso se quita en cuanto
+    # la bandeja se va (antes de que libayatana lo haga, unos 100 ms después)
+    # y se vuelve a crear cuando vuelve.
+    def watcher_appeared(*_args):
+        if state["ind"] is not None:
+            return
+        ind = indicator.Indicator.new(APP, ICON_ACTIVE,
+                                      indicator.IndicatorCategory.APPLICATION_STATUS)
+        if not Gtk.IconTheme.get_default().has_icon(ICON_ACTIVE) \
+                and os.path.isdir(SOURCE_ICONS):
+            ind.set_icon_theme_path(SOURCE_ICONS)
+        ind.set_status(indicator.IndicatorStatus.ACTIVE)
+        state["ind"] = ind
+        update()
+
+    def watcher_vanished(*_args):
+        # sin referencias, el indicador se libera: deja el bus y cancela el paso
+        # al ícono antiguo
+        state["ind"] = None
 
     def update():
         state["timer"] = 0
         if not load_features()["tray"]:
             Gtk.main_quit()
+            return False
+        ind = state["ind"]
+        if ind is None:
             return False
         active = running_pid() is not None
         text = _("xfspaces: active") if active else _("xfspaces: paused")
@@ -187,6 +210,8 @@ def run_tray():
     # vuelve a leer la opción, por si cambió mientras arrancaba.
     with open(TRAY_PID_FILE, "w") as f:
         f.write(str(os.getpid()))
+    Gio.bus_watch_name(Gio.BusType.SESSION, WATCHER, Gio.BusNameWatcherFlags.NONE,
+                       watcher_appeared, watcher_vanished)
     update()
     try:
         Gtk.main()

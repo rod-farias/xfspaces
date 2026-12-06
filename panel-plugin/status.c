@@ -201,15 +201,19 @@ xfspaces_status_clicked (GtkButton *button,
   g_free (program);
 }
 
-/* El tamaño del ícono de estado: el de los íconos del panel. En el modo
- * escritorio, ese es el del ancho del panel: se limita al de una fila. */
+/* El tamaño del ícono de estado: el de los íconos del panel. En un panel
+ * vertical o en el modo escritorio, ese es el del ancho del panel (en uno de
+ * 120 px, unos 100): se limita al de una fila. */
 void
 xfspaces_status_icon_size (Xfspaces *xs)
 {
   gint size = xfce_panel_plugin_get_icon_size (xs->plugin);
+  XfcePanelPluginMode mode = xfce_panel_plugin_get_mode (xs->plugin);
 
-  if (xfce_panel_plugin_get_mode (xs->plugin) == XFCE_PANEL_PLUGIN_MODE_DESKBAR)
+  if (mode == XFCE_PANEL_PLUGIN_MODE_DESKBAR)
     size = MIN (size, STATUS_DESKBAR_SIZE);
+  else if (mode == XFCE_PANEL_PLUGIN_MODE_VERTICAL)
+    size = MIN (size, STATUS_VERTICAL_SIZE);
   gtk_image_set_pixel_size (GTK_IMAGE (xs->status_image), size);
 }
 

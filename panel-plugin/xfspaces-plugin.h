@@ -123,6 +123,7 @@ enum { STYLE_BACKGROUND, STYLE_HOVER, STYLE_FONT, STYLE_COLOR, N_STYLE_ATTRS };
 #define STATUS_ICON          "xfspaces-symbolic"
 #define STATUS_ICON_FALLBACK "view-grid-symbolic"
 #define STATUS_DESKBAR_SIZE  24      /* en el modo escritorio (deskbar) */
+#define STATUS_VERTICAL_SIZE 32      /* y en un panel vertical */
 #define STATUS_OPACITY_OFF   0.35
 /* Respaldo del monitor del archivo de PID: detecta un daemon que murió sin
  * borrarlo. */
