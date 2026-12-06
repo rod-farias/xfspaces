@@ -2,14 +2,19 @@
 """Prueba los workspaces automáticos en el escritorio real.
 
 Usa un daemon aislado (configuración, PID y carpetas propias) con solo los
-workspaces automáticos activos, y los workspaces que hay como fijos. Agrega y
-quita workspaces al final; al terminar deja la cantidad de workspaces, sus
-nombres y el workspace activo como estaban. Las ventanas de prueba se
+workspaces automáticos activos, y los workspaces que hay como fijos. No hay un
+workspace vacío de reserva: xfspaces new (lo que hace el "+" del selector)
+crea uno, y los vacíos del final se quitan al salir de ellos. Agrega y quita
+workspaces al final. Tu daemon (si está corriendo) se pausa durante la
+prueba y se vuelve a iniciar al final, que deja la cantidad de workspaces,
+sus nombres y el workspace activo como estaban. Las ventanas de prueba se
 identifican por su XID.
 Uso: test-auto.py carpeta-de-trabajo
 """
 import json
 import os
+import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -50,6 +55,11 @@ def count():
     return screen.get_workspace_count()
 
 
+def active():
+    pump()
+    return screen.get_active_workspace().get_number()
+
+
 def wait_count(n, seconds):
     end = time.time() + seconds
     while time.time() < end and count() != n:
@@ -82,18 +92,40 @@ def test_window(title):
     win.set_default_size(240, 160)
     win.show_all()
     pump(1.2)
-    return win, Wnck.Window.get(win.get_window().get_xid())
+    w = Wnck.Window.get(win.get_window().get_xid())
+    w.activate(stamp())
+    pump(0.4)
+    return win, w
 
 
-# lo que hay que dejar igual
-pump()
-start_count = screen.get_workspace_count()
-start_active = screen.get_active_workspace().get_number()
+def where(w):
+    pump()
+    return w.get_workspace().get_number() if w.get_workspace() else None
+
+
+def run(*args):
+    r = subprocess.run([sys.executable, PROG, *args], env=env, capture_output=True, text=True,
+                       timeout=20)
+    pump(0.8)
+    return r
+
+
+# cortada con SIGTERM (timeout), la limpieza corre igual y tu daemon vuelve
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+real = shutil.which("xfspaces")
+real_env = {k: v for k, v in os.environ.items() if not k.startswith("XFSPACES_")}
+was_running = bool(real) and subprocess.run([real, "status"], env=real_env,
+                                            capture_output=True).returncode == 0
+if was_running:
+    subprocess.run([real, "stop"], env=real_env, capture_output=True)
+pump(0.5)
+start_count, start_active = count(), active()
 start_names = xfconf("-p", "/general/workspace_names")
 fixed = start_count
 with open(os.path.join(CFG, "features.json"), "w") as f:
     json.dump({"assign": False, "launch": False, "wallpaper": False, "icons": False,
-               "auto": True}, f)
+               "auto": True, "focus": False, "actions": False, "osd": False,
+               "fullscreen": False}, f)
 with open(os.path.join(CFG, "auto.json"), "w") as f:
     json.dump({"fixed": fixed}, f)
 env = dict(os.environ, XFSPACES_CONFIG=CFG, XFSPACES_STATE=os.path.join(WORK, "state"),
@@ -104,92 +136,65 @@ daemon = subprocess.Popen([sys.executable, PROG, "daemon"], env=env,
                           stdout=subprocess.DEVNULL, stderr=open(os.path.join(WORK, "log"), "w"))
 windows = []
 try:
-    spare = fixed                   # índice del vacío
-    n = wait_count(fixed + 1, 4)
-    check("al activarlos aparece un vacío al final", n == fixed + 1, f"{n}")
-    end = time.time() + 1.5         # el daemon lo nombra un momento después
-    while time.time() < end and screen.get_workspace(spare).get_name() != str(spare + 1):
-        pump(0.1)
-    pump(1.0)                       # y sigue así (xfwm4 no lo pisa)
-    check("el vacío se llama con su número",
-          screen.get_workspace(spare).get_name() == str(spare + 1),
-          screen.get_workspace(spare).get_name())
+    pump(1.5)
+    check("al activarlos no hay un workspace vacío de reserva",
+          wait_count(fixed, 2) == fixed, f"{count()}")
     with open(os.path.join(WORK, "x-auto")) as f:
         check("el daemon publica cuántos son fijos", f.read().strip() == str(fixed))
 
-    win, wwin = test_window("xfspaces-auto-test-1")
-    windows.append(win)
-    wwin.move_to_workspace(screen.get_workspace(spare))
-    n = wait_count(fixed + 2, 2)
-    check("una ventana en el vacío: aparece otro al instante", n == fixed + 2, f"{n}")
-    pump(2.0)
-    got = [screen.get_workspace(i).get_name() for i in (spare, spare + 1)]
-    check("el ocupado conserva su nombre y el nuevo se llama con su número",
-          got == [str(spare + 1), str(spare + 2)], f"{got}")
-
-    wwin.pin()
-    pump(0.3)
-    n = wait_count(fixed + 1, REMOVE_WAIT)
-    check("fijada (en todos) ya no ocupa: se quita el que sobra", n == fixed + 1, f"{n}")
-    wwin.unpin()
-    pump(0.5)
-
-    wwin.move_to_workspace(screen.get_workspace(spare))
-    wait_count(fixed + 2, 2)
-    wwin.minimize()
+    r = run("new")
+    check("xfspaces new (el \"+\") crea uno al final y va a él",
+          count() == fixed + 1 and active() == fixed, f"n={count()} activo={active()} {r.stderr}")
+    end = time.time() + 2
+    while time.time() < end and screen.get_workspace(fixed).get_name() != str(fixed + 1):
+        pump(0.1)
+    pump(1.0)
+    check("se llama con su número", screen.get_workspace(fixed).get_name() == str(fixed + 1),
+          screen.get_workspace(fixed).get_name())
     pump(REMOVE_WAIT)
-    check("minimizada sigue ocupando", count() == fixed + 2, f"{count()}")
-
-    go(spare + 1)                   # al vacío nuevo
-    check("estar en el vacío no agrega otro", wait_count(fixed + 2, 1.5) == fixed + 2,
-          f"{count()}")
-    win.destroy()
-    windows.remove(win)
-    pump(REMOVE_WAIT)
-    check("mientras lo miras no se quita", count() == fixed + 2, f"{count()}")
+    check("mientras estás en él, no se quita", count() == fixed + 1, f"{count()}")
     go(start_active)
-    n = wait_count(fixed + 1, REMOVE_WAIT)
-    check("al salir, se quita el que sobra", n == fixed + 1, f"{n}")
+    check("al salir vacío, se quita", wait_count(fixed, REMOVE_WAIT) == fixed, f"{count()}")
+
+    w1win, w1 = test_window("xfspaces-auto-test-1")
+    windows.append(w1win)
+    r = run("new", "--move")
+    check("new --move lleva la ventana activa a uno nuevo y va con ella",
+          where(w1) == fixed and active() == fixed and count() == fixed + 1,
+          f"ventana={where(w1)} activo={active()} n={count()} {r.stderr}")
+    go(start_active)
+    pump(REMOVE_WAIT)
+    check("con una ventana, se queda", count() == fixed + 1, f"{count()}")
+    w1.minimize()
+    pump(REMOVE_WAIT)
+    check("minimizada sigue ocupando", count() == fixed + 1, f"{count()}")
+    w1.unminimize(stamp())
+    pump(0.4)
+    go(start_active)
+    w1.pin()
+    check("fijada (en todos) ya no ocupa: se quita", wait_count(fixed, REMOVE_WAIT) == fixed,
+          f"{count()}")
+    w1.unpin()
+    pump(0.4)
 
     # uno vacío en medio se queda mientras haya uno ocupado después
-    w1, ww1 = test_window("xfspaces-auto-test-2")
-    w2, ww2 = test_window("xfspaces-auto-test-3")
-    windows += [w1, w2]
-    ww1.move_to_workspace(screen.get_workspace(spare))
-    wait_count(fixed + 2, 2)
-    ww2.move_to_workspace(screen.get_workspace(spare + 1))
-    n = wait_count(fixed + 3, 2)
-    check("dos ocupados: siempre uno vacío al final", n == fixed + 3, f"{n}")
-    w1.destroy()
-    windows.remove(w1)
+    w1.activate(stamp())
+    pump(0.4)
+    run("new", "--move")
+    go(start_active)
+    w2win, w2 = test_window("xfspaces-auto-test-2")
+    windows.append(w2win)
+    r = run("new", "--move")
+    check("dos ocupados al final", count() == fixed + 2 and where(w2) == fixed + 1,
+          f"n={count()} w2={where(w2)} {r.stderr}")
+    go(start_active)
+    w1win.destroy()
+    windows.remove(w1win)
     pump(REMOVE_WAIT)
-    check("el vacío del medio se queda", count() == fixed + 3, f"{count()}")
-    w2.destroy()
-    windows.remove(w2)
-    n = wait_count(fixed + 1, REMOVE_WAIT)
-    check("vaciados los dos, queda uno solo al final", n == fixed + 1, f"{n}")
-
-    r = subprocess.run([sys.executable, PROG, "new"], env=env, capture_output=True, text=True)
-    pump(0.8)
-    check("xfspaces new va al vacío sin agregar otro",
-          screen.get_active_workspace().get_number() == spare and count() == fixed + 1,
-          f"activo={screen.get_active_workspace().get_number()} n={count()} {r.stderr}")
-    go(start_active)
-
-    w3, ww3 = test_window("xfspaces-auto-test-4")
-    windows.append(w3)
-    ww3.activate(stamp())
-    pump(0.5)
-    r = subprocess.run([sys.executable, PROG, "new", "--move"], env=env, capture_output=True,
-                       text=True)
-    n = wait_count(fixed + 2, 2)
-    pump(0.5)
-    check("xfspaces new --move lleva la ventana activa al vacío y va con ella",
-          ww3.get_workspace().get_number() == spare
-          and screen.get_active_workspace().get_number() == spare and n == fixed + 2,
-          f"ventana={ww3.get_workspace().get_number()} "
-          f"activo={screen.get_active_workspace().get_number()} n={n} {r.stderr}")
-    go(start_active)
+    check("el vacío del medio se queda", count() == fixed + 2, f"{count()}")
+    w2win.destroy()
+    windows.remove(w2win)
+    check("vaciados los dos, se quitan", wait_count(fixed, REMOVE_WAIT) == fixed, f"{count()}")
 finally:
     for w in windows:
         w.destroy()
@@ -206,10 +211,14 @@ finally:
             args += ["-t", "string", "-s", name]
         xfconf("-p", "/general/workspace_names", *args)
     go(start_active)
+    if was_running:
+        subprocess.run([real, "start"], env=real_env, capture_output=True)
 check("la cantidad de workspaces quedó como estaba", count() == start_count, f"{count()}")
 check("los nombres quedaron como estaban",
       xfconf("-p", "/general/workspace_names") == start_names)
-check("el workspace activo quedó como estaba",
-      screen.get_active_workspace().get_number() == start_active)
+check("el workspace activo quedó como estaba", active() == start_active)
 check("el daemon borra su archivo al salir", not os.path.exists(os.path.join(WORK, "x-auto")))
+if was_running:
+    check("tu daemon volvió a iniciarse", subprocess.run(
+        [real, "status"], env=real_env, capture_output=True).returncode == 0)
 sys.exit(1 if fails else 0)

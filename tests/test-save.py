@@ -4,7 +4,7 @@
 Usa una configuración aislada y ventanas de un programa auxiliar (este mismo
 archivo con --window): una se reconoce por un .desktop de prueba (en un
 XDG_DATA_HOME propio) y otra solo por su comando. Trabaja en el último
-workspace, que tiene que estar vacío. Tu daemon (si está corriendo) se pausa
+workspace si está vacío; si no, en uno nuevo al final, que después quita. Tu daemon (si está corriendo) se pausa
 durante la prueba, porque con los workspaces automáticos reaccionaría a las
 ventanas, y se vuelve a iniciar al final. Deja la cantidad de workspaces, sus
 nombres y el workspace activo como estaban.
@@ -127,7 +127,12 @@ helpers = []
 try:
     if any(w.get_workspace() and w.get_workspace().get_number() == last and not w.is_pinned()
            and w.get_window_type() == Wnck.WindowType.NORMAL for w in screen.get_windows()):
-        sys.exit("el último workspace tiene que estar vacío")
+        # el último tiene tus ventanas: uno nuevo al final (se quita al terminar)
+        screen.change_workspace_count(start_count + 1)
+        end = time.time() + 3
+        while time.time() < end and screen.get_workspace_count() <= start_count:
+            pump(0.1)
+        last = start_count
     go(last)
     helpers.append(subprocess.Popen([sys.executable, SELF, "--window", "xfspaces-save-desktop",
                                      "XfspacesTestApp"]))

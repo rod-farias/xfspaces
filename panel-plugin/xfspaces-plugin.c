@@ -180,7 +180,12 @@ typedef struct
   gchar           *auto_file;     /* workspaces automáticos: cuántos son fijos */
   GFileMonitor    *auto_monitor;
   gint             auto_fixed;    /* 0: desactivados (o xfspaces en pausa) */
-  gint             spare;         /* el workspace vacío del final, o -1 */
+  gint             spare;         /* el "+" de los automáticos: después del último
+                                   * workspace (su número sería el siguiente), o -1 */
+  gint             create_count;  /* el "+" pidió un workspace: los que había, o 0 */
+  WnckWindow      *create_window; /* …y la ventana que va a él, o NULL */
+  gboolean         create_go;     /* …y si se va a él */
+  guint            create_timeout;
   GCancellable    *tooltip_cancel;/* != NULL: hay una consulta en curso */
 
   /* configuración */
@@ -524,17 +529,6 @@ xfspaces_active_workspace_changed (WnckScreen    *screen,
   for (li = xs->buttons, n = 0; li != NULL; li = li->next, n++)
     {
       gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (li->data), n == n_active);
-      /* el "+" del vacío, atenuado salvo si es el activo */
-      if (n == xs->spare)
-        gtk_widget_set_opacity (gtk_bin_get_child (GTK_BIN (li->data)),
-                                n == n_active ? 1.0 : SPARE_ALPHA);
-    }
-
-  if (xs->single_plus != NULL)
-    {
-      gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (xs->single_plus), n_active == xs->spare);
-      gtk_widget_set_opacity (gtk_bin_get_child (GTK_BIN (xs->single_plus)),
-                              n_active == xs->spare ? 1.0 : SPARE_ALPHA);
     }
 
   if (xs->single_stack != NULL && active != NULL)
@@ -913,27 +907,66 @@ xfspaces_release_layout (Xfspaces *xs)
  * columnas (rows son columnas), como WnckPager. */
 /* ------------------------------------------------------------ workspace vacío */
 
-/* El workspace vacío del final de los automáticos, o -1: el último, si va
- * después de los fijos y no tiene ventanas (las siempre visibles no cuentan). */
+/* El "+" de los workspaces automáticos, o -1. No es un workspace: va
+ * después del último (con el número que tendría) y lo crea al usarlo. Así
+ * xfwm4 nunca tiene un workspace vacío de reserva por el que pasen sus
+ * atajos. */
 static gint
 xfspaces_compute_spare (Xfspaces *xs)
 {
-  gint count = wnck_screen_get_workspace_count (xs->screen);
-  WnckWorkspace *last = wnck_screen_get_workspace (xs->screen, count - 1);
-  GList *li;
-
-  if (xs->auto_fixed <= 0 || xs->daemon_active == 0 || count < 2 || count - 1 < xs->auto_fixed
-      || last == NULL)
+  if (xs->auto_fixed <= 0 || xs->daemon_active == 0)
     return -1;
-  for (li = wnck_screen_get_windows (xs->screen); li != NULL; li = li->next)
-    {
-      WnckWindowType type = wnck_window_get_window_type (li->data);
+  return wnck_screen_get_workspace_count (xs->screen);
+}
 
-      if (type != WNCK_WINDOW_DESKTOP && type != WNCK_WINDOW_DOCK
-          && !wnck_window_is_pinned (li->data) && wnck_window_get_workspace (li->data) == last)
-        return -1;
-    }
-  return count - 1;
+static gboolean
+xfspaces_create_expired (gpointer data)
+{
+  Xfspaces *xs = data;
+
+  xs->create_timeout = 0;
+  xs->create_count = 0;
+  if (xs->create_window != NULL)
+    g_object_remove_weak_pointer (G_OBJECT (xs->create_window), (gpointer *) &xs->create_window);
+  xs->create_window = NULL;
+  return G_SOURCE_REMOVE;
+}
+
+/* El "+": crea un workspace al final y, cuando existe, lleva ahí la ventana
+ * (si hay) y va a él (si go). El daemon lo nombra y lo quita cuando quede
+ * vacío y no estés en él. */
+static void
+xfspaces_spare_create (Xfspaces   *xs,
+                       WnckWindow *window,
+                       gboolean    go)
+{
+  gint count = wnck_screen_get_workspace_count (xs->screen);
+
+  if (xs->create_count > 0)
+    return;                     /* ya se pidió uno */
+  xs->create_count = count;
+  xs->create_go = go;
+  xs->create_window = window;
+  if (window != NULL)
+    g_object_add_weak_pointer (G_OBJECT (window), (gpointer *) &xs->create_window);
+  xs->create_timeout = g_timeout_add_seconds (3, xfspaces_create_expired, xs);
+  wnck_screen_change_workspace_count (xs->screen, count + 1);
+}
+
+static void
+xfspaces_spare_created (WnckScreen    *screen,
+                        WnckWorkspace *workspace,
+                        Xfspaces      *xs)
+{
+  if (xs->create_count <= 0 || wnck_workspace_get_number (workspace) != xs->create_count)
+    return;
+  if (xs->create_window != NULL)
+    wnck_window_move_to_workspace (xs->create_window, workspace);
+  if (xs->create_go)
+    wnck_workspace_activate (workspace, gtk_get_current_event_time ());
+  if (xs->create_timeout != 0)
+    g_source_remove (xs->create_timeout);
+  xfspaces_create_expired (xs);
 }
 
 /* Si cambió cuál es el vacío, el selector se arma de nuevo. */
@@ -1113,6 +1146,8 @@ xfspaces_mini_workspace_at (Xfspaces *xs,
   gint n, count = wnck_screen_get_workspace_count (xs->screen);
   GdkRectangle r;
 
+  if (xs->spare >= count)
+    count++;                    /* el "+" */
   for (n = 0; n < count; n++)
     {
       xfspaces_mini_rect (xs, w, h, n, &r);
@@ -2153,10 +2188,11 @@ xfspaces_mini_draw (GtkWidget *area,
   xs->icons_top = layout != NULL && xs->mini_icons && !xfspaces_icons_row (xs)
                   ? xfspaces_mini_names_height (xs, layout, fonts, form, scale) : 0;
 
-  for (n = 0; n < count; n++)
+  for (n = 0; n < count + (xs->spare >= count ? 1 : 0); n++)
     {
-      WnckWorkspace *workspace = wnck_screen_get_workspace (xs->screen, n);
-      gboolean is_active = workspace == active;
+      /* el "+" (n == count) no es un workspace */
+      WnckWorkspace *workspace = n < count ? wnck_screen_get_workspace (xs->screen, n) : NULL;
+      gboolean is_active = workspace != NULL && workspace == active;
       gboolean hover = n == xs->hover_ws;
       XfspacesMiniColors c;
       GdkRectangle r, in, wr;
@@ -2688,7 +2724,8 @@ xfspaces_mini_press (GtkWidget      *area,
       && xs->mini_icons && xs->window_menu)
     {
       gint n = xfspaces_mini_workspace_at (xs, event->x, event->y);
-      WnckWindow *window = n >= 0 ? xfspaces_mini_window_at (xs, n, event->x, event->y) : NULL;
+      WnckWindow *window = n >= 0 && n != xs->spare
+                           ? xfspaces_mini_window_at (xs, n, event->x, event->y) : NULL;
 
       if (window != NULL)
         {
@@ -2709,7 +2746,7 @@ xfspaces_mini_press (GtkWidget      *area,
   xs->press_ws = xfspaces_mini_workspace_at (xs, event->x, event->y);
   xs->press_x = event->x;
   xs->press_y = event->y;
-  if (xs->press_ws >= 0)
+  if (xs->press_ws >= 0 && xs->press_ws != xs->spare)
     {
       xs->press_window = xfspaces_mini_window_at (xs, xs->press_ws, event->x, event->y);
       if (xs->press_window != NULL)
@@ -2761,7 +2798,15 @@ xfspaces_mini_release (GtkWidget      *area,
   if (event->button != 1 || xs->press_ws < 0)
     return FALSE;
 
-  if (xs->dragging)
+  if (n >= 0 && n == xs->spare && target == NULL)
+    {
+      /* el "+": soltar una ventana la lleva a un workspace nuevo; un clic va a uno */
+      if (xs->dragging && xs->press_window != NULL)
+        xfspaces_spare_create (xs, xs->press_window, FALSE);
+      else if (!xs->dragging && n == xs->press_ws)
+        xfspaces_spare_create (xs, NULL, TRUE);
+    }
+  else if (xs->dragging)
     {
       /* soltar la ventana en otro workspace la lleva allá */
       if (target != NULL && xs->press_window != NULL && n != xs->press_ws)
@@ -2805,12 +2850,11 @@ xfspaces_mini_query_tooltip (GtkWidget  *area,
   GdkRectangle r;
   gchar *text;
 
-  if (workspace == NULL || xs->dragging)
+  if (xs->dragging || (workspace == NULL && n != xs->spare))
     return FALSE;
-  name = wnck_workspace_get_name (workspace);
+  name = workspace != NULL ? wnck_workspace_get_name (workspace) : NULL;
   if (n == xs->spare)
-    text = g_strdup (_("Empty workspace: drag a window here, or go to it to start "
-                       "something new"));
+    text = g_strdup (_("New workspace: click to go to it, or drag a window here"));
   else
     text = xfspaces_name_is_number (name, n) ? g_strdup (name)
            : name != NULL && *name != '\0' ? g_strdup_printf ("%d - %s", n + 1, name)
@@ -3271,6 +3315,32 @@ xfspaces_attention_watch (Xfspaces *xs)
     xfspaces_attention_watch_window (li->data, xs->pager);
 }
 
+/* ---- el "+" de los workspaces automáticos */
+
+static void
+xfspaces_plus_clicked (GtkButton *button,
+                       Xfspaces  *xs)
+{
+  xfspaces_spare_create (xs, NULL, TRUE);
+}
+
+/* Un botón "+" atenuado, del ancho de su texto: crea un workspace y va a él. */
+static GtkWidget *
+xfspaces_plus_button_new (Xfspaces *xs)
+{
+  GtkWidget *button = xfce_panel_create_button ();
+  GtkWidget *label = gtk_label_new ("+");
+
+  g_object_set_data (G_OBJECT (button), "xfspaces", xs);
+  gtk_widget_add_events (button, GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
+  g_signal_connect (button, "clicked", G_CALLBACK (xfspaces_plus_clicked), xs);
+  xfce_panel_plugin_add_action_widget (xs->plugin, button);
+  gtk_widget_set_opacity (label, SPARE_ALPHA);
+  gtk_container_add (GTK_CONTAINER (button), label);
+  gtk_widget_set_tooltip_text (button, _("New workspace: click to go to it"));
+  return button;
+}
+
 static void
 xfspaces_build_buttons (Xfspaces *xs)
 {
@@ -3309,9 +3379,7 @@ xfspaces_build_buttons (Xfspaces *xs)
       return;
     }
 
-  /* la grilla, sin el vacío: va al final, a todo el alto */
-  if (xs->spare >= 0)
-    n_workspaces--;
+  /* la grilla de los workspaces; el "+" va al final, a todo el alto */
   rows = xs->lines;
   cols = (n_workspaces + rows - 1) / rows;
   /* con separadores, los botones van en las posiciones pares de la grilla */
@@ -3330,31 +3398,6 @@ xfspaces_build_buttons (Xfspaces *xs)
       WnckWorkspace *workspace = li->data;
       GtkWidget *button, *label;
 
-      if (n == xs->spare)
-        {
-          /* el vacío: un "+" atenuado, del ancho de su texto */
-          button = xfce_panel_create_toggle_button ();
-          g_object_set_data (G_OBJECT (button), "xfspaces", xs);
-          gtk_widget_add_events (button, GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
-          gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (button), workspace == active);
-          g_signal_connect (button, "toggled", G_CALLBACK (xfspaces_button_toggled), workspace);
-          g_signal_connect (button, "button-press-event",
-                            G_CALLBACK (xfspaces_button_press_event), xs);
-          xfce_panel_plugin_add_action_widget (xs->plugin, button);
-          label = gtk_label_new ("+");
-          if (workspace != active)
-            gtk_widget_set_opacity (label, SPARE_ALPHA);
-          gtk_container_add (GTK_CONTAINER (button), label);
-          gtk_widget_set_tooltip_text (button, _("Empty workspace: drag a window here, or go "
-                                                 "to it to start something new"));
-          xs->buttons = g_slist_append (xs->buttons, button);
-          if (orientation == GTK_ORIENTATION_HORIZONTAL)
-            gtk_grid_attach (GTK_GRID (xs->pager), button, step * cols, 0, 1, rows);
-          else
-            gtk_grid_attach (GTK_GRID (xs->pager), button, 0, top > 0 ? 0 : step * cols,
-                             rows, 1);
-          continue;
-        }
 
       button = xfce_panel_create_toggle_button ();
       g_object_set_data (G_OBJECT (button), "xfspaces", xs);
@@ -3417,6 +3460,17 @@ xfspaces_build_buttons (Xfspaces *xs)
                          n / cols, top + step * (cols - 1 - n % cols), 1, 1);
       else
         gtk_grid_attach (GTK_GRID (xs->pager), button, n / cols, step * (n % cols), 1, 1);
+    }
+
+  /* el "+": al final, a todo el alto (de abajo hacia arriba, arriba) */
+  if (xs->spare >= 0)
+    {
+      GtkWidget *plus = xfspaces_plus_button_new (xs);
+
+      if (orientation == GTK_ORIENTATION_HORIZONTAL)
+        gtk_grid_attach (GTK_GRID (xs->pager), plus, step * cols, 0, 1, rows);
+      else
+        gtk_grid_attach (GTK_GRID (xs->pager), plus, 0, top > 0 ? 0 : step * cols, rows, 1);
     }
 
   xfspaces_attention_watch (xs);
@@ -3492,8 +3546,7 @@ xfspaces_single_clicked (GtkButton *button,
       WnckWorkspace *workspace = li->data;
       const gchar *name = wnck_workspace_get_name (workspace);
       gint number = wnck_workspace_get_number (workspace);
-      gchar *text = number == xs->spare ? g_strdup_printf ("+  %s", _("Empty workspace"))
-                    : xfspaces_name_is_number (name, number) ? g_strdup (name)
+      gchar *text = xfspaces_name_is_number (name, number) ? g_strdup (name)
                     : name != NULL && *name != '\0'
                     ? g_strdup_printf ("%d - %s", number + 1, name)
                     : g_strdup_printf (_("Workspace %d"), number + 1);
@@ -3519,6 +3572,16 @@ xfspaces_single_clicked (GtkButton *button,
       gtk_check_menu_item_set_draw_as_radio (GTK_CHECK_MENU_ITEM (item), TRUE);
       gtk_check_menu_item_set_active (GTK_CHECK_MENU_ITEM (item), workspace == active);
       g_signal_connect (item, "activate", G_CALLBACK (xfspaces_single_menu_activate), workspace);
+      gtk_menu_shell_append (GTK_MENU_SHELL (menu), item);
+    }
+  if (xs->spare >= 0)
+    {
+      gchar *text = g_strdup_printf ("+  %s", _("New workspace"));
+      GtkWidget *item = gtk_menu_item_new_with_label (text);
+
+      g_free (text);
+      g_signal_connect_swapped (item, "activate", G_CALLBACK (xfspaces_plus_clicked), xs);
+      gtk_menu_shell_append (GTK_MENU_SHELL (menu), gtk_separator_menu_item_new ());
       gtk_menu_shell_append (GTK_MENU_SHELL (menu), item);
     }
   gtk_widget_show_all (menu);
@@ -3565,18 +3628,6 @@ xfspaces_build_single (Xfspaces *xs)
       GtkWidget *label = gtk_label_new (NULL);
       gchar *child = g_strdup_printf ("%d", wnck_workspace_get_number (workspace));
 
-      if (wnck_workspace_get_number (workspace) == xs->spare)
-        {
-          /* el vacío: "+" */
-          gtk_label_set_text (GTK_LABEL (label), "+");
-          gtk_widget_set_tooltip_text (label, _("Empty workspace"));
-          gtk_stack_add_named (GTK_STACK (xs->single_stack), label, child);
-          gtk_widget_show (label);
-          if (workspace == active)
-            gtk_stack_set_visible_child (GTK_STACK (xs->single_stack), label);
-          g_free (child);
-          continue;
-        }
       g_object_set_data (G_OBJECT (label), "xfspaces", xs);
       g_signal_connect_object (workspace, "name-changed",
                                G_CALLBACK (xfspaces_workspace_label), label, 0);
@@ -3597,23 +3648,11 @@ xfspaces_build_single (Xfspaces *xs)
       g_free (child);
     }
 
-  /* el vacío de los automáticos: un "+" aparte, como en la vista de botones */
+  /* el "+" de los automáticos, aparte, como en la vista de botones */
   if (xs->spare >= 0)
     {
-      WnckWorkspace *spare = wnck_screen_get_workspace (xs->screen, xs->spare);
-      GtkWidget *plus = xfce_panel_create_toggle_button ();
-      GtkWidget *label = gtk_label_new ("+");
+      GtkWidget *plus = xfspaces_plus_button_new (xs);
 
-      g_object_set_data (G_OBJECT (plus), "xfspaces", xs);
-      gtk_widget_add_events (plus, GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
-      gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (plus), spare == active);
-      g_signal_connect (plus, "toggled", G_CALLBACK (xfspaces_button_toggled), spare);
-      g_signal_connect (plus, "button-press-event", G_CALLBACK (xfspaces_button_press_event), xs);
-      xfce_panel_plugin_add_action_widget (xs->plugin, plus);
-      if (spare != active)
-        gtk_widget_set_opacity (label, SPARE_ALPHA);
-      gtk_container_add (GTK_CONTAINER (plus), label);
-      gtk_widget_set_tooltip_text (plus, _("Empty workspace: go to it to start something new"));
       if (orientation == GTK_ORIENTATION_HORIZONTAL)
         gtk_grid_attach (GTK_GRID (xs->pager), plus, 1, 0, 1, 1);
       else
@@ -4456,6 +4495,11 @@ xfspaces_free (XfcePanelPlugin *plugin,
       g_object_unref (xs->pid_monitor);
     }
   g_free (xs->pid_file);
+  if (xs->create_timeout != 0)
+    {
+      g_source_remove (xs->create_timeout);
+      xfspaces_create_expired (xs);
+    }
   if (xs->auto_monitor != NULL)
     {
       g_signal_handlers_disconnect_by_data (xs->auto_monitor, xs);
@@ -4552,6 +4596,7 @@ xfspaces_construct (XfcePanelPlugin *plugin)
   wnck_screen_force_update (xs->screen);
   g_signal_connect (xs->screen, "workspace-created",
                     G_CALLBACK (xfspaces_workspaces_changed), xs);
+  g_signal_connect (xs->screen, "workspace-created", G_CALLBACK (xfspaces_spare_created), xs);
   g_signal_connect (xs->screen, "workspace-destroyed",
                     G_CALLBACK (xfspaces_workspaces_changed), xs);
   g_signal_connect (xs->screen, "active-workspace-changed",

@@ -10,7 +10,7 @@ Workspace improvements for XFCE, without modifying XFCE: a small daemon that add
 - **Workspace shortcuts.** It finds the XFCE keyboard shortcuts related to workspaces (go to one, move the window, add or remove workspaces…) and shows them in its menus and in Properties.
 - **Back to the previous workspace.** `xfspaces back`, on a keyboard shortcut, takes you to the workspace you were on before; pressed again, back to where you were.
 - **Per-workspace desktop icons.** XFCE shows the same files on the desktop of every workspace. With xfspaces, each workspace has its own: what you leave on the HOME desktop does not show up on WORK.
-- **Automatic workspaces.** There is always one empty workspace at the end, shown as "+" in the switcher: when you use it, another one appears, and the empty ones left over are removed. Your first workspaces (HOME, WORK…) stay fixed.
+- **Automatic workspaces.** A "+" at the end of the switcher creates a new workspace, and the empty ones at the end are removed when you leave them. Your first workspaces (HOME, WORK…) stay fixed. There is no empty workspace waiting at the end, so XFCE's shortcuts never stop at one.
 - **Workspace actions.** When you stay on a workspace: do not disturb, a keyboard layout, an audio output, pause the music, or your own commands on entering and leaving. All but the commands go back to how they were when you leave.
 - **Going and moving, like i3.** The shortcut of the workspace you are on takes you back to the previous one; moving a window to another workspace takes you with it; `xfspaces urgent` takes you to the window that asks for attention. Optional: xfspaces takes over XFCE's own shortcuts, with the same keys.
 - **The workspace name on screen.** When you switch, the name of the workspace you arrive at, for a moment in the middle of the screen.
@@ -234,29 +234,28 @@ Details:
 
 ### Automatic workspaces
 
-Turn them on in the xfspaces menu (*Automatic workspaces → Enabled*), in *Properties → Workspaces* or with `xfspaces auto on`. The workspaces you have at that moment become the **fixed** ones (they are never added or removed), and an empty one appears after them.
+Turn them on in the xfspaces menu (*Automatic workspaces → Enabled*), in *Properties → Workspaces* or with `xfspaces auto on`. The workspaces you have at that moment become the **fixed** ones (they are never added or removed).
 
-From then on there is always **one empty workspace at the end**:
+From then on, the switcher shows a **"+"** after the last workspace. It is not a workspace: there is no empty workspace waiting at the end, so XFCE's own "next / previous workspace" shortcuts, the mouse wheel and any other tool never stop at an empty one.
 
-- When you use it (you move a window there, drag one onto its "+" in the switcher, or launch an application from it), another empty one appears at once.
-- When workspaces at the end are left empty, the extra ones are removed after 3 seconds, so that only one empty workspace remains. The one you are viewing is never removed.
+- **Clicking the "+"** creates a workspace at the end and takes you there. **Dragging a window onto it** (miniatures and icons views) creates one and moves the window, without taking you.
+- **When workspaces at the end are left empty** and you are not on them, they are removed after 3 seconds. The one you are viewing is never removed: a new one stays while you are on it, and goes away when you leave it empty.
 
 | You want…                                 | Do this                                                     |
 |-------------------------------------------|-------------------------------------------------------------|
 | Change how many are fixed                 | *Properties → Workspaces → Fixed workspaces*, or `xfspaces auto fixed N` |
-| Go to the empty workspace                 | Click its "+", the xfspaces menu → *Go to an empty workspace*, or `xfspaces new` |
-| Take the active window to an empty workspace | `xfspaces new --move` (for a keyboard shortcut)           |
+| Go to a new workspace                     | Click the "+", the xfspaces menu → *Go to an empty workspace*, or `xfspaces new` |
+| Take the active window to a new workspace | `xfspaces new --move` (for a keyboard shortcut)             |
 | Stop                                      | Uncheck *Enabled*, or `xfspaces auto off`: the workspaces you have stay |
 
 Details:
 
 - **A workspace counts as used** while it has windows (minimized ones too; not those always visible), its own desktop icons (with per-workspace desktop icons on) or an application launched from it that is still loading.
 - **Only empty workspaces at the end are removed.** One left empty in between stays until the ones after it are empty too. That way no workspace changes its number, and its wallpaper, desktop icons and assigned applications stay where they were.
-- **New workspaces are named after their number** ("4", "5"…), not "Workspace 4". In the switcher the empty one is a narrow "+"; with a single button, a "+" next to it (and *+ Empty workspace* in its list).
-- **The empty one does not count when going through workspaces:** the mouse wheel, the single button's click and `xfspaces go next|prev` go from the last real workspace to the first (or stop, without "after the last one, back to the first"), as if it did not exist. You get to it with its "+". (XFCE's own "next workspace" shortcuts do stop at it.)
+- **New workspaces are named after their number** ("4", "5"…), not "Workspace 4". In the switcher the "+" is narrow; with a single button, it goes next to it (and *+ New workspace* at the end of its list).
 - **To add or remove workspaces by hand** (in XFCE's workspace settings), turn this off first: otherwise xfspaces adjusts them again within seconds.
 - **A recreated workspace keeps its wallpaper** from the last time it existed, if it had one of its own (xfdesktop keeps it per number).
-- `xfspaces new` also works without automatic workspaces: it goes to the last workspace if it is empty, or adds one.
+- `xfspaces new` also works without automatic workspaces: it goes to the last workspace if it is empty, or adds one. With them, it always uses one after the fixed ones.
 
 ### The active window of each workspace
 
@@ -391,7 +390,7 @@ xfspaces shortcuts                       show the XFCE keyboard shortcuts relate
 - **Workspace actions:** half a second after a workspace switch (if it is still the active one), the daemon runs the *On leaving* command of the previous one, sets do not disturb (`/do-not-disturb` in the `xfce4-notifyd` xfconf channel), the layout (`setxkbmap`), the audio output (`pactl set-default-sink`, or `wpctl set-default` with the node's ID, looked up by its `node.name`) and pauses or resumes players (MPRIS over D-Bus), and runs the *On entering* command. Before changing something it notes how it was, and on restoring it only does so if it is still as xfspaces left it.
 - **Active window of each workspace:** the daemon notes, per workspace, the last active window (`_NET_ACTIVE_WINDOW`, through libwnck). 60 ms after a workspace switch, if the active window is always visible or there is none, it activates the noted one with the X server time, which focuses it and raises it.
 - **Attention notices:** the panel plugin asks libwnck which windows need attention (`_NET_WM_STATE_DEMANDS_ATTENTION` or the urgency hint in `WM_HINTS`) and redraws when that changes.
-- **Automatic workspaces:** the daemon watches the windows with libwnck and, when something changes, computes how many workspaces there should be (the fixed ones or up to the last used one, plus one empty) and changes the count with libwnck (`_NET_NUMBER_OF_DESKTOPS`), which xfwm4 obeys. It adds at once and removes after a delay. While they are on, it writes how many are fixed to `$XDG_RUNTIME_DIR/xfspaces-auto`, which the panel plugin reads to show the "+".
+- **Automatic workspaces:** the daemon watches the windows with libwnck and, when something changes, computes how many workspaces there should be (the fixed ones, or up to the last used one or the one you are on) and changes the count with libwnck (`_NET_NUMBER_OF_DESKTOPS`), which xfwm4 obeys. It adds at once and removes after a delay. While they are on, it writes how many are fixed to `$XDG_RUNTIME_DIR/xfspaces-auto`, which the panel plugin reads to show the "+". The "+" is not a workspace: the plugin creates one when it is used (`_NET_NUMBER_OF_DESKTOPS`) and, once xfwm4 has it, goes there or moves the dragged window.
 - **Wallpapers:** the daemon listens to xfconf changes (channel `xfce4-desktop`). A change that touches a single workspace is deliberate and respected. A change that touches several workspaces at once comes from an external service: it is applied where the mode says and undone on the rest, within milliseconds, before XFCE gets to draw it.
 - **Icons:** when you switch workspaces, the daemon moves the desktop files to the folder of the workspace you leave and brings back those of the one you enter. It is a rename within the same disk: nothing is copied, it takes about 40 ms and xfdesktop draws the new icons together with the new wallpaper, without flicker. Before each step it saves its progress to disk, to finish an interrupted switch (for example, if the computer is turned off) the next time it starts.
 
@@ -435,9 +434,9 @@ In [tests/](tests/) (their messages are in Spanish):
 - `test-go.py`: `xfspaces go`, `move` and `urgent` with an isolated daemon and its own windows, and taking over the shortcuts on a test xfconf channel (your shortcuts are not touched). **It switches workspaces** for a few seconds and at the end goes back to the original one.
 - `test-shortcuts.py`: setting, changing and removing the shortcuts of xfspaces commands, from the code and from Properties (with synthetic GTK key events), on a test xfconf channel (your shortcuts are not touched).
 - `test-fullscreen.py`: full screen on its own workspace, with an isolated daemon and its own windows. **It adds and removes a workspace at the end.** Your daemon is paused during the test and started again at the end, which leaves the count of workspaces, their names and the active one as they were.
-- `test-save.py`: saving and restoring a workspace, with its own windows (a test `.desktop` in its own `XDG_DATA_HOME`, and one recognized by its command). It works on the last workspace, which must be empty. Your daemon is paused during the test and started again at the end.
+- `test-save.py`: saving and restoring a workspace, with its own windows (a test `.desktop` in its own `XDG_DATA_HOME`, and one recognized by its command). It works on the last workspace if it is empty, or on a new one at the end that it removes afterwards. Your daemon is paused during the test and started again at the end.
 - `test-focus.py`: the active window of each workspace, with an isolated daemon and two test windows (a normal one and an always visible one). **It switches workspaces** a few times and at the end goes back to the original one. Your daemon is paused during the test (it also remembers the active window) and started again at the end.
-- `test-auto.py`: automatic workspaces, with an isolated daemon and its own windows. **It adds and removes workspaces at the end** for about half a minute and at the end leaves their count, their names and the active workspace as they were.
+- `test-auto.py`: automatic workspaces, with an isolated daemon and its own windows. **It adds and removes workspaces at the end** for about half a minute. Your daemon is paused during the test and started again at the end, which leaves the count of workspaces, their names and the active one as they were.
 - `test-attention.py`: the attention notices on your real panel: a test window on the next workspace asks for attention, and each panel is captured before, with and after the notice. It does not switch workspaces.
 - `visual-test.sh`: records the screen while Variety changes the wallpaper and looks for flashes. **It changes your real wallpaper** during the test and at the end asks Variety to put the original image back.
 - `visual-icons.sh`: records the screen while switching workspaces with test icons and measures how long they take to change. Your desktop files are not moved, but **it switches workspaces and hides your windows** for a few seconds.

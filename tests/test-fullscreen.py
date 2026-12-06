@@ -118,8 +118,17 @@ daemon = subprocess.Popen([sys.executable, PROG, "daemon"], env=env,
 windows = []
 try:
     pump(1.5)
-    # el último workspace ocupado (por una ventana de prueba): hay que agregar uno
+    # un último workspace vacío: si el último tiene tus ventanas, uno nuevo al
+    # final (al terminar, la cantidad vuelve a la de antes)
     last = count() - 1
+    if any(w.get_workspace() and w.get_workspace().get_number() == last and not w.is_pinned()
+           and w.get_window_type() == Wnck.WindowType.NORMAL for w in screen.get_windows()):
+        screen.change_workspace_count(count() + 1)
+        end = time.time() + 3
+        while time.time() < end and count() == last + 1:
+            pump(0.1)
+        last = count() - 1
+    # ocupado por una ventana de prueba: hay que agregar uno
     blocker, wb = test_window("xfspaces-fs-blocker", last)
     w1win, w1 = test_window("xfspaces-fs-1", a)
     w2win, w2 = test_window("xfspaces-fs-2", a)

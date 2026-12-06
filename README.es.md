@@ -10,7 +10,7 @@ Mejoras de workspaces para XFCE, sin modificar XFCE: un pequeño daemon que agre
 - **Atajos de workspaces.** Encuentra los atajos de teclado de XFCE relacionados con los workspaces (ir a uno, mover la ventana, agregar o quitar workspaces…) y los muestra en sus menús y en Propiedades.
 - **Volver al workspace anterior.** `xfspaces back`, en un atajo de teclado, te lleva al workspace en que estabas antes; si lo vuelves a apretar, de vuelta a donde estabas.
 - **Íconos por workspace.** XFCE muestra los mismos archivos en el escritorio de todos los workspaces. Con xfspaces, cada workspace tiene los suyos: lo que dejas en el escritorio de CASA no aparece en TRABAJO.
-- **Workspaces automáticos.** Siempre hay un workspace vacío al final, que el selector muestra como "+": cuando lo usas, aparece otro, y los vacíos que sobran se quitan. Tus primeros workspaces (CASA, TRABAJO…) quedan fijos.
+- **Workspaces automáticos.** Un "+" al final del selector crea un workspace nuevo, y los vacíos del final se quitan cuando sales de ellos. Tus primeros workspaces (CASA, TRABAJO…) quedan fijos. No hay un workspace vacío esperando al final, así que los atajos de XFCE nunca se detienen en uno.
 - **Acciones de los workspaces.** Al quedarte en un workspace: no molestar, una distribución del teclado, una salida de audio, pausar la música, o tus propios comandos al entrar y al salir. Todo salvo los comandos vuelve a como estaba al salir.
 - **Ir y mover, como en i3.** El atajo del workspace en que estás te devuelve al anterior; mover una ventana a otro workspace te lleva con ella; `xfspaces urgent` te lleva a la ventana que pide atención. Opcional: xfspaces se queda con los atajos del mismo XFCE, con las mismas teclas.
 - **El nombre del workspace en pantalla.** Al cambiar, el nombre del workspace al que llegas, un momento en el centro de la pantalla.
@@ -234,29 +234,28 @@ Detalles:
 
 ### Workspaces automáticos
 
-Actívalos en el menú de xfspaces (*Workspaces automáticos → Activado*), en *Propiedades → Workspaces* o con `xfspaces auto on`. Los workspaces que tienes en ese momento quedan como **fijos** (nunca se agregan ni se quitan), y después de ellos aparece uno vacío.
+Actívalos en el menú de xfspaces (*Workspaces automáticos → Activado*), en *Propiedades → Workspaces* o con `xfspaces auto on`. Los workspaces que tienes en ese momento quedan como **fijos** (nunca se agregan ni se quitan).
 
-Desde entonces siempre hay **un workspace vacío al final**:
+Desde entonces, el selector muestra un **"+"** después del último workspace. No es un workspace: no hay uno vacío esperando al final, así que los atajos "workspace siguiente / anterior" del mismo XFCE, la rueda del mouse y cualquier otra herramienta nunca se detienen en uno vacío.
 
-- Cuando lo usas (mueves una ventana ahí, arrastras una a su "+" en el selector, o lanzas una aplicación desde él), aparece otro vacío al instante.
-- Cuando quedan workspaces vacíos al final, los que sobran se quitan después de 3 segundos, para que quede uno solo vacío. Nunca se quita el que estás viendo.
+- **Un clic en el "+"** crea un workspace al final y te lleva a él. **Arrastrar una ventana hasta él** (vistas de miniaturas e íconos) crea uno y lleva la ventana, sin llevarte a ti.
+- **Cuando los workspaces del final quedan vacíos** y no estás en ellos, se quitan después de 3 segundos. Nunca se quita el que estás viendo: uno nuevo se queda mientras estás en él, y se va cuando lo dejas vacío.
 
 | Quieres…                                   | Haz esto                                                    |
 |--------------------------------------------|-------------------------------------------------------------|
 | Cambiar cuántos son fijos                  | *Propiedades → Workspaces → Workspaces fijos*, o `xfspaces auto fixed N` |
-| Ir al workspace vacío                      | Clic en su "+", menú de xfspaces → *Ir a un workspace vacío*, o `xfspaces new` |
-| Llevar la ventana activa a un workspace vacío | `xfspaces new --move` (para un atajo de teclado)         |
+| Ir a un workspace nuevo                    | Clic en el "+", menú de xfspaces → *Ir a un workspace vacío*, o `xfspaces new` |
+| Llevar la ventana activa a un workspace nuevo | `xfspaces new --move` (para un atajo de teclado)         |
 | Dejar de usarlos                           | Desmarca *Activado*, o `xfspaces auto off`: los workspaces que haya se quedan |
 
 Detalles:
 
 - **Un workspace cuenta como usado** mientras tiene ventanas (también minimizadas; no las siempre visibles), íconos propios en el escritorio (con los íconos por workspace activados) o una aplicación lanzada desde él que todavía está cargando.
 - **Solo se quitan los vacíos del final.** Uno que queda vacío en medio se mantiene hasta que los que siguen también estén vacíos. Así ningún workspace cambia de número, y su fondo, sus íconos y sus aplicaciones asignadas quedan donde estaban.
-- **Los workspaces nuevos se llaman con su número** ("4", "5"…), no "Área de trabajo 4". En el selector el vacío es un "+" angosto; con el botón único, un "+" a su lado (y *+ Workspace vacío* en su lista).
-- **El vacío no cuenta al recorrer los workspaces:** la rueda del mouse, el clic del botón único y `xfspaces go next|prev` pasan del último workspace real al primero (o se detienen, sin "después del último, volver al primero"), como si no existiera. A él se llega con su "+". (Los atajos "siguiente workspace" del mismo XFCE sí se detienen en él.)
+- **Los workspaces nuevos se llaman con su número** ("4", "5"…), no "Área de trabajo 4". En el selector el "+" es angosto; con el botón único, va a su lado (y *+ Workspace nuevo* al final de su lista).
 - **Para agregar o quitar workspaces a mano** (en la configuración de workspaces de XFCE), desactívalos primero: si no, xfspaces vuelve a ajustarlos en unos segundos.
 - **Un workspace que se vuelve a crear conserva su fondo** de la última vez que existió, si tenía uno propio (xfdesktop lo guarda por número).
-- `xfspaces new` también funciona sin workspaces automáticos: va al último workspace si está vacío, o agrega uno.
+- `xfspaces new` también funciona sin workspaces automáticos: va al último workspace si está vacío, o agrega uno. Con ellos, siempre usa uno después de los fijos.
 
 ### La ventana activa de cada workspace
 
@@ -391,7 +390,7 @@ xfspaces shortcuts                       muestra los atajos de teclado de XFCE r
 - **Acciones de los workspaces:** medio segundo después de un cambio de workspace (si sigue siendo el activo), el daemon ejecuta el comando *Al salir* del anterior, pone no molestar (`/do-not-disturb` en el canal xfconf `xfce4-notifyd`), la distribución (`setxkbmap`), la salida de audio (`pactl set-default-sink`, o `wpctl set-default` con el ID del nodo, buscado por su `node.name`) y pausa o reanuda los reproductores (MPRIS por D-Bus), y ejecuta el comando *Al entrar*. Antes de cambiar algo anota cómo estaba, y al restaurar solo lo hace si sigue como lo dejó xfspaces.
 - **Ventana activa de cada workspace:** el daemon anota, por workspace, la última ventana activa (`_NET_ACTIVE_WINDOW`, con libwnck). 60 ms después de un cambio de workspace, si la ventana activa es siempre visible o no hay ninguna, activa la anotada con la hora del servidor X, lo que la enfoca y la sube.
 - **Avisos de atención:** el plugin del panel le pregunta a libwnck qué ventanas piden atención (`_NET_WM_STATE_DEMANDS_ATTENTION` o la marca de urgencia de `WM_HINTS`) y se vuelve a dibujar cuando eso cambia.
-- **Workspaces automáticos:** el daemon observa las ventanas con libwnck y, cuando algo cambia, calcula cuántos workspaces debería haber (los fijos o hasta el último usado, más uno vacío) y cambia la cantidad con libwnck (`_NET_NUMBER_OF_DESKTOPS`), que xfwm4 obedece. Agrega al instante y quita con un retardo. Mientras están activos, escribe cuántos son fijos en `$XDG_RUNTIME_DIR/xfspaces-auto`, que el plugin del panel lee para mostrar el "+".
+- **Workspaces automáticos:** el daemon observa las ventanas con libwnck y, cuando algo cambia, calcula cuántos workspaces debería haber (los fijos, o hasta el último usado o el que estás viendo) y cambia la cantidad con libwnck (`_NET_NUMBER_OF_DESKTOPS`), que xfwm4 obedece. Agrega al instante y quita con un retardo. Mientras están activos, escribe cuántos son fijos en `$XDG_RUNTIME_DIR/xfspaces-auto`, que el plugin del panel lee para mostrar el "+". El "+" no es un workspace: el plugin crea uno al usarlo (`_NET_NUMBER_OF_DESKTOPS`) y, cuando xfwm4 ya lo tiene, va a él o lleva la ventana arrastrada.
 - **Fondos:** el daemon escucha los cambios de xfconf (canal `xfce4-desktop`). Un cambio que toca un solo workspace es deliberado y se respeta. Un cambio que toca varios workspaces a la vez viene de un servicio externo: se aplica donde corresponde según el modo y se deshace en el resto, en milisegundos, antes de que XFCE alcance a dibujarlo.
 - **Íconos:** al cambiar de workspace, el daemon mueve los archivos del escritorio a la carpeta del workspace que dejas y trae los del que entras. Es un cambio de nombre dentro del mismo disco: no copia nada, tarda unos 40 ms y xfdesktop dibuja los íconos nuevos junto con el fondo nuevo, sin parpadeo. Antes de cada paso guarda en disco por dónde va, para terminar un cambio interrumpido (por ejemplo, si se apaga el equipo) la próxima vez que arranque.
 
@@ -435,9 +434,9 @@ En [tests/](tests/):
 - `test-go.py`: `xfspaces go`, `move` y `urgent` con un daemon aislado y ventanas propias, y quedarse con los atajos en un canal xfconf de prueba (tus atajos no se tocan). **Cambia de workspace** unos segundos y al final vuelve al de antes.
 - `test-shortcuts.py`: poner, cambiar y quitar los atajos de los comandos de xfspaces, desde el código y desde Propiedades (con eventos de teclado sintéticos de GTK), en un canal xfconf de prueba (tus atajos no se tocan).
 - `test-fullscreen.py`: la pantalla completa en su propio workspace, con un daemon aislado y ventanas propias. **Agrega y quita un workspace al final.** Tu daemon se pausa durante la prueba y se vuelve a iniciar al final, que deja la cantidad de workspaces, sus nombres y el activo como estaban.
-- `test-save.py`: guardar y restaurar un workspace, con ventanas propias (un `.desktop` de prueba en un `XDG_DATA_HOME` propio, y una que se reconoce por su comando). Trabaja en el último workspace, que tiene que estar vacío. Tu daemon se pausa durante la prueba y se vuelve a iniciar al final.
+- `test-save.py`: guardar y restaurar un workspace, con ventanas propias (un `.desktop` de prueba en un `XDG_DATA_HOME` propio, y una que se reconoce por su comando). Trabaja en el último workspace si está vacío, o en uno nuevo al final que después quita. Tu daemon se pausa durante la prueba y se vuelve a iniciar al final.
 - `test-focus.py`: la ventana activa de cada workspace, con un daemon aislado y dos ventanas de prueba (una normal y una siempre visible). **Cambia de workspace** unas veces y al final vuelve al de antes. Tu daemon se pausa durante la prueba (también recuerda la ventana activa) y se vuelve a iniciar al final.
-- `test-auto.py`: los workspaces automáticos, con un daemon aislado y ventanas propias. **Agrega y quita workspaces al final** durante medio minuto y al terminar deja su cantidad, sus nombres y el workspace activo como estaban.
+- `test-auto.py`: los workspaces automáticos, con un daemon aislado y ventanas propias. **Agrega y quita workspaces al final** durante medio minuto. Tu daemon se pausa durante la prueba y se vuelve a iniciar al final, que deja la cantidad de workspaces, sus nombres y el activo como estaban.
 - `test-attention.py`: los avisos de atención en tu panel real: una ventana de prueba en el workspace siguiente pide atención, y se captura cada panel antes, con el aviso y después. No cambia de workspace.
 - `visual-test.sh`: graba la pantalla mientras Variety cambia el fondo y busca destellos. **Cambia tu fondo real** durante la prueba y al final le pide a Variety que vuelva a poner la imagen original.
 - `visual-icons.sh`: graba la pantalla mientras cambia de workspace con íconos de prueba y mide cuánto tardan en cambiar. Tus archivos del escritorio no se mueven, pero **cambia de workspace y oculta tus ventanas** durante unos segundos.

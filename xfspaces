@@ -64,8 +64,8 @@ Per-workspace desktop icons
     back those of the other.
 
 Automatic workspaces
-    There is always one empty workspace at the end: when you use it, another
-    one appears, and the empty ones left over at the end are removed.
+    The "+" of the switcher (or xfspaces new) creates a workspace at the end,
+    and the empty ones at the end are removed when you leave them.
 
 Workspace actions
     When you stay on a workspace: do not disturb, a keyboard layout, an audio
@@ -110,7 +110,7 @@ Usage:
 
     xfspaces auto                             show the automatic workspaces status
     xfspaces auto on | off                    turn automatic workspaces on / off
-                                              (always one empty at the end)
+                                              (a new one with "+")
     xfspaces auto fixed N                     the first N workspaces are fixed
     xfspaces new [--move]                     go to an empty workspace (with
                                               --move, taking the active window)
@@ -1818,8 +1818,10 @@ def run_daemon():
         fake_monitor.connect("changed", lambda *_: icons.switch(active_workspace()))
 
     # ------------------------------------------------ workspaces automáticos
-    # Siempre un workspace vacío al final: si el último se ocupa, se agrega
-    # otro; si sobran vacíos al final, se quitan (después de un momento).
+    # Los workspaces después de los fijos se crean con el "+" del selector (o
+    # xfspaces new) y se quitan cuando quedan vacíos al final y no estás en
+    # ellos (después de un momento). No hay uno vacío de reserva: los atajos
+    # de XFCE (siguiente, anterior) pasarían por él.
     # Solo se agrega y se quita al final: los fondos, los íconos y las
     # asignaciones van por número, y así nunca cambia el de ninguno.
     auto = {"timer": None, "pending": False}
@@ -1845,8 +1847,8 @@ def run_daemon():
     def occupied(n):
         """¿Se usa el workspace n? Si tiene ventanas (también minimizadas; no
         las siempre visibles), íconos propios o una aplicación lanzada desde
-        él que todavía no abre su ventana. (Estar en él no basta: el vacío
-        del final sigue siéndolo mientras lo miras.)"""
+        él que todavía no abre su ventana. (Estar en él no basta: uno nuevo
+        sigue vacío mientras lo miras, y se quita al salir de él.)"""
         ws = screen.get_workspace(n)
         if ws is None:
             return False
@@ -1866,12 +1868,13 @@ def run_daemon():
 
     def auto_target():
         """Cuántos workspaces debería haber: los fijos o hasta el último
-        ocupado, y uno vacío más; y nunca menos que hasta el que estás
-        viendo."""
+        ocupado; y nunca menos que hasta el que estás viendo. No hay uno vacío
+        de reserva: el "+" del selector (o xfspaces new) crea uno cuando hace
+        falta, así los atajos de XFCE no pasan por un workspace vacío."""
         count = screen.get_workspace_count()
         last = max((n for n in range(count) if occupied(n)), default=-1)
         active = active_workspace()
-        return max(auto_fixed() + 1, last + 2, (active if active is not None else 0) + 1)
+        return max(auto_fixed(), last + 1, (active if active is not None else 0) + 1)
 
     def set_count(n, reason):
         count = screen.get_workspace_count()
@@ -1884,8 +1887,8 @@ def run_daemon():
             return False
         count, target = screen.get_workspace_count(), auto_target()
         if target > count:
-            # al instante: el vacío del final se ocupó
-            set_count(target, _("automatic workspaces: {old} → {new} (one empty at the end)"))
+            # al instante (por ejemplo, si se agregan fijos)
+            set_count(target, _("automatic workspaces: {old} → {new}"))
         elif target < count and auto["timer"] is None:
             auto["timer"] = GLib.timeout_add_seconds(AUTO_REMOVE_SECONDS, auto_remove)
         return False
@@ -2445,10 +2448,13 @@ def _target(screen, token):
 
 def empty_workspace(screen, Gtk, Wnck, exclude=None):
     """Un workspace vacío: el último, si lo está (sin contar la ventana
-    exclude); si no, agrega uno al final. None si no se pudo agregar."""
+    exclude) y, con los workspaces automáticos, no es uno de los fijos; si
+    no, agrega uno al final. None si no se pudo agregar."""
     count = screen.get_workspace_count()
     last = screen.get_workspace(count - 1)
-    if not any(window_on(w, last, Wnck) for w in screen.get_windows() if w != exclude):
+    fixed = (load_auto()["fixed"] or 0) if load_features()["auto"] else 0
+    if count - 1 >= fixed and not any(window_on(w, last, Wnck) for w in screen.get_windows()
+                                      if w != exclude):
         return last
     screen.change_workspace_count(count + 1)
     for _attempt in range(40):
@@ -4486,10 +4492,10 @@ def cmd_preferences(args):
         f = load_features()
         box = page(nb, _("Workspaces"))
         box.pack_start(heading(_("Automatic workspaces")), False, False, 0)
-        box.pack_start(label(_("There is always one empty workspace at the end, shown as \"+\" "
-                               "in the switcher: when you use it, another one appears, and the "
-                               "empty ones left over at the end are removed after a few "
-                               "seconds."), dim=True, wrap=True), False, False, 0)
+        box.pack_start(label(_("The \"+\" of the switcher creates a workspace at the end (you "
+                               "can also drag a window onto it). When the ones at the end are "
+                               "left empty and you are not on them, they are removed after a "
+                               "few seconds."), dim=True, wrap=True), False, False, 0)
 
         def set_on(on):
             set_feature("auto", on)
