@@ -224,19 +224,16 @@ xfspaces_names_full_height (Xfspaces *xs)
 
 /* Dónde va el nombre: la opción. Automático, en un panel horizontal: arriba
  * si en cada fila cabe el nombre con NAME_AUTO_ROOM píxeles bajo él; si no,
- * en línea. En uno vertical, arriba. En el modo escritorio (deskbar), como
- * siempre: arriba de los íconos, encima de las miniaturas. */
+ * en línea. En uno vertical o en el modo escritorio (deskbar), arriba. */
 XfspacesNamePos
 xfspaces_name_place (Xfspaces *xs)
 {
   XfcePanelPluginMode mode = xfce_panel_plugin_get_mode (xs->plugin);
   gint lines, line;
 
-  if (mode == XFCE_PANEL_PLUGIN_MODE_DESKBAR)
-    return xs->mini_icons ? NAME_POS_TOP : NAME_POS_INLINE;
   if (xs->name_pos != NAME_POS_AUTO)
     return xs->name_pos;
-  if (mode == XFCE_PANEL_PLUGIN_MODE_VERTICAL)
+  if (mode != XFCE_PANEL_PLUGIN_MODE_HORIZONTAL)
     return NAME_POS_TOP;
   lines = xfspaces_icons_row (xs) ? 1 : MAX (1, MIN ((gint) xs->lines,
                                                      xfspaces_grid_count (xs)));
@@ -459,7 +456,7 @@ xfspaces_miniature_size (Xfspaces *xs)
       xfspaces_icons_row_layout (xs);
       return;
     }
-  if (xs->icon_view && mode != XFCE_PANEL_PLUGIN_MODE_DESKBAR)
+  if (xs->icon_view)
     {
       gint lines = MAX (1, MIN ((gint) xs->lines, n));
       gint across = mode == XFCE_PANEL_PLUGIN_MODE_HORIZONTAL
@@ -491,9 +488,10 @@ xfspaces_miniature_size (Xfspaces *xs)
                                             + (cols - 1) * (xfspaces_mini_gap (xs) - MINI_GAP)
                                             + extra, -1);
     }
-  else if (mode == XFCE_PANEL_PLUGIN_MODE_VERTICAL)
+  else
     {
-      /* con el nombre arriba o abajo, cada workspace se alarga en su franja */
+      /* (vertical o modo escritorio) con el nombre arriba o abajo, cada
+       * workspace se alarga en su franja */
       gint band = xfspaces_name_place (xs) != NAME_POS_INLINE
                   ? xfspaces_names_full_height (xs) : 0;
 
@@ -503,8 +501,6 @@ xfspaces_miniature_size (Xfspaces *xs)
                                                 + (cols - 1) * (xfspaces_mini_gap (xs) - MINI_GAP)
                                                 + extra);
     }
-  else
-    gtk_widget_set_size_request (xs->pager, -1, (gint) (size / cols / ratio * xs->lines));
 }
 
 void

@@ -235,11 +235,10 @@ xfspaces_build_buttons (Xfspaces *xs)
       g_object_set_data (G_OBJECT (label), "xfspaces", xs);
       g_signal_connect_object (workspace, "name-changed",
                                G_CALLBACK (xfspaces_workspace_label), label, 0);
-      gtk_label_set_angle (GTK_LABEL (label),
-                           orientation == GTK_ORIENTATION_HORIZONTAL ? 0 : xs->label_angle);
+      gtk_label_set_angle (GTK_LABEL (label), xfspaces_label_angle (xs));
       gtk_container_add (GTK_CONTAINER (button), label);
 
-      if (orientation == GTK_ORIENTATION_VERTICAL && xs->label_angle == 0)
+      if (orientation == GTK_ORIENTATION_VERTICAL && xfspaces_label_angle (xs) == 0)
         {
           /* Texto horizontal en un panel vertical: el nombre se acorta con
            * "…" para no ensanchar el panel. */

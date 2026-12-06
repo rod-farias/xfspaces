@@ -90,6 +90,8 @@ Chosen in *Properties → General → Appearance*:
 | **Window icons** | One icon per application on each workspace, in the order they were opened; the active application is highlighted | See below |
 | **Single button** | Only the active workspace | On click: go to the next one or show the list of workspaces |
 
+In a deskbar panel (a wide vertical panel), the workspaces go one below the other, as in a vertical panel, across the full width and with horizontal text; the pin goes on top, at the size of an icon.
+
 In the **icons** view:
 
 - The size adapts to the number of applications and to the rows of icons that fit. On a horizontal panel they can all go **in a single row**: each workspace widens with its applications and the name goes on the left.

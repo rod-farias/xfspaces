@@ -90,6 +90,8 @@ Se elige en *Propiedades → General → Apariencia*:
 | **Íconos** | Un ícono por aplicación en cada workspace, en el orden en que se abrieron; la aplicación activa se resalta | Ver abajo |
 | **Botón único** | Solo el workspace activo | Al hacer clic: pasar al siguiente o mostrar la lista de workspaces |
 
+En un panel en modo escritorio (*deskbar*, un panel vertical ancho), los workspaces van uno debajo del otro, como en un panel vertical, a todo el ancho y con el texto horizontal; el pin va arriba, del tamaño de un ícono.
+
 En la vista de **íconos**:
 
 - El tamaño se ajusta a la cantidad de aplicaciones y a las filas de íconos que caben. En un panel horizontal se pueden poner **todos en una sola fila**: cada workspace se ensancha según sus aplicaciones y el nombre va a la izquierda.

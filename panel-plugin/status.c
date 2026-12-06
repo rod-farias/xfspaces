@@ -201,11 +201,16 @@ xfspaces_status_clicked (GtkButton *button,
   g_free (program);
 }
 
+/* El tamaño del pin: el de los íconos del panel. En el modo escritorio, ese
+ * es el del ancho del panel: el pin queda como un ícono de una fila. */
 void
 xfspaces_status_icon_size (Xfspaces *xs)
 {
-  gtk_image_set_pixel_size (GTK_IMAGE (xs->status_image),
-                            xfce_panel_plugin_get_icon_size (xs->plugin));
+  gint size = xfce_panel_plugin_get_icon_size (xs->plugin);
+
+  if (xfce_panel_plugin_get_mode (xs->plugin) == XFCE_PANEL_PLUGIN_MODE_DESKBAR)
+    size = MIN (size, STATUS_DESKBAR_SIZE);
+  gtk_image_set_pixel_size (GTK_IMAGE (xs->status_image), size);
 }
 
 void

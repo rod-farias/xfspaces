@@ -9,8 +9,7 @@ gboolean
 xfspaces_bottom_to_top (Xfspaces *xs)
 {
   return xs->show_pager && !xs->miniature && !xs->single && !xs->icon_view
-         && xs->label_angle == 90
-         && xfce_panel_plugin_get_mode (xs->plugin) == XFCE_PANEL_PLUGIN_MODE_VERTICAL;
+         && xfspaces_label_angle (xs) == 90;
 }
 
 gboolean
@@ -120,11 +119,23 @@ xfspaces_active_workspace_changed (WnckScreen    *screen,
 
 /* ------------------------------------------------------------ construcción del selector */
 
+/* Cómo se ordenan el pin y los workspaces. En el modo escritorio (deskbar,
+ * un panel vertical ancho) como en uno vertical: uno debajo del otro, a todo
+ * el ancho del panel. */
 GtkOrientation
 xfspaces_orientation (Xfspaces *xs)
 {
+  return xfce_panel_plugin_get_mode (xs->plugin) == XFCE_PANEL_PLUGIN_MODE_HORIZONTAL
+         ? GTK_ORIENTATION_HORIZONTAL : GTK_ORIENTATION_VERTICAL;
+}
+
+/* El giro del texto de los botones: la opción, solo en un panel vertical. En
+ * uno horizontal o en el modo escritorio (ancho), horizontal. */
+guint
+xfspaces_label_angle (Xfspaces *xs)
+{
   return xfce_panel_plugin_get_mode (xs->plugin) == XFCE_PANEL_PLUGIN_MODE_VERTICAL
-         ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL;
+         ? xs->label_angle : 0;
 }
 
 void

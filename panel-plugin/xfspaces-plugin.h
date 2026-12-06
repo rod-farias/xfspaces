@@ -118,6 +118,7 @@ enum { STYLE_BACKGROUND, STYLE_HOVER, STYLE_FONT, STYLE_COLOR, N_STYLE_ATTRS };
 
 /* El pin de estado, el mismo del ícono de Generic Monitor. */
 #define STATUS_ICON          "view-pin-symbolic"
+#define STATUS_DESKBAR_SIZE  24      /* el pin, en el modo escritorio (deskbar) */
 #define STATUS_OPACITY_OFF   0.35
 /* Respaldo del monitor del archivo de PID: detecta un daemon que murió sin
  * borrarlo. */
@@ -264,6 +265,7 @@ gboolean xfspaces_scroll_event (GtkWidget *widget, GdkEventScroll *event, Xfspac
 void xfspaces_reorder (Xfspaces *xs, gint from, gint to);
 void xfspaces_active_workspace_changed (WnckScreen *screen, WnckWorkspace *previous, Xfspaces *xs);
 GtkOrientation xfspaces_orientation (Xfspaces *xs);
+guint xfspaces_label_angle (Xfspaces *xs);
 void xfspaces_release_layout (Xfspaces *xs);
 gboolean xfspaces_create_expired (gpointer data);
 void xfspaces_spare_create (Xfspaces *xs, WnckWindow *window, gboolean go);

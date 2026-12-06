@@ -10,6 +10,7 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ### Fixed
 
+- Panel plugin in a deskbar panel: only the pin was shown, as wide as the panel, and the switcher had no room. Now the workspaces go one below the other across the full width, as in a vertical panel, with horizontal text, and the pin is the size of an icon.
 - Stopping the daemon right after starting it (`xfspaces toggle` twice in a row) left the PID file and skipped the cleanup: the daemon now catches SIGTERM, SIGINT and SIGHUP (end of session) from the moment it starts.
 - A settings file that cannot be read or written (a folder in its place, no permission) gives an error message instead of a traceback, and a failed write leaves no temporary file behind. A settings file that is not valid UTF-8 or nested too deeply counts as broken, like invalid JSON.
 - `xfspaces daemon` without an X11 display says so instead of failing with a traceback, and the launcher says how to fix an installation without the `xfspaces` package.
