@@ -3,9 +3,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: xfspaces 0.6\n"
+"Project-Id-Version: xfspaces 0.7\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 16:57-0300\n"
+"POT-Creation-Date: 2026-12-06 17:38-0300\n"
 "PO-Revision-Date: 2026-12-05 16:00-0300\n"
 "Last-Translator: xfspaces\n"
 "Language-Team: Spanish\n"
@@ -735,7 +735,7 @@ msgstr "{app}: pantalla completa en su propio workspace"
 msgid "a daemon is already running"
 msgstr "ya hay un daemon corriendo"
 
-#: xfspaces/daemon/__init__.py:24 xfspaces/saved.py:57 xfspaces/x11.py:53
+#: xfspaces/daemon/__init__.py:22 xfspaces/saved.py:57 xfspaces/x11.py:63
 msgid "No X11 screen."
 msgstr "No hay una pantalla X11."
 
@@ -1677,14 +1677,19 @@ msgstr ""
 msgid ""
 "Adding a workspace next to the current one or removing the current one keeps "
 "what belongs to each workspace in order"
-msgstr "Agregar un workspace junto al actual o quitar el actual deja en orden lo de cada workspace"
+msgstr ""
+"Agregar un workspace junto al actual o quitar el actual deja en orden lo de "
+"cada workspace"
 
 #: xfspaces/preferences/shortcuts.py:145
 msgid ""
 "With the window manager's shortcuts, the wallpapers, desktop icons, "
 "applications and actions of the following workspaces stay in their old "
 "place: they end up on the wrong workspace."
-msgstr "Con los atajos del gestor de ventanas, los fondos, íconos del escritorio, aplicaciones y acciones de los workspaces siguientes se quedan en su lugar antiguo: terminan en el workspace equivocado."
+msgstr ""
+"Con los atajos del gestor de ventanas, los fondos, íconos del escritorio, "
+"aplicaciones y acciones de los workspaces siguientes se quedan en su lugar "
+"antiguo: terminan en el workspace equivocado."
 
 #: xfspaces/preferences/shortcuts.py:187
 #, python-brace-format
@@ -2151,7 +2156,7 @@ msgstr "no se pudo copiar {path}: {error}"
 msgid "{name} no longer exists; ws{n} uses its copy"
 msgstr "{name} ya no existe; ws{n} usa su copia"
 
-#: xfspaces/x11.py:277
+#: xfspaces/x11.py:287
 #, python-brace-format
 msgid "invalid startup notification ({error}): {text}"
 msgstr "aviso de inicio no válido ({error}): {text}"

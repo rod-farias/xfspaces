@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: xfspaces 0.6\n"
+"Project-Id-Version: xfspaces 0.7\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 16:57-0300\n"
+"POT-Creation-Date: 2026-12-06 17:38-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -556,7 +556,7 @@ msgstr ""
 msgid "a daemon is already running"
 msgstr ""
 
-#: xfspaces/daemon/__init__.py:24 xfspaces/saved.py:57 xfspaces/x11.py:53
+#: xfspaces/daemon/__init__.py:22 xfspaces/saved.py:57 xfspaces/x11.py:63
 msgid "No X11 screen."
 msgstr ""
 
@@ -1859,7 +1859,7 @@ msgstr ""
 msgid "{name} no longer exists; ws{n} uses its copy"
 msgstr ""
 
-#: xfspaces/x11.py:277
+#: xfspaces/x11.py:287
 #, python-brace-format
 msgid "invalid startup notification ({error}): {text}"
 msgstr ""

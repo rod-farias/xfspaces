@@ -4,6 +4,8 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+## [0.7] - 2026-12-06
+
 ### Added
 
 - **Add a workspace in the middle:** `xfspaces insert [WS]` and *This workspace → Add a workspace after this one* in the xfspaces menu add an empty workspace after the current one (or WS); the following ones move down one place with their windows, names, wallpapers, desktop icons, assigned applications and actions, like when removing one.
@@ -12,6 +14,7 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 ### Fixed
 
 - `xfspaces actions`, `shortcuts` and `tooltip` failed without a display (for example over SSH) instead of showing the workspaces by number.
+- `xfspaces daemon` without a display crashed with some versions of libwnck (Ubuntu 24.04) instead of saying that there is no X11 screen.
 
 ### Development
 
@@ -104,7 +107,8 @@ First version.
 - English interface translated with gettext; Spanish translation included.
 - `install.sh` installs the program, the translations, the Autostart entry and the panel plugin, and migrates `sticky-windows` installations.
 
-[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.6...HEAD
+[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.7...HEAD
+[0.7]: https://github.com/rod-farias/xfspaces/compare/v0.6...v0.7
 [0.6]: https://github.com/rod-farias/xfspaces/compare/v0.5...v0.6
 [0.5]: https://github.com/rod-farias/xfspaces/compare/v0.4...v0.5
 [0.4]: https://github.com/rod-farias/xfspaces/compare/v0.3...v0.4
