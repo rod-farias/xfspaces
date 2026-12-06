@@ -4,6 +4,8 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+## [0.5] - 2026-12-06
+
 ### Added
 
 - **Icon in the status tray** (off by default): the xfspaces icon in the panel's status tray (StatusNotifier, the *Status Tray Plugin*), with the xfspaces menu on click and pause/resume on middle click. It shows whether the daemon is active or paused. It is a separate process (`xfspaces tray`) with its own Autostart entry, so it works without the panel plugin. In *Properties → General* (*Show the icon in the status tray*, next to *Show the icon next to the switcher*) and `xfspaces tray on|off`. It needs the package `gir1.2-ayatanaappindicator3-0.1`.
@@ -81,7 +83,8 @@ First version.
 - English interface translated with gettext; Spanish translation included.
 - `install.sh` installs the program, the translations, the Autostart entry and the panel plugin, and migrates `sticky-windows` installations.
 
-[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.4...HEAD
+[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.5...HEAD
+[0.5]: https://github.com/rod-farias/xfspaces/compare/v0.4...v0.5
 [0.4]: https://github.com/rod-farias/xfspaces/compare/v0.3...v0.4
 [0.3]: https://github.com/rod-farias/xfspaces/compare/v0.2...v0.3
 [0.2]: https://github.com/rod-farias/xfspaces/compare/v0.1...v0.2

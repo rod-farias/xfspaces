@@ -4,4 +4,4 @@ The user-facing text is in English and translated with gettext (po/).
 """
 
 APP = "xfspaces"
-VERSION = "0.4"     # la misma que el archivo VERSION (tools/bump-version.sh cambia las dos)
+VERSION = "0.5"     # la misma que el archivo VERSION (tools/bump-version.sh cambia las dos)
