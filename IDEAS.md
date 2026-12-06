@@ -1,0 +1,56 @@
+# Ideas pendientes
+
+Ideas grandes para xfspaces que todavía no se empiezan. Ninguna está decidida: aquí queda qué serían, qué parte ya existe y qué habría que resolver. Están ordenadas de la más cercana a lo que ya hay a la más grande.
+
+## Plantillas de workspace
+
+Un workspace "de trabajo" o "de música" que se abre con sus aplicaciones de siempre.
+
+- **Ya existe:** `xfspaces restore NOMBRE --keep` abre las aplicaciones guardadas sin olvidarlas, así que ya funciona como plantilla.
+- **Faltaría:**
+  - mostrarlo en el menú como plantilla, por ejemplo *Abrir TRABAJO*, separado de los workspaces guardados para cerrar;
+  - opcionalmente, abrir una plantilla al iniciar sesión.
+
+## Guardar y restaurar todos los workspaces
+
+Al cerrar sesión se guarda lo que había en cada workspace, y al volver a entrar se reabre cada aplicación en su lugar.
+
+- **Ya existe:** guardar y restaurar un workspace (`xfspaces save` / `restore`, en `saved.json`), que reconoce las aplicaciones por su `.desktop` o por su comando.
+- **Faltaría:**
+  - guardar todos a la vez, y cuándo hacerlo: al cerrar sesión, o cada cierto tiempo por si la sesión se corta;
+  - restaurar cada uno en su número de workspace y no en uno vacío;
+  - no chocar con la sesión de XFCE, que también puede reabrir aplicaciones, ni con las aplicaciones que se abren solas al iniciar.
+
+## Workspaces ocultos
+
+Un lugar donde dejar ventanas sin verlas, como el *scratchpad* de i3.
+
+- Un atajo manda la ventana activa ahí, y otro la trae de vuelta al workspace actual (o la muestra y la oculta, como una terminal desplegable).
+- **Por decidir:**
+  - si es un workspace real al final, que no aparece en el selector ni con los atajos de "ir al siguiente";
+  - o si las ventanas solo se minimizan y quedan marcadas.
+  - Un workspace real se lleva mejor con xfwm4, pero los workspaces automáticos y la renumeración tendrían que ignorarlo.
+
+## Distribuir ventanas (mosaico simple)
+
+Ordenar las ventanas de un workspace lado a lado o en cuadrícula, con un atajo o como acción del workspace.
+
+- No es un gestor en mosaico completo: se acomodan una vez cuando lo pides (o al entrar al workspace, como acción), y después se mueven a mano como siempre.
+- Con libwnck alcanza para mover y redimensionar. Hay que tener en cuenta los paneles (el área de trabajo) y las ventanas que no se pueden redimensionar.
+
+## Actividades, como en KDE (la más grande)
+
+Conjuntos de workspaces, cada uno con sus nombres, fondos, íconos del escritorio, aplicaciones y acciones, entre los que se cambia de una vez. Por ejemplo, "Trabajo", con CORREO, CÓDIGO y REUNIONES, y "Casa", con MÚSICA y JUEGOS.
+
+- **Ya existe casi todo lo que se guarda por workspace:** fondos, íconos, aplicaciones asignadas, acciones y nombres. Cambiar de actividad sería cambiar ese conjunto completo.
+- **Faltaría:**
+  - qué pasa con las ventanas abiertas de la actividad que se deja: ocultarlas, cerrarlas guardándolas, o moverlas a workspaces ocultos;
+  - mostrar la actividad actual en el selector y en el menú.
+- Depende en parte de las ideas anteriores, sobre todo de guardar todos los workspaces y de los workspaces ocultos.
+
+## No es una idea, pero queda pendiente: empaquetado
+
+Hoy xfspaces solo se instala clonando el repositorio y ejecutando `install.sh`, que deja todo en `~/.local`.
+
+- Un `.deb` (o un `meson install` que instale también la parte de Python) permitiría instalarlo y actualizarlo sin el repositorio.
+- Unas capturas en el README ayudarían a mostrar qué hace.
