@@ -93,7 +93,7 @@ Se elige en *Propiedades → General → Apariencia*:
 En la vista de **íconos**:
 
 - El tamaño se ajusta a la cantidad de aplicaciones y a las filas de íconos que caben. En un panel horizontal se pueden poner **todos en una sola fila**: cada workspace se ensancha según sus aplicaciones y el nombre va a la izquierda.
-- Se pueden ocultar los íconos de las ventanas **siempre visibles** y los de las **minimizadas** (si no se ocultan, las minimizadas se ven atenuadas). Si no caben todos, el último lugar muestra "+N".
+- Los íconos de las ventanas **siempre visibles** y los de las **minimizadas** se muestran de fábrica y se pueden ocultar (si no se ocultan, las minimizadas se ven atenuadas). Las siempre visibles van al final de cada workspace, tras una línea tenue, con una esquina marcada abajo a la izquierda (en íconos de 16 píxeles o más); al pasar el mouse sobre una, lo dice. Si no caben todos, el último lugar muestra "+N".
 - **Clic derecho en un ícono** abre el menú de su ventana (minimizar, mover a otro workspace, cerrar…) y, al final, *Abrir siempre en este workspace*, *Siempre visible (en todos los workspaces)*, *Atajos de workspaces*, *Configuración de los workspaces…* y *Propiedades*. Se puede desactivar.
 - **Arrastrar un ícono** a otro workspace mueve su ventana. Se puede desactivar.
 - Viene con 6 píxeles de separación entre los workspaces.

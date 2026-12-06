@@ -22,6 +22,11 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 - `xfspaces new [--move]`: goes to an empty workspace (adding one if needed), taking the active window with `--move`.
 - Panel plugin: *Text position* of the workspace name in the miniatures and icons views: inline (over the miniature, or to the left of the icons), above, below, or automatic (the default: on a horizontal panel, above if it fits in the panel height and inline on a thin one; on a vertical panel, above). With the name turned off, *Show the workspace number* shows the number alone.
 
+### Changed
+
+- Panel plugin, icons view: the icons of always visible and minimized windows are shown by default (minimized ones dimmed). *Hide icons of always visible windows* and *Hide icons of minimized windows* now start off.
+- Panel plugin, icons view: the icons of always visible windows go last in each workspace, after a faint line, and on icons of 16 pixels or more a corner is marked at the bottom left. Their tooltip says the application is always visible. An application with windows of both kinds has one icon of each.
+
 ## [0.1] - 2026-12-05
 
 First version.

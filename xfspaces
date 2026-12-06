@@ -4078,11 +4078,11 @@ PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   # único) y, en un panel horizontal, todos en una fila
                   "icon-view": False, "icons-single-row": False,
                   # en ella, sin las ventanas que están en todos los workspaces
-                  "icons-hide-pinned": True,
+                  "icons-hide-pinned": False,
                   # en ella, el clic derecho en un ícono abre el menú de la ventana
                   "icons-window-menu": True, "icons-drag": True,
                   # y sin las ventanas minimizadas (si no, se ven atenuadas)
-                  "icons-hide-minimized": True,
+                  "icons-hide-minimized": False,
                   # separación a los lados de cada workspace, en píxeles (-1: la
                   # por defecto de la vista, ICONS_PADDING en la de íconos)
                   "button-padding": -1, "icons-padding": -1,

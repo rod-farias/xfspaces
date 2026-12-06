@@ -76,10 +76,10 @@ static const gchar *name_positions[] = { "auto", "inline", "top", "bottom" };
  * miniature-view, como el botón único. */
 #define DEFAULT_ICON_VIEW    FALSE
 #define DEFAULT_ICONS_ROW    FALSE   /* panel horizontal: los íconos en una fila */
-#define DEFAULT_HIDE_PINNED  TRUE    /* sin las ventanas que están en todos los workspaces */
+#define DEFAULT_HIDE_PINNED  FALSE   /* sin las ventanas que están en todos los workspaces */
 #define DEFAULT_WINDOW_MENU  TRUE    /* clic derecho en un ícono: el menú de su ventana */
 #define DEFAULT_ICONS_DRAG   TRUE    /* arrastrar un ícono a otro workspace */
-#define DEFAULT_HIDE_MINIMIZED TRUE  /* sin las ventanas minimizadas (si no, atenuadas) */
+#define DEFAULT_HIDE_MINIMIZED FALSE /* sin las ventanas minimizadas (si no, atenuadas) */
 #define MINIMIZED_ALPHA      0.45
 /* Avisos: un punto en la esquina de los workspaces (que no son el activo) con
  * una ventana que pide atención (urgente, o que pide el foco). En la vista de
@@ -98,6 +98,11 @@ static const gchar *name_positions[] = { "auto", "inline", "top", "bottom" };
 #define MINI_ICON_MAX        22      /* tamaño de esos íconos: a lo más */
 #define MINI_ICON_MIN        8       /* y al menos; si no caben así, no van */
 #define MINI_ICON_GAP        2
+/* Las ventanas siempre visibles van al final de cada workspace, tras una
+ * línea tenue con este espacio de más; y, con íconos de PINNED_MARK_MIN
+ * píxeles o más, con una esquina marcada abajo a la izquierda. */
+#define MINI_ICON_SEP        4
+#define PINNED_MARK_MIN      16
 
 /* Fondos de pantalla, como los guarda xfdesktop 4.20. */
 #define DESKTOP_CHANNEL      "xfce4-desktop"
@@ -1437,7 +1442,36 @@ typedef struct
   gboolean      active;   /* la aplicación tiene la ventana activa */
   gboolean      minimized;/* todas sus ventanas están minimizadas */
   gboolean      attention;/* una de sus ventanas pide atención */
+  gboolean      pinned;   /* sus ventanas son siempre visibles */
+  gboolean      sep_before;/* el primero de las siempre visibles, tras una línea */
 } XfspacesMiniIcon;
+
+/* El lugar de la aplicación (key) con ventanas siempre visibles o no, o -1. */
+static gint
+xfspaces_mini_icon_find (GArray    *icons,
+                         GPtrArray *keys,
+                         gpointer   key,
+                         gboolean   pinned)
+{
+  guint i;
+
+  for (i = 0; i < keys->len; i++)
+    if (keys->pdata[i] == key && g_array_index (icons, XfspacesMiniIcon, i).pinned == pinned)
+      return i;
+  return -1;
+}
+
+/* ¿Lleva línea antes de las siempre visibles algún ícono de la lista? */
+static gboolean
+xfspaces_mini_icons_sep (GArray *icons)
+{
+  guint i;
+
+  for (i = 0; i < icons->len; i++)
+    if (g_array_index (icons, XfspacesMiniIcon, i).sep_before)
+      return TRUE;
+  return FALSE;
+}
 
 /* ¿Lleva ícono la ventana en ese workspace? Como en las miniaturas, salvo
  * que, si se pide, también las minimizadas, y sin las siempre visibles si se
@@ -1458,6 +1492,8 @@ xfspaces_icon_shows (Xfspaces      *xs,
 }
 
 /* Los íconos del workspace n, centrados en area (lo que deja su nombre).
+ * Primero las aplicaciones del workspace y, tras una línea, las siempre
+ * visibles (una aplicación con ventanas de las dos clases tiene dos íconos).
  * *more: cuántas aplicaciones quedaron fuera. */
 static GArray *
 xfspaces_mini_icons (Xfspaces           *xs,
@@ -1471,7 +1507,8 @@ xfspaces_mini_icons (Xfspaces           *xs,
   GPtrArray *groups = g_ptr_array_new ();     /* la clave de cada aplicación */
   GList *li;
   gint aw = area->width, ah = area->height;
-  gint size, per, lines, shown, count, i, used_w, used_h, x0, y0;
+  gint size = MINI_ICON_MIN, per = 1, lines, shown = 0, count, i, used_w, used_h, x0, y0;
+  gint sep = -1, line = -1, sep_w = 0, attempt;
 
   *more = 0;
   if (workspace == NULL)
@@ -1483,11 +1520,13 @@ xfspaces_mini_icons (Xfspaces           *xs,
       {
         gpointer key = wnck_window_get_class_group (li->data);
 
+        gboolean pinned = wnck_window_is_pinned (li->data);
+
         if (key == NULL)
           key = li->data;
-        if (!g_ptr_array_find (groups, key, NULL))
+        if (xfspaces_mini_icon_find (icons, groups, key, pinned) < 0)
           {
-            XfspacesMiniIcon icon = { NULL, { 0, 0, 0, 0 }, FALSE, TRUE, FALSE };
+            XfspacesMiniIcon icon = { NULL, { 0, 0, 0, 0 }, FALSE, TRUE, FALSE, pinned, FALSE };
 
             g_ptr_array_add (groups, key);
             g_array_append_val (icons, icon);
@@ -1499,11 +1538,12 @@ xfspaces_mini_icons (Xfspaces           *xs,
       {
         gpointer key = wnck_window_get_class_group (li->data);
         gboolean minimized = wnck_window_is_minimized (li->data);
-        guint idx;
+        gint idx;
 
         if (key == NULL)
           key = li->data;
-        if (g_ptr_array_find (groups, key, &idx))
+        idx = xfspaces_mini_icon_find (icons, groups, key, wnck_window_is_pinned (li->data));
+        if (idx >= 0)
           {
             XfspacesMiniIcon *icon = &g_array_index (icons, XfspacesMiniIcon, idx);
 
@@ -1515,25 +1555,60 @@ xfspaces_mini_icons (Xfspaces           *xs,
           }
       }
 
+  /* las siempre visibles al final, en el mismo orden */
+  {
+    GArray *sorted = g_array_sized_new (FALSE, TRUE, sizeof (XfspacesMiniIcon), icons->len);
+    gint pass;
+
+    for (pass = 0; pass < 2; pass++)
+      for (i = 0; i < (gint) icons->len; i++)
+        if (g_array_index (icons, XfspacesMiniIcon, i).pinned == (pass == 1))
+          {
+            if (pass == 1 && sep < 0)
+              sep = sorted->len;
+            g_array_append_val (sorted, g_array_index (icons, XfspacesMiniIcon, i));
+          }
+    g_array_unref (icons);
+    icons = sorted;
+    if (sep == 0)
+      sep = -1;                 /* solo siempre visibles: sin línea */
+  }
+
   count = icons->len;
-  size = MIN (MINI_ICON_MAX, MIN (ah, aw));
-  if (count == 0 || size < MINI_ICON_MIN)
+  if (count == 0 || MIN (MINI_ICON_MAX, MIN (ah, aw)) < MINI_ICON_MIN)
     {
       g_array_set_size (icons, 0);
       *more = count;
       goto out;
     }
-  /* el tamaño más grande con el que caben todos, sin bajar del mínimo */
-  for (; size > MINI_ICON_MIN; size--)
+  /* primero sin el espacio de la línea; si ella queda en medio de una fila
+   * y así no cabe, de nuevo con él */
+  for (attempt = 0; attempt < 2; attempt++)
     {
-      per = MAX (1, (aw + MINI_ICON_GAP) / (size + MINI_ICON_GAP));
+      gint w = aw - (attempt > 0 ? MINI_ICON_SEP : 0), cells;
+
+      if (MIN (MINI_ICON_MAX, MIN (ah, w)) < MINI_ICON_MIN)
+        break;                  /* sin el espacio de la línea no caben: queda como estaba */
+      /* el tamaño más grande con el que caben todos, sin bajar del mínimo */
+      for (size = MIN (MINI_ICON_MAX, MIN (ah, w)); size > MINI_ICON_MIN; size--)
+        {
+          per = MAX (1, (w + MINI_ICON_GAP) / (size + MINI_ICON_GAP));
+          lines = MAX (1, (ah + MINI_ICON_GAP) / (size + MINI_ICON_GAP));
+          if (per * lines >= count)
+            break;
+        }
+      per = MAX (1, (w + MINI_ICON_GAP) / (size + MINI_ICON_GAP));
       lines = MAX (1, (ah + MINI_ICON_GAP) / (size + MINI_ICON_GAP));
-      if (per * lines >= count)
+      shown = per * lines >= count ? count : per * lines - 1;
+      cells = shown + (shown < count ? 1 : 0);
+      /* el "+N" no es una aplicación: si las siempre visibles quedaron en
+       * él, no hay línea; tampoco si empiezan una fila (allí no separa nada) */
+      line = sep > 0 && sep < shown && sep % MIN (per, cells) != 0 ? sep : -1;
+      sep_w = line > 0 ? MINI_ICON_SEP : 0;
+      if (sep_w == 0 || attempt > 0
+          || MIN (per, cells) * (size + MINI_ICON_GAP) - MINI_ICON_GAP + sep_w <= aw)
         break;
     }
-  per = MAX (1, (aw + MINI_ICON_GAP) / (size + MINI_ICON_GAP));
-  lines = MAX (1, (ah + MINI_ICON_GAP) / (size + MINI_ICON_GAP));
-  shown = per * lines >= count ? count : per * lines - 1;
   *more = count - shown;
   g_array_set_size (icons, shown + (*more > 0 ? 1 : 0));
   if (*more > 0)
@@ -1541,21 +1616,28 @@ xfspaces_mini_icons (Xfspaces           *xs,
       g_array_index (icons, XfspacesMiniIcon, shown).window = NULL;
       g_array_index (icons, XfspacesMiniIcon, shown).minimized = FALSE;
       g_array_index (icons, XfspacesMiniIcon, shown).attention = FALSE;
+      g_array_index (icons, XfspacesMiniIcon, shown).pinned = FALSE;
     }
+  count = icons->len;
+  sep = line;
+  if (sep > 0)
+    g_array_index (icons, XfspacesMiniIcon, sep).sep_before = TRUE;
 
   /* el bloque, centrado en lo que queda bajo el nombre */
-  count = icons->len;
   lines = (count + per - 1) / per;
   per = MIN (per, count);
-  used_w = per * size + (per - 1) * MINI_ICON_GAP;
+  used_w = per * size + (per - 1) * MINI_ICON_GAP + sep_w;
   used_h = lines * size + (lines - 1) * MINI_ICON_GAP;
-  x0 = area->x + (aw - used_w) / 2;
+  x0 = area->x + (area->width - used_w) / 2;
   y0 = area->y + (ah - used_h) / 2;
   for (i = 0; i < count; i++)
     {
       GdkRectangle *r = &g_array_index (icons, XfspacesMiniIcon, i).r;
 
       r->x = x0 + (i % per) * (size + MINI_ICON_GAP);
+      /* tras la línea, en su fila */
+      if (sep > 0 && i >= sep && i / per == sep / per)
+        r->x += sep_w;
       r->y = y0 + (i / per) * (size + MINI_ICON_GAP);
       r->width = r->height = size;
     }
@@ -1635,6 +1717,37 @@ xfspaces_draw_window_icon (cairo_t            *cr,
   g_object_unref (scaled);
 }
 
+static void xfspaces_cairo_color (cairo_t *cr, const GdkRGBA *c, gdouble alpha);
+
+/* La marca de las siempre visibles: una esquina abajo a la izquierda del
+ * ícono, del color de la letra, con un borde del color de lo que tapa para
+ * que se distinga sobre cualquier ícono. */
+static void
+xfspaces_draw_pinned_mark (cairo_t            *cr,
+                           const GdkRectangle *r,
+                           const GdkRGBA      *under,
+                           const GdkRGBA      *color)
+{
+  gdouble k = r->width >= 20 ? 7 : 6;
+  gdouble x = r->x, y = r->y + r->height;
+
+  cairo_save (cr);
+  cairo_new_path (cr);
+  cairo_move_to (cr, x - 1, y - k - 1.5);
+  cairo_line_to (cr, x - 1, y + 1);
+  cairo_line_to (cr, x + k + 1.5, y + 1);
+  cairo_close_path (cr);
+  gdk_cairo_set_source_rgba (cr, under);
+  cairo_fill (cr);
+  cairo_move_to (cr, x, y - k);
+  cairo_line_to (cr, x, y);
+  cairo_line_to (cr, x + k, y);
+  cairo_close_path (cr);
+  gdk_cairo_set_source_rgba (cr, color);
+  cairo_fill (cr);
+  cairo_restore (cr);
+}
+
 /* ¿Marcó el aviso en alguno de los íconos? */
 static gboolean
 xfspaces_mini_draw_icons (Xfspaces           *xs,
@@ -1685,6 +1798,17 @@ xfspaces_mini_draw_icons (Xfspaces           *xs,
           g_object_unref (layout);
           continue;
         }
+      if (icon->sep_before)
+        {
+          /* la línea antes de las siempre visibles, en el medio del espacio */
+          gdouble x = floor (r->x - (MINI_ICON_SEP + MINI_ICON_GAP) / 2.0) + 0.5;
+
+          xfspaces_cairo_color (cr, text, 0.4);
+          cairo_set_line_width (cr, 1);
+          cairo_move_to (cr, x, r->y + 1);
+          cairo_line_to (cr, x, r->y + r->height - 1);
+          cairo_stroke (cr);
+        }
       if (icon->window == xs->press_window && xs->dragging)
         continue;
       if (icon->active)
@@ -1707,6 +1831,8 @@ xfspaces_mini_draw_icons (Xfspaces           *xs,
         }
       else
         xfspaces_draw_window_icon (cr, icon->window, r, scale);
+      if (icon->pinned && r->width >= PINNED_MARK_MIN)
+        xfspaces_draw_pinned_mark (cr, r, fill, text);
       if (icon->attention)
         {
           GdkRectangle corner = { r->x + 2, r->y - 2, r->width, r->height };
@@ -3066,6 +3192,50 @@ xfspaces_mini_leave (GtkWidget        *area,
   return FALSE;
 }
 
+/* En el workspace n, ¿hay íconos de ventanas siempre visibles? Si el punto
+ * está sobre un ícono, *rect es el suyo y *pinned su ventana si es de una
+ * siempre visible (si no, NULL); fuera de los íconos, *rect queda igual. */
+static gboolean
+xfspaces_mini_pinned_at (Xfspaces     *xs,
+                         gint          n,
+                         gdouble       x,
+                         gdouble       y,
+                         GdkRectangle *rect,
+                         WnckWindow  **pinned)
+{
+  GdkRectangle r, ws, inner;
+  gboolean any = FALSE;
+  GArray *icons;
+  gint more;
+  guint i;
+
+  *pinned = NULL;
+
+  xfspaces_mini_rect (xs, gtk_widget_get_allocated_width (xs->pager),
+                      gtk_widget_get_allocated_height (xs->pager), n, &r);
+  xfspaces_mini_inner (xs, &r, &ws);
+  xfspaces_mini_icon_area (xs, n, &ws, &inner);
+  icons = xfspaces_mini_icons (xs, n, &inner, &more);
+  for (i = 0; i < icons->len; i++)
+    {
+      XfspacesMiniIcon *icon = &g_array_index (icons, XfspacesMiniIcon, i);
+
+      r = icon->r;
+      any |= icon->pinned;
+      if (x >= r.x - 1 && x < r.x + r.width + 1 && y >= r.y - 1 && y < r.y + r.height + 1)
+        {
+          *pinned = icon->window != NULL && icon->pinned ? icon->window : NULL;
+          *rect = r;
+          rect->x--;
+          rect->y--;
+          rect->width += 2;
+          rect->height += 2;
+        }
+    }
+  g_array_unref (icons);
+  return any;
+}
+
 static gboolean
 xfspaces_mini_query_tooltip (GtkWidget  *area,
                              gint        x,
@@ -3089,11 +3259,35 @@ xfspaces_mini_query_tooltip (GtkWidget  *area,
     text = xfspaces_name_is_number (name, n) ? g_strdup (name)
            : name != NULL && *name != '\0' ? g_strdup_printf ("%d - %s", n + 1, name)
                                          : g_strdup_printf (_("Workspace %d"), n + 1);
-  gtk_tooltip_set_text (tooltip, text);
-  g_free (text);
   /* así el tooltip cambia al pasar a otra miniatura */
   xfspaces_mini_rect (xs, gtk_widget_get_allocated_width (area),
                       gtk_widget_get_allocated_height (area), n, &r);
+  if (xs->mini_icons && workspace != NULL)
+    {
+      /* sobre el ícono de una siempre visible, lo dice. Si el workspace
+       * tiene alguna, el área del tooltip es el ícono bajo el puntero (o
+       * solo el puntero, entre ellos), para que cambie al pasar a otro. */
+      GdkRectangle ir = { x, y, 1, 1 };
+      WnckWindow *pinned;
+
+      if (xfspaces_mini_pinned_at (xs, n, x, y, &ir, &pinned))
+        r = ir;
+      if (pinned != NULL)
+        {
+          WnckClassGroup *group = wnck_window_get_class_group (pinned);
+          const gchar *app = group != NULL ? wnck_class_group_get_name (group) : NULL;
+          gchar *line = g_strdup_printf (_("%s: always visible, on all workspaces"),
+                                         app != NULL && *app != '\0' ? app
+                                         : wnck_window_get_name (pinned));
+          gchar *both = g_strconcat (text, "\n", line, NULL);
+
+          g_free (text);
+          g_free (line);
+          text = both;
+        }
+    }
+  gtk_tooltip_set_text (tooltip, text);
+  g_free (text);
   gtk_tooltip_set_tip_area (tooltip, &r);
   return TRUE;
 }
@@ -3279,6 +3473,8 @@ xfspaces_icons_row_layout (Xfspaces *xs)
       if (icons->len > 0)
         icons_w = (gint) icons->len * (g_array_index (icons, XfspacesMiniIcon, 0).r.width
                                        + MINI_ICON_GAP) - MINI_ICON_GAP;
+      if (xfspaces_mini_icons_sep (icons))
+        icons_w += MINI_ICON_SEP;
       g_array_unref (icons);
       if (layout != NULL)
         {
@@ -3316,6 +3512,7 @@ xfspaces_icons_grid_length (Xfspaces *xs,
 {
   gboolean horizontal = xfspaces_orientation (xs) == GTK_ORIENTATION_HORIZONTAL;
   gint n, apps = 0, name_w = 0, top = 0, len, size, fit, need;
+  gboolean sep = FALSE;        /* algún workspace lleva la línea de las siempre visibles */
   gint count = xfspaces_grid_count (xs);
   gint lines = MAX (1, MIN ((gint) xs->lines, count));
   gint per = MAX (1, (count + lines - 1) / lines);
@@ -3333,6 +3530,7 @@ xfspaces_icons_grid_length (Xfspaces *xs,
       GArray *icons = xfspaces_mini_icons (xs, n, &big, &more);
 
       apps = MAX (apps, (gint) icons->len);
+      sep |= xfspaces_mini_icons_sep (icons);
       g_array_unref (icons);
     }
 
@@ -3370,7 +3568,7 @@ xfspaces_icons_grid_length (Xfspaces *xs,
       size = MIN (MINI_ICON_MAX, ah);
       fit = MAX (1, (ah + MINI_ICON_GAP) / (MAX (1, size) + MINI_ICON_GAP));
       n = (apps + fit - 1) / fit;
-      need = n > 0 ? n * size + (n - 1) * MINI_ICON_GAP + 6 : 0;
+      need = n > 0 ? n * size + (n - 1) * MINI_ICON_GAP + 6 + (sep ? MINI_ICON_SEP : 0) : 0;
       /* el nombre, arriba o abajo de los íconos o a su izquierda */
       len = top > 0 || name_w == 0 ? MAX (across, MAX (need, name_w))
                                    : MAX (across, name_w - 2 + need);
@@ -3379,7 +3577,8 @@ xfspaces_icons_grid_length (Xfspaces *xs,
     {
       /* ancho fijo: tantas columnas como quepan, y las filas que hagan
        * falta; con el nombre en línea, en lo que queda a su lado */
-      gint aw = across - 2 - (top == 0 && name_w > 0 ? name_w - 2 : 0);
+      gint aw = across - 2 - (top == 0 && name_w > 0 ? name_w - 2 : 0)
+                - (sep ? MINI_ICON_SEP : 0);
 
       size = MIN (MINI_ICON_MAX, aw);
       fit = MAX (1, (aw + MINI_ICON_GAP) / (MAX (1, size) + MINI_ICON_GAP));

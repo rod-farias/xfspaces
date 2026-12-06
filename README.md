@@ -93,7 +93,7 @@ Chosen in *Properties → General → Appearance*:
 In the **icons** view:
 
 - The size adapts to the number of applications and to the rows of icons that fit. On a horizontal panel they can all go **in a single row**: each workspace widens with its applications and the name goes on the left.
-- The icons of **always visible** and **minimized** windows can be hidden (if not hidden, minimized ones are dimmed). If they do not all fit, the last spot shows "+N".
+- The icons of **always visible** and **minimized** windows are shown by default and can be hidden (if not hidden, minimized ones are dimmed). Always visible ones go last in each workspace, after a faint line, with a corner marked at the bottom left (on icons of 16 pixels or more); hovering one says so. If they do not all fit, the last spot shows "+N".
 - **Right-click on an icon** opens its window's menu (minimize, move to another workspace, close…) and, at the end, *Always open on this workspace*, *Always visible (on all workspaces)*, *Workspace shortcuts*, *Workspace settings…* and *Properties*. It can be turned off.
 - **Dragging an icon** to another workspace moves its window. It can be turned off.
 - It comes with 6 pixels of spacing between workspaces.
