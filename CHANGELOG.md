@@ -4,6 +4,8 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+## [0.4] - 2026-12-06
+
 ### Changed
 
 - xfspaces has its own icon: four workspaces, the active one filled. It replaces the pin in the panel plugin (from when xfspaces only remembered always visible applications) and the XFCE switcher icon in the panel's list of items, Properties and the Autostart entry. `install.sh` installs it in `~/.local/share/icons`.
@@ -74,7 +76,8 @@ First version.
 - English interface translated with gettext; Spanish translation included.
 - `install.sh` installs the program, the translations, the Autostart entry and the panel plugin, and migrates `sticky-windows` installations.
 
-[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.3...HEAD
+[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.4...HEAD
+[0.4]: https://github.com/rod-farias/xfspaces/compare/v0.3...v0.4
 [0.3]: https://github.com/rod-farias/xfspaces/compare/v0.2...v0.3
 [0.2]: https://github.com/rod-farias/xfspaces/compare/v0.1...v0.2
 [0.1]: https://github.com/rod-farias/xfspaces/releases/tag/v0.1
