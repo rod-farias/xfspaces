@@ -356,7 +356,7 @@ Details:
 ### Turning xfspaces on or off
 
 - **Permanently:** *Properties → General → Start xfspaces when logging in*, `xfspaces autostart on|off`, or the **"xfspaces"** checkbox in *Settings → Session and Startup → Application Autostart* (all three are the same setting). The change takes effect from the next login. Without it, xfspaces starts paused: the panel plugin still works as a switcher, and *Resume* in the xfspaces menu starts the rest.
-- **Only in this session:** *Pause* in the xfspaces menu, or `xfspaces stop` and `xfspaces start`.
+- **Only in this session:** *Pause* in the xfspaces menu, the *Pause* / *Resume* button in *Properties → General* (which also says whether xfspaces is active), a middle click on the tray icon, or `xfspaces stop` and `xfspaces start`. Paused, windows are not moved to their workspace and wallpapers, desktop icons, actions and automatic workspaces do not change; the switcher keeps working.
 - **One feature:** in the xfspaces menu or in Properties, or with `xfspaces assign on|off`, `xfspaces launch on|off`, `xfspaces wallpaper off`, `xfspaces icons on|off` and `xfspaces auto on|off`.
 
 ### Commands

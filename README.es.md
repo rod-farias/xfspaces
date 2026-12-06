@@ -355,7 +355,7 @@ Detalles:
 ### Activar o desactivar xfspaces
 
 - **De forma permanente:** *Propiedades → General → Iniciar xfspaces al iniciar sesión*, `xfspaces autostart on|off`, o la casilla **"xfspaces"** de *Configuración → Sesión e inicio → Autoarranque de aplicaciones* (las tres son la misma opción). El cambio rige desde el próximo inicio de sesión. Sin ella, xfspaces empieza en pausa: el plugin del panel sigue funcionando como selector, y *Reanudar* en el menú de xfspaces inicia lo demás.
-- **Solo en esta sesión:** *Pausar* en el menú de xfspaces, o `xfspaces stop` y `xfspaces start`.
+- **Solo en esta sesión:** *Pausar* en el menú de xfspaces, el botón *Pausar* / *Reanudar* de *Propiedades → General* (que también dice si xfspaces está activo), el clic del medio en el ícono de la bandeja, o `xfspaces stop` y `xfspaces start`. En pausa, las ventanas no se mueven a su workspace y no cambian los fondos, los íconos del escritorio, las acciones ni los workspaces automáticos; el selector sigue funcionando.
 - **Una característica:** en el menú de xfspaces o en Propiedades, o con `xfspaces assign on|off`, `xfspaces launch on|off`, `xfspaces wallpaper off`, `xfspaces icons on|off` y `xfspaces auto on|off`.
 
 ### Comandos

@@ -4,6 +4,10 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+### Changed
+
+- *Properties → General*: the *Active* switch is now a status line ("xfspaces is active" / "is paused") with a *Pause* / *Resume* button, since pausing is not a saved setting. It follows the daemon, so it is right even if you pause or resume from the menu, the tray or `xfspaces toggle` while Properties is open.
+
 ## [0.8] - 2026-12-06
 
 ### Added

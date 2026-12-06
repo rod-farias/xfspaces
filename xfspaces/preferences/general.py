@@ -2,11 +2,12 @@
 selector de workspaces del plugin del panel."""
 import subprocess
 
-from gi.repository import Gtk
+from gi.repository import Gio, GLib, Gtk
 
 from .. import APP, VERSION
 from ..autostart import daemon_autostart, set_daemon_autostart
 from ..i18n import _, ngettext
+from ..paths import PID_FILE
 from ..process import running_pid, start_daemon, stop_daemon
 from ..settings import load_features
 from ..tray import PACKAGE as TRAY_PACKAGE
@@ -21,22 +22,56 @@ def build(nb, base, names):
     """La pestaña, en el cuaderno nb (base: el plugin del panel, o None)."""
     box = page(nb, _("General"))
     box.pack_start(heading(f"{APP} {VERSION}"), False, False, 0)
+
+    # Activo o en pausa: no es una opción que se guarde, sino lo que pasa
+    # ahora (al iniciar sesión manda «Iniciar xfspaces al iniciar sesión").
+    # Se sigue el archivo de PID, por si se pausa o se reanuda desde el menú,
+    # la bandeja o xfspaces toggle con Propiedades abierto.
+    status_row = Gtk.Box(spacing=12)
+    status = label("")
+    toggle = Gtk.Button(valign=Gtk.Align.CENTER)
+    status_row.pack_start(status, True, True, 0)
+    status_row.pack_end(toggle, False, False, 0)
+    box.pack_start(status_row, False, False, 0)
     state = label("", dim=True, wrap=True)
-
-    def show_state(active):
-        state.set_text(_("Opens applications on their workspace and manages wallpapers "
-                         "and icons.") if active else
-                       _("Paused: does not move windows or manage wallpapers or icons."))
-
-    def set_active(on):
-        if on != (running_pid() is not None):
-            start_daemon() if on else stop_daemon()
-        show_state(running_pid() is not None)
-
-    active = running_pid() is not None
-    switch_row(box, _("Active"), active, set_active)
-    show_state(active)
     box.pack_start(state, False, False, 0)
+
+    def show_state(*_args):
+        active = running_pid() is not None
+        status.set_text(_("xfspaces is active") if active else _("xfspaces is paused"))
+        toggle.set_label(_("Pause") if active else _("Resume"))
+        state.set_text(
+            _("It opens applications on their workspace and changes wallpapers, desktop "
+              "icons and actions, along with the other options in these tabs. Pausing it "
+              "stops all of that for a while; the switcher keeps working.") if active else
+            _("Windows are not moved to their workspace, and wallpapers, desktop icons, "
+              "actions and automatic workspaces do not change. The switcher keeps working. "
+              "It starts again at the next login if it starts with the session."))
+        return GLib.SOURCE_REMOVE
+
+    def toggled(_b):
+        if running_pid():
+            stop_daemon()
+        else:
+            start_daemon()
+        show_state()
+    toggle.connect("clicked", toggled)
+    show_state()
+    pending = [0]
+
+    def pid_changed(*_args):
+        # el daemon escribe o borra su PID un momento antes o después de estar
+        # listo o de terminar: se mira poco después
+        if pending[0]:
+            GLib.source_remove(pending[0])
+
+        def later():
+            pending[0] = 0
+            return show_state()
+        pending[0] = GLib.timeout_add(300, later)
+    monitor = Gio.File.new_for_path(PID_FILE).monitor_file(Gio.FileMonitorFlags.NONE, None)
+    monitor.connect("changed", pid_changed)
+    status_row.pid_monitor = monitor        # vive lo que vive la pestaña
 
     # La casilla «xfspaces» de Sesión e inicio → Autoarranque de aplicaciones.
     autostart_note = label("", dim=True, wrap=True)
