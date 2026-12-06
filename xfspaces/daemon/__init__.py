@@ -11,16 +11,14 @@ import sys
 from ..i18n import _
 from ..process import running_pid
 from ..util import log
-from ..x11 import gi_init
+from ..x11 import wnck_screen
 
 
 def run_daemon():
     if running_pid():
         log(_("a daemon is already running"))
         return 0
-    gi_init()
-    from gi.repository import Wnck
-    if Wnck.Screen.get_default() is None:
+    if wnck_screen() is None:
         print(_("No X11 screen."), file=sys.stderr)
         return 1
     from .core import Daemon

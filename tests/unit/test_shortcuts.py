@@ -18,8 +18,12 @@ PROPS = {
     "/commands/custom/<Super>e": "thunar",
 }
 
-# una configuración vacía y aislada
-setUpModule = _env.reset
+
+def setUpModule():
+    _env.reset()            # una configuración vacía y aislada
+    # el programa con ruta completa, como cuando xfspaces no está en el PATH
+    # (así está en la integración continua)
+    sc.xfspaces_program = lambda: "/opt/xfspaces/bin/xfspaces"
 
 
 def apply(props, changes):

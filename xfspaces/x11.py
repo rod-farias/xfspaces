@@ -43,12 +43,22 @@ class X11:
         Gdk.Display.get_default().flush()
 
 
+def wnck_screen():
+    """La pantalla de libwnck, o None si no hay pantalla. Sin pantalla,
+    algunas versiones de libwnck se caen (segfault) en vez de devolver None:
+    por eso se pregunta antes a GDK."""
+    gi_init()
+    from gi.repository import Gdk
+    if not Gdk.init_check([])[0]:
+        return None
+    from gi.repository import Wnck
+    return Wnck.Screen.get_default()
+
+
 def x11_session():
     """Un X11 con la pantalla al día, o None (con un aviso) si no hay
     pantalla X11."""
-    gi_init()
-    from gi.repository import Wnck
-    screen = Wnck.Screen.get_default()
+    screen = wnck_screen()
     if screen is None:
         print(_("No X11 screen."), file=sys.stderr)
         return None
