@@ -1,5 +1,6 @@
 """La línea de comandos: cada comando y la función que lo atiende."""
 import importlib
+import sys
 
 from .. import APP, VERSION
 from .usage import USAGE, usage_error
@@ -51,4 +52,10 @@ def main(argv):
     if not takes_args and args:
         return usage_error()
     fn = getattr(importlib.import_module(module, __name__), function)
-    return fn(args) if takes_args else fn()
+    try:
+        return fn(args) if takes_args else fn()
+    except OSError as e:
+        # Un archivo de xfspaces que no se puede leer o escribir (una carpeta
+        # en su lugar, sin permiso, el disco lleno): el error, sin traceback.
+        print(f"{APP}: {e}", file=sys.stderr)
+        return 1

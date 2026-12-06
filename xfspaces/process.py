@@ -15,7 +15,7 @@ def running_pid():
             pid = int(f.read().strip())
         with open(f"/proc/{pid}/cmdline", "rb") as f:
             cmdline = f.read()
-    except (FileNotFoundError, ValueError, ProcessLookupError, PermissionError):
+    except (OSError, ValueError):
         return None
     if APP.encode() in cmdline and b"daemon" in cmdline:
         return pid

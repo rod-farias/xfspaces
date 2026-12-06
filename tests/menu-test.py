@@ -45,6 +45,41 @@ def click_here():
     d.sync()
 
 
+def menu_rect(p):
+    """El rectángulo del menú abierto por el proceso p: su ventana visible más
+    grande (la otra es la ventanita de 1×1 donde se ancla)."""
+    pid_atom = d.intern_atom("_NET_WM_PID")
+    best = None
+    for w in root.query_tree().children:
+        try:
+            if w.get_attributes().map_state != X.IsViewable:
+                continue
+            prop = w.get_full_property(pid_atom, X.AnyPropertyType)
+            if not prop or prop.value[0] != p.pid:
+                continue
+            g = w.get_geometry()
+        except Exception:
+            continue
+        if best is None or g.width * g.height > best[2] * best[3]:
+            best = (g.x, g.y, g.width, g.height)
+    return best
+
+
+def click_outside(p):
+    """Un clic fuera del menú (a su izquierda o a su derecha, donde haya lugar),
+    no sobre la ventanita de anclaje, que es del mismo proceso."""
+    rect = menu_rect(p)
+    if rect is None:
+        return
+    x, y, w, h = rect
+    sw = d.screen().width_in_pixels
+    cx = x - 40 if x >= 40 else min(x + w + 40, sw - 1)
+    xtest.fake_input(d, X.MotionNotify, x=cx, y=y + h // 2)
+    d.sync()
+    time.sleep(0.1)
+    click_here()
+
+
 def keyboard_grabbed():
     """¿Otro cliente (el menú) tiene el teclado? Si no, las teclas irían a otra ventana."""
     status = root.grab_keyboard(False, X.GrabModeAsync, X.GrabModeAsync, X.CurrentTime)
@@ -92,8 +127,10 @@ try:
     p = open_menu(); key("Escape")
     check("Escape cierra el menú", closed(p))
 
-    p = open_menu(); click_here()      # sobre la ventanita de anclaje, fuera del menú
+    p = open_menu(); click_outside(p)
     check("Un clic fuera del menú lo cierra", closed(p))
+    root.warp_pointer(start.root_x, start.root_y)
+    d.sync()
 
     # Elementos activables, en orden: Reanudar, Activado, Abrir donde se lanzó,
     # Aplicaciones (workspace de cada aplicación), Desactivado, Por workspace,

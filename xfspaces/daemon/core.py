@@ -27,6 +27,10 @@ from .osd import Osd
 
 class Daemon:
     def __init__(self, pid):
+        # Antes de anunciarse (el PID): un stop o un toggle justo después de
+        # start ya termina con la limpieza de run().
+        self.quitting = False
+        self._catch_signals()
         with open(PID_FILE, "w") as f:
             f.write(str(pid))
         self.screen = Wnck.Screen.get_default()
@@ -147,9 +151,14 @@ class Daemon:
             log(_("per-workspace wallpapers: {mode}").format(mode=describe_wallpaper()))
 
     # ------------------------------------------------------------ bucle principal
-    def run(self):
+    def _catch_signals(self):
+        """SIGTERM, SIGINT y SIGHUP (al cerrar la sesión) terminan el bucle
+        principal, para limpiar al salir. Si llegan antes de que empiece (o
+        mientras un paso de la renumeración procesa eventos), run() no entra."""
         def quit_(*_):
-            Gtk.main_quit()
+            self.quitting = True
+            if Gtk.main_level() > 0:
+                Gtk.main_quit()
             return GLib.SOURCE_REMOVE
 
         try:
@@ -159,9 +168,10 @@ class Daemon:
             signal_add = GLibUnix.signal_add
         except (ImportError, ValueError):
             signal_add = GLib.unix_signal_add
-        signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, quit_)
-        signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, quit_)
+        for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            signal_add(GLib.PRIORITY_DEFAULT, sig, quit_)
 
+    def run(self):
         f = self.features
         log(_("started (application workspaces: {assign}, open where launched: {launch}, "
               "wallpapers: {wallpaper}, icons: {icons}, automatic workspaces: {auto})").format(
@@ -169,7 +179,8 @@ class Daemon:
             launch=_("yes") if f["launch"] else _("no"),
             wallpaper=describe_wallpaper(), icons=describe_icons(), auto=describe_auto(f)))
         try:
-            Gtk.main()
+            if not self.quitting:
+                Gtk.main()
         finally:
             try:
                 self.actions.undo()         # al pausar xfspaces, todo vuelve a como estaba

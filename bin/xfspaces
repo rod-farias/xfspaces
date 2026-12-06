@@ -12,6 +12,11 @@ for lib in (os.path.join(here, "..", "lib", "xfspaces"), os.path.join(here, ".."
     if os.path.isfile(os.path.join(lib, "xfspaces", "__init__.py")):
         sys.path.insert(0, os.path.abspath(lib))
         break
+else:
+    # Sin el paquete (una instalación a medias): un mensaje, no un traceback.
+    sys.exit(f"xfspaces: the xfspaces package was not found in "
+             f"{os.path.abspath(os.path.join(here, '..', 'lib', 'xfspaces'))}; "
+             f"install xfspaces again (install.sh)")
 
 from xfspaces import paths  # noqa: E402
 from xfspaces.commands import main  # noqa: E402

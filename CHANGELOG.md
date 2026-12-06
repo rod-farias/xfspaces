@@ -8,6 +8,12 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 - The code is organized in modules: the program is now `bin/xfspaces` and the `xfspaces/` package (one module per topic; the daemon, one class per feature; Properties, one module per tab), and the panel plugin is split into several files with a shared header. `install.sh` puts the package in `~/.local/lib/xfspaces/`. Nothing else changes for the user.
 
+### Fixed
+
+- Stopping the daemon right after starting it (`xfspaces toggle` twice in a row) left the PID file and skipped the cleanup: the daemon now catches SIGTERM, SIGINT and SIGHUP (end of session) from the moment it starts.
+- A settings file that cannot be read or written (a folder in its place, no permission) gives an error message instead of a traceback, and a failed write leaves no temporary file behind. A settings file that is not valid UTF-8 or nested too deeply counts as broken, like invalid JSON.
+- `xfspaces daemon` without an X11 display says so instead of failing with a traceback, and the launcher says how to fix an installation without the `xfspaces` package.
+
 ## [0.2] - 2026-12-06
 
 ### Added
