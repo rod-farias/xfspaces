@@ -24,6 +24,7 @@ xfspaces_mini_press (GtkWidget      *area,
           GtkWidget *menu = wnck_action_menu_new (window);
 
           xfspaces_assign_menu_item (xs, menu, window, n);
+          xfspaces_workspace_menu_items (xs, menu, n);
           xfspaces_properties_menu_item (xs, menu);
           g_signal_connect (menu, "deactivate", G_CALLBACK (xfspaces_single_menu_closed), NULL);
           xfce_panel_plugin_popup_menu (xs->plugin, GTK_MENU (menu), NULL, (GdkEvent *) event);

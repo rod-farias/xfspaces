@@ -4,6 +4,10 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+### Added
+
+- Panel plugin: right-clicking a workspace in the switcher (any view; in the icons view, also on a window icon) offers *Add a workspace after «NAME»* and *Remove «NAME»…* (with confirmation), the same as `xfspaces insert` and `xfspaces remove`.
+
 ## [0.7] - 2026-12-06
 
 ### Added

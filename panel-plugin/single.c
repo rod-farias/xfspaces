@@ -123,7 +123,7 @@ xfspaces_build_single (Xfspaces *xs)
   g_object_set_data (G_OBJECT (xs->single_button), "xfspaces", xs);
   g_signal_connect_after (xs->single_button, "draw",
                           G_CALLBACK (xfspaces_button_draw_attention), NULL);
-  xfce_panel_plugin_add_action_widget (xs->plugin, xs->single_button);
+  xfspaces_add_action_widget (xs, xs->single_button);
   gtk_widget_set_hexpand (xs->single_button, TRUE);
   gtk_widget_set_vexpand (xs->single_button, TRUE);
   gtk_grid_attach (GTK_GRID (xs->pager), xs->single_button, 0, 0, 1, 1);

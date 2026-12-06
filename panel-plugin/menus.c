@@ -326,3 +326,198 @@ xfspaces_assign_menu_item (Xfspaces   *xs,
     assigned == ASSIGNED_STICKY, app, window, ASSIGNED_STICKY));
   gtk_widget_show_all (menu);
 }
+
+
+/* ---- agregar un workspace después de uno, o quitarlo: lo hace el programa
+ * xfspaces ("insert" y "remove"), que mantiene en orden lo de cada workspace
+ * y pausa el daemon mientras tanto */
+
+static void
+xfspaces_run_workspace_command (const gchar *command,
+                                gint         n)
+{
+  gchar *program = xfspaces_find_program ();
+  gchar *ws = g_strdup_printf ("%d", n + 1);
+  gchar *argv[] = { program, (gchar *) command, ws, NULL };
+  GError *error = NULL;
+
+  if (program != NULL
+      && !g_spawn_async (NULL, argv, NULL,
+                         G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL,
+                         NULL, NULL, NULL, &error))
+    {
+      g_warning ("xfspaces %s: %s", command, error->message);
+      g_error_free (error);
+    }
+  g_free (ws);
+  g_free (program);
+}
+
+static void
+xfspaces_insert_activate (GtkMenuItem *item,
+                          Xfspaces    *xs)
+{
+  gint n = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (item), "xfspaces-ws"));
+
+  if (n >= 0 && n < wnck_screen_get_workspace_count (xs->screen))
+    xfspaces_run_workspace_command ("insert", n);
+}
+
+/* Pide confirmación, como el menú de xfspaces: lo quitado no se recupera. */
+static void
+xfspaces_remove_activate (GtkMenuItem *item,
+                          Xfspaces    *xs)
+{
+  gint n = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (item), "xfspaces-ws"));
+  gint count = wnck_screen_get_workspace_count (xs->screen);
+  WnckWorkspace *workspace, *neighbor;
+  GtkWidget *dialog;
+  gint answer;
+
+  if (n < 0 || n >= count || count < 2)
+    return;
+  workspace = wnck_screen_get_workspace (xs->screen, n);
+  neighbor = wnck_screen_get_workspace (xs->screen, n > 0 ? n - 1 : n + 1);
+  dialog = gtk_message_dialog_new (NULL, GTK_DIALOG_MODAL, GTK_MESSAGE_QUESTION,
+                                   GTK_BUTTONS_NONE, _("Remove «%s»?"),
+                                   wnck_workspace_get_name (workspace));
+  gtk_message_dialog_format_secondary_text (
+    GTK_MESSAGE_DIALOG (dialog),
+    _("Its windows and desktop icons go to «%s». The workspaces after it move up one "
+      "place, with their names, wallpapers, icons, applications and actions; its own "
+      "name, wallpaper and actions are lost. Shortcuts like \"go to workspace 3\" then "
+      "go to the one that is third."),
+    wnck_workspace_get_name (neighbor));
+  gtk_dialog_add_buttons (GTK_DIALOG (dialog), _("_Cancel"), GTK_RESPONSE_CANCEL,
+                          _("_Remove"), GTK_RESPONSE_OK, NULL);
+  gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_CANCEL);
+  gtk_window_set_title (GTK_WINDOW (dialog), "xfspaces");
+  gtk_window_set_screen (GTK_WINDOW (dialog), gtk_widget_get_screen (GTK_WIDGET (xs->plugin)));
+  gtk_window_set_position (GTK_WINDOW (dialog), GTK_WIN_POS_CENTER);
+  xfce_panel_plugin_block_menu (xs->plugin);
+  answer = gtk_dialog_run (GTK_DIALOG (dialog));
+  gtk_widget_destroy (dialog);
+  xfce_panel_plugin_unblock_menu (xs->plugin);
+  /* el workspace pudo cambiar de lugar mientras se preguntaba */
+  if (answer == GTK_RESPONSE_OK && n < wnck_screen_get_workspace_count (xs->screen)
+      && wnck_screen_get_workspace (xs->screen, n) == workspace)
+    xfspaces_run_workspace_command ("remove", n);
+}
+
+/* Los ítems para el workspace n (o, con n < 0, ocultos): el nombre en el
+ * texto, y quitar desactivado si es el único. */
+static void
+xfspaces_set_workspace_items (Xfspaces  *xs,
+                              GtkWidget *insert,
+                              GtkWidget *remove,
+                              gint       n)
+{
+  gint count = wnck_screen_get_workspace_count (xs->screen);
+  WnckWorkspace *workspace = n >= 0 && n < count && n != xs->spare
+                             ? wnck_screen_get_workspace (xs->screen, n) : NULL;
+  gchar *text;
+
+  n = workspace != NULL ? n : -1;
+  g_object_set_data (G_OBJECT (insert), "xfspaces-ws", GINT_TO_POINTER (n));
+  g_object_set_data (G_OBJECT (remove), "xfspaces-ws", GINT_TO_POINTER (n));
+  gtk_widget_set_visible (insert, workspace != NULL);
+  gtk_widget_set_visible (remove, workspace != NULL);
+  if (workspace == NULL)
+    return;
+  text = g_strdup_printf (_("Add a workspace after «%s»"), wnck_workspace_get_name (workspace));
+  gtk_menu_item_set_label (GTK_MENU_ITEM (insert), text);
+  g_free (text);
+  text = g_strdup_printf (_("Remove «%s»…"), wnck_workspace_get_name (workspace));
+  gtk_menu_item_set_label (GTK_MENU_ITEM (remove), text);
+  g_free (text);
+  gtk_widget_set_sensitive (remove, count > 1);
+}
+
+static void
+xfspaces_new_workspace_items (Xfspaces   *xs,
+                              GtkWidget **insert,
+                              GtkWidget **remove)
+{
+  *insert = gtk_menu_item_new_with_label ("");
+  *remove = gtk_menu_item_new_with_label ("");
+  g_signal_connect (*insert, "activate", G_CALLBACK (xfspaces_insert_activate), xs);
+  g_signal_connect (*remove, "activate", G_CALLBACK (xfspaces_remove_activate), xs);
+}
+
+/* En el menú de una ventana (vista de íconos): para su workspace n. */
+void
+xfspaces_workspace_menu_items (Xfspaces  *xs,
+                               GtkWidget *menu,
+                               gint       n)
+{
+  GtkWidget *insert, *remove;
+
+  xfspaces_new_workspace_items (xs, &insert, &remove);
+  gtk_menu_shell_append (GTK_MENU_SHELL (menu), gtk_separator_menu_item_new ());
+  gtk_menu_shell_append (GTK_MENU_SHELL (menu), insert);
+  gtk_menu_shell_append (GTK_MENU_SHELL (menu), remove);
+  gtk_widget_show_all (menu);
+  xfspaces_set_workspace_items (xs, insert, remove, n);
+}
+
+/* En el menú del panel: se ajustan al workspace del clic derecho (ver
+ * xfspaces_add_action_widget). */
+void
+xfspaces_panel_menu_items (Xfspaces *xs)
+{
+  xfspaces_new_workspace_items (xs, &xs->insert_item, &xs->remove_item);
+  xs->workspace_sep = gtk_separator_menu_item_new ();
+  xfce_panel_plugin_menu_insert_item (xs->plugin, GTK_MENU_ITEM (xs->insert_item));
+  xfce_panel_plugin_menu_insert_item (xs->plugin, GTK_MENU_ITEM (xs->remove_item));
+  xfce_panel_plugin_menu_insert_item (xs->plugin, GTK_MENU_ITEM (xs->workspace_sep));
+  xfspaces_set_workspace_items (xs, xs->insert_item, xs->remove_item, -1);
+  gtk_widget_set_visible (xs->workspace_sep, FALSE);
+}
+
+/* El workspace bajo el clic en un widget del plugin, o -1 (el ícono de
+ * estado, el "+", fuera de las miniaturas). */
+static gint
+xfspaces_workspace_under (Xfspaces       *xs,
+                          GtkWidget      *widget,
+                          GdkEventButton *event)
+{
+  gint n = g_slist_index (xs->buttons, widget);
+
+  if (n >= 0)
+    return n;
+  if (widget == xs->single_button)
+    {
+      WnckWorkspace *active = wnck_screen_get_active_workspace (xs->screen);
+
+      return active != NULL ? wnck_workspace_get_number (active) : -1;
+    }
+  if (widget == xs->pager && !GTK_IS_GRID (widget))
+    return xfspaces_mini_workspace_at (xs, event->x, event->y);
+  return -1;
+}
+
+static gboolean
+xfspaces_action_press (GtkWidget      *widget,
+                       GdkEventButton *event,
+                       Xfspaces       *xs)
+{
+  if (event->button == 3 && event->type == GDK_BUTTON_PRESS && xs->insert_item != NULL)
+    {
+      gint n = xfspaces_workspace_under (xs, widget, event);
+
+      xfspaces_set_workspace_items (xs, xs->insert_item, xs->remove_item, n);
+      gtk_widget_set_visible (xs->workspace_sep,
+                              gtk_widget_get_visible (xs->insert_item));
+    }
+  return FALSE;
+}
+
+/* Un widget que abre el menú del panel con el clic derecho: antes, se anota
+ * a qué workspace se le hizo, para agregar uno después o quitarlo. */
+void
+xfspaces_add_action_widget (Xfspaces  *xs,
+                            GtkWidget *widget)
+{
+  g_signal_connect (widget, "button-press-event", G_CALLBACK (xfspaces_action_press), xs);
+  xfce_panel_plugin_add_action_widget (xs->plugin, widget);
+}

@@ -87,7 +87,7 @@ The xfspaces icon can also go in the panel's status tray (the *Status Tray Plugi
 
 Both icons are independent: *Show the icon next to the switcher* (the plugin's) and *Show the icon in the status tray*.
 
-The plugin's menu (right-click on the plugin; in the icons view, outside the icons) has **Properties**, **Workspace shortcuts** (see below) and **Workspace settings…**, which opens the XFCE settings to add, remove or rename workspaces.
+The plugin's menu (right-click on the plugin; in the icons view, outside the icons) has, when you right-click a workspace, **Add a workspace after «NAME»** and **Remove «NAME»…** (see [Remove a workspace from the middle](#remove-a-workspace-from-the-middle); they are also in the menu of each icon), and also **Properties**, **Workspace shortcuts** (see below) and **Workspace settings…**, which opens the XFCE settings to add, remove or rename workspaces.
 
 #### Views
 
@@ -305,7 +305,7 @@ From the xfspaces menu (*This workspace → Save this workspace and close its wi
 
 ### Remove a workspace from the middle
 
-From the xfspaces menu (*This workspace → Remove this workspace…*, which asks for confirmation) or with `xfspaces remove` (the current one) or `xfspaces remove WS`. XFCE only removes the last workspace; xfspaces removes any:
+From the xfspaces menu (*This workspace → Remove this workspace…*, which asks for confirmation), by right-clicking it in the switcher (*Remove «NAME»…*) or with `xfspaces remove` (the current one) or `xfspaces remove WS`. XFCE only removes the last workspace; xfspaces removes any:
 
 - **Its windows and desktop icons** go to the workspace before it (after it, if it is the first), and you go there if you were on it.
 - **The workspaces after it move up one place** with everything xfspaces and XFCE keep by number: their windows, names, wallpapers, desktop icons, assigned applications, actions and fixed or interleaved wallpapers. With automatic workspaces, if it was a fixed one, there is one fixed less.
@@ -313,7 +313,7 @@ From the xfspaces menu (*This workspace → Remove this workspace…*, which ask
 - **Shortcuts are by number:** "go to workspace 3" then goes to the one that is third.
 - xfspaces pauses for a moment while doing it (so that nothing reacts to the halfway changes) and starts again. If it is cut off halfway (the session closes, the computer turns off), it is finished the next time xfspaces starts: the plan is kept in `~/.local/state/xfspaces/renumber.json`.
 
-**Adding a workspace in the middle** works the same way: *This workspace → Add a workspace after this one* in the xfspaces menu, `xfspaces insert` (after the current one) or `xfspaces insert WS`. The new workspace is empty and is named with its number; the ones after it move down one place with everything that is theirs. With automatic workspaces, if it is added among the fixed ones, there is one fixed more.
+**Adding a workspace in the middle** works the same way: *This workspace → Add a workspace after this one* in the xfspaces menu, *Add a workspace after «NAME»* when right-clicking one in the switcher, `xfspaces insert` (after the current one) or `xfspaces insert WS`. The new workspace is empty and is named with its number; the ones after it move down one place with everything that is theirs. With automatic workspaces, if it is added among the fixed ones, there is one fixed more.
 
 ### Reorder workspaces
 

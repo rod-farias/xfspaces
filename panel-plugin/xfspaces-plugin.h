@@ -237,6 +237,11 @@ typedef struct
   gchar           *style[N_STYLE_STATES][N_STYLE_ATTRS];
   GtkCssProvider  *css;           /* estilo personalizado (de toda la pantalla,
                                    * acotado al nombre de la grilla) */
+  /* en el menú del panel: agregar un workspace después del que recibió el
+   * clic derecho, o quitarlo (ocultos fuera de los workspaces) */
+  GtkWidget       *insert_item;
+  GtkWidget       *remove_item;
+  GtkWidget       *workspace_sep;
 } Xfspaces;
 
 /* Vista de íconos: un ícono de un workspace. */
@@ -373,6 +378,9 @@ GtkWidget *xfspaces_shortcuts_item (void);
 GtkWidget *xfspaces_workspace_settings_item (Xfspaces *xs);
 void xfspaces_properties_menu_item (Xfspaces *xs, GtkWidget *menu);
 void xfspaces_assign_menu_item (Xfspaces *xs, GtkWidget *menu, WnckWindow *window, gint n);
+void xfspaces_workspace_menu_items (Xfspaces *xs, GtkWidget *menu, gint n);
+void xfspaces_panel_menu_items (Xfspaces *xs);
+void xfspaces_add_action_widget (Xfspaces *xs, GtkWidget *widget);
 
 /* single.c */
 void xfspaces_single_menu_closed (GtkMenuShell *menu, gpointer data);

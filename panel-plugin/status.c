@@ -224,7 +224,7 @@ xfspaces_build_status (Xfspaces *xs)
                     G_CALLBACK (xfspaces_status_query_tooltip), xs);
   g_signal_connect (xs->status, "enter-notify-event", G_CALLBACK (xfspaces_status_enter), xs);
   g_signal_connect (xs->status, "clicked", G_CALLBACK (xfspaces_status_clicked), xs);
-  xfce_panel_plugin_add_action_widget (xs->plugin, xs->status);
+  xfspaces_add_action_widget (xs, xs->status);
 
   xs->status_image = gtk_image_new_from_icon_name (
       gtk_icon_theme_has_icon (gtk_icon_theme_get_default (), STATUS_ICON)

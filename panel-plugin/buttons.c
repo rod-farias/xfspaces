@@ -150,7 +150,7 @@ xfspaces_plus_button_new (Xfspaces *xs)
   g_object_set_data (G_OBJECT (button), "xfspaces", xs);
   gtk_widget_add_events (button, GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
   g_signal_connect (button, "clicked", G_CALLBACK (xfspaces_plus_clicked), xs);
-  xfce_panel_plugin_add_action_widget (xs->plugin, button);
+  xfspaces_add_action_widget (xs, button);
   gtk_widget_set_opacity (label, SPARE_ALPHA);
   gtk_container_add (GTK_CONTAINER (button), label);
   gtk_widget_set_tooltip_text (button, _("New workspace: click to go to it"));
@@ -229,7 +229,7 @@ xfspaces_build_buttons (Xfspaces *xs)
                         G_CALLBACK (xfspaces_button_release_event), xs);
       g_signal_connect_after (button, "draw", G_CALLBACK (xfspaces_button_draw_attention),
                               workspace);
-      xfce_panel_plugin_add_action_widget (xs->plugin, button);
+      xfspaces_add_action_widget (xs, button);
 
       label = gtk_label_new (NULL);
       g_object_set_data (G_OBJECT (label), "xfspaces", xs);

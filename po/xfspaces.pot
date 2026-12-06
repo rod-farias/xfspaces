@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.7\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 17:38-0300\n"
+"POT-Creation-Date: 2026-12-06 17:44-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1868,7 +1868,7 @@ msgstr ""
 msgid "New workspace: click to go to it"
 msgstr ""
 
-#: panel-plugin/labels.c:60 panel-plugin/mini-events.c:223
+#: panel-plugin/labels.c:60 panel-plugin/mini-events.c:224
 #: panel-plugin/single.c:62
 #, c-format
 msgid "Workspace %d"
@@ -1916,11 +1916,35 @@ msgid ""
 "remembered."
 msgstr ""
 
-#: panel-plugin/mini-events.c:219
+#: panel-plugin/menus.c:382
+#, c-format
+msgid "Remove «%s»?"
+msgstr ""
+
+#: panel-plugin/menus.c:386
+#, c-format
+msgid ""
+"Its windows and desktop icons go to «%s». The workspaces after it move up "
+"one place, with their names, wallpapers, icons, applications and actions; "
+"its own name, wallpaper and actions are lost. Shortcuts like \"go to "
+"workspace 3\" then go to the one that is third."
+msgstr ""
+
+#: panel-plugin/menus.c:427
+#, c-format
+msgid "Add a workspace after «%s»"
+msgstr ""
+
+#: panel-plugin/menus.c:430
+#, c-format
+msgid "Remove «%s»…"
+msgstr ""
+
+#: panel-plugin/mini-events.c:220
 msgid "New workspace: click to go to it, or drag a window here"
 msgstr ""
 
-#: panel-plugin/mini-events.c:241
+#: panel-plugin/mini-events.c:242
 #, c-format
 msgid "%s: always visible, on all workspaces"
 msgstr ""

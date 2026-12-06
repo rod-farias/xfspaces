@@ -87,7 +87,7 @@ El ícono de xfspaces también puede ir en la bandeja de estado del panel (el *C
 
 Los dos íconos son independientes: *Mostrar el ícono junto al selector* (el del plugin) y *Mostrar el ícono en la bandeja de estado*.
 
-El menú del plugin (clic derecho en el plugin; en la vista de íconos, fuera de los íconos) tiene **Propiedades**, **Atajos de workspaces** (ver abajo) y **Configuración de los workspaces…**, que abre la configuración de XFCE para agregar, quitar o renombrar workspaces.
+El menú del plugin (clic derecho en el plugin; en la vista de íconos, fuera de los íconos) tiene, si haces clic derecho en un workspace, **Agregar un workspace después de «NOMBRE»** y **Quitar «NOMBRE»…** (ver [Quitar un workspace del medio](#quitar-un-workspace-del-medio); también están en el menú de cada ícono), y además **Propiedades**, **Atajos de workspaces** (ver abajo) y **Configuración de los workspaces…**, que abre la configuración de XFCE para agregar, quitar o renombrar workspaces.
 
 #### Vistas
 
@@ -304,7 +304,7 @@ Desde el menú de xfspaces (*Este workspace → Guardar este workspace y cerrar 
 
 ### Quitar un workspace del medio
 
-Desde el menú de xfspaces (*Este workspace → Quitar este workspace…*, que pide confirmación) o con `xfspaces remove` (el actual) o `xfspaces remove WS`. XFCE solo quita el último workspace; xfspaces quita cualquiera:
+Desde el menú de xfspaces (*Este workspace → Quitar este workspace…*, que pide confirmación), con clic derecho sobre él en el selector (*Quitar «NOMBRE»…*) o con `xfspaces remove` (el actual) o `xfspaces remove WS`. XFCE solo quita el último workspace; xfspaces quita cualquiera:
 
 - **Sus ventanas y sus íconos del escritorio** pasan al workspace anterior (al siguiente, si es el primero), y vas a él si estabas en el quitado.
 - **Los workspaces que siguen suben un lugar** con todo lo que xfspaces y XFCE guardan por número: sus ventanas, nombres, fondos, íconos del escritorio, aplicaciones asignadas, acciones y fondos fijos o intercalados. Con los workspaces automáticos, si era uno fijo, queda uno fijo menos.
@@ -312,7 +312,7 @@ Desde el menú de xfspaces (*Este workspace → Quitar este workspace…*, que p
 - **Los atajos van por número:** "ir al workspace 3" lleva después al que quede tercero.
 - xfspaces se pausa un momento mientras lo hace (para que nada reaccione a los cambios a medias) y vuelve a arrancar. Si se corta a la mitad (se cierra la sesión, se apaga el computador), se termina la próxima vez que arranque xfspaces: el plan queda en `~/.local/state/xfspaces/renumber.json`.
 
-**Agregar un workspace en el medio** funciona igual: *Este workspace → Agregar un workspace después de este* en el menú de xfspaces, `xfspaces insert` (después del actual) o `xfspaces insert WS`. El workspace nuevo queda vacío y se llama con su número; los que siguen bajan un lugar con todo lo suyo. Con los workspaces automáticos, si se agrega entre los fijos, queda uno fijo más.
+**Agregar un workspace en el medio** funciona igual: *Este workspace → Agregar un workspace después de este* en el menú de xfspaces, *Agregar un workspace después de «NOMBRE»* con clic derecho sobre uno en el selector, `xfspaces insert` (después del actual) o `xfspaces insert WS`. El workspace nuevo queda vacío y se llama con su número; los que siguen bajan un lugar con todo lo suyo. Con los workspaces automáticos, si se agrega entre los fijos, queda uno fijo más.
 
 ### Reordenar workspaces
 

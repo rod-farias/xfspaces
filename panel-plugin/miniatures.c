@@ -543,7 +543,7 @@ xfspaces_build_miniatures (Xfspaces *xs)
   g_signal_connect (xs->pager, "motion-notify-event", G_CALLBACK (xfspaces_mini_motion), xs);
   g_signal_connect (xs->pager, "leave-notify-event", G_CALLBACK (xfspaces_mini_leave), xs);
   g_signal_connect (xs->pager, "query-tooltip", G_CALLBACK (xfspaces_mini_query_tooltip), xs);
-  xfce_panel_plugin_add_action_widget (xs->plugin, xs->pager);
+  xfspaces_add_action_widget (xs, xs->pager);
 
   for (i = 0; i < G_N_ELEMENTS (screen_signals); i++)
     g_signal_connect_object (xs->screen, screen_signals[i], G_CALLBACK (xfspaces_mini_changed),

@@ -310,6 +310,7 @@ xfspaces_construct (XfcePanelPlugin *plugin)
   g_signal_connect (plugin, "scroll-event", G_CALLBACK (xfspaces_scroll_event), xs);
 
   xfce_panel_plugin_menu_show_configure (plugin);
+  xfspaces_panel_menu_items (xs);
   item = xfspaces_workspace_settings_item (xs);
   xfce_panel_plugin_menu_insert_item (plugin, GTK_MENU_ITEM (item));
   gtk_widget_show (item);
