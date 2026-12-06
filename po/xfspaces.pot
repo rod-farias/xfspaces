@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 15:20-0300\n"
+"POT-Creation-Date: 2026-12-06 15:27-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1192,7 +1192,7 @@ msgid ""
 msgstr ""
 
 #: xfspaces/preferences/general.py:283
-msgid "Show the xfspaces status (pin)"
+msgid "Show the xfspaces status icon"
 msgstr ""
 
 #: xfspaces/preferences/general.py:328
@@ -1811,93 +1811,93 @@ msgstr ""
 msgid "xfspaces: X11 only"
 msgstr ""
 
-#: install.sh:93
+#: install.sh:95
 msgid "ERROR: the panel did not close; I am not modifying it."
 msgstr ""
 
-#: install.sh:101
+#: install.sh:103
 msgid "ERROR: the panel did not start again. Run 'xfce4-panel &' by hand."
 msgstr ""
 
-#: install.sh:167
+#: install.sh:169
 #, sh-format
 msgid "xfspaces removed from the panel. Panel backup: $PANEL_BACKUP"
 msgstr ""
 
-#: install.sh:181
+#: install.sh:183
 msgid "Panel plugin: not built; packages are missing. To install them:"
 msgstr ""
 
-#: install.sh:204
+#: install.sh:206
 msgid "Panel plugin installed. Add it with ./install.sh --panel or in"
 msgstr ""
 
-#: install.sh:205
+#: install.sh:207
 msgid "Panel → Add New Items → xfspaces."
 msgstr ""
 
-#: install.sh:207
+#: install.sh:209
 msgid "Panel plugin installed."
 msgstr ""
 
-#: install.sh:253
+#: install.sh:267
 msgid "The plugin is already on the panel."
 msgstr ""
 
-#: install.sh:257
+#: install.sh:271
 #, sh-format
 msgid "Panel backup: $PANEL_BACKUP"
 msgstr ""
 
-#: install.sh:301
+#: install.sh:315
 #, sh-format
 msgid "Plugin added to $target (plugin-$new)."
 msgstr ""
 
-#: install.sh:303
+#: install.sh:317
 #, sh-format
 msgid "It replaces the XFCE switcher (plugin-$pager)."
 msgstr ""
 
-#: install.sh:319
+#: install.sh:333
 msgid "Migrating the previous installation (sticky-windows)..."
 msgstr ""
 
-#: install.sh:325
+#: install.sh:339
 #, sh-format
 msgid "list of sticky windows → $APP_CONF/sticky.json"
 msgstr ""
 
-#: install.sh:332
+#: install.sh:346
 #, sh-format
 msgid "(files remain in $OLD_CONF; I am not deleting them)"
 msgstr ""
 
-#: install.sh:345
+#: install.sh:359
 #, sh-format
 msgid ""
 "The Generic Monitor icon of xfspaces was removed from the panel: the panel "
 "plugin replaces it (./install.sh --panel). Panel backup: $PANEL_BACKUP"
 msgstr ""
 
-#: install.sh:362
+#: install.sh:377
 #, sh-format
 msgid "Uninstalled. The settings are still in $APP_CONF"
 msgstr ""
 
-#: install.sh:387
+#: install.sh:403
 msgid "Autostart was turned off; I am leaving it off."
 msgstr ""
 
-#: install.sh:396
+#: install.sh:412
 msgid "Not adding the plugin to the panel: install the packages above first."
 msgstr ""
 
-#: install.sh:401
+#: install.sh:417
 #, sh-format
 msgid "Warning: ~/.local/bin is not in your PATH; use $BIN"
 msgstr ""
 
-#: install.sh:403
+#: install.sh:419
 msgid "Done. Turn it on/off in Session and Startup → Application Autostart."
 msgstr ""

@@ -119,7 +119,7 @@ xfspaces_active_workspace_changed (WnckScreen    *screen,
 
 /* ------------------------------------------------------------ construcción del selector */
 
-/* Cómo se ordenan el pin y los workspaces. En el modo escritorio (deskbar,
+/* Cómo se ordenan el ícono de estado y los workspaces. En el modo escritorio (deskbar,
  * un panel vertical ancho) como en uno vertical: uno debajo del otro, a todo
  * el ancho del panel. */
 GtkOrientation
@@ -292,10 +292,10 @@ xfspaces_rebuild (gpointer data)
   g_clear_pointer (&xs->buttons, g_slist_free);
 
   gtk_orientable_set_orientation (GTK_ORIENTABLE (xs->box), xfspaces_orientation (xs));
-  /* sin selector, el pin es lo único que queda del plugin: no se oculta */
+  /* sin selector, el ícono de estado es lo único que queda del plugin: no se oculta */
   gtk_widget_set_visible (xs->status, xs->show_status || !xs->show_pager);
 
-  /* separadores en los bordes del plugin y entre el pin y el selector */
+  /* separadores en los bordes del plugin y entre el ícono de estado y el selector */
   xfspaces_orient_separator (xs->sep_start, xfspaces_orientation (xs));
   xfspaces_orient_separator (xs->sep_status, xfspaces_orientation (xs));
   xfspaces_orient_separator (xs->sep_end, xfspaces_orientation (xs));

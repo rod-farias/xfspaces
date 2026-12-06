@@ -52,7 +52,7 @@ Desde esta carpeta:
 El instalador:
 
 - copia el programa a `~/.local/bin/xfspaces` y sus módulos a `~/.local/lib/xfspaces/`;
-- instala las traducciones en `~/.local/share/locale`;
+- instala las traducciones en `~/.local/share/locale` y el ícono de xfspaces en `~/.local/share/icons`;
 - crea la entrada de Autoarranque `~/.config/autostart/xfspaces.desktop`, respetándola si la habías desactivado;
 - inicia el daemon en la sesión actual;
 - si están los paquetes para compilarlo, compila el plugin del panel y lo instala en `~/.local` (si faltan, dice cuáles y sigue con lo demás);
@@ -66,7 +66,7 @@ Se puede ejecutar de nuevo sin problema: actualiza el programa y no duplica el p
 
 ### El menú de xfspaces
 
-Se abre con un clic en el pin del plugin del panel. Desde ahí se pausa o reanuda xfspaces, se activa cada característica, se elige el modo de fondos y se olvidan aplicaciones. Al pasar el mouse sobre el pin se ve el estado de cada característica y el workspace de cada aplicación. Todo lo que se cambia rige al instante, sin reiniciar nada.
+Se abre con un clic en el ícono de xfspaces del plugin del panel. Desde ahí se pausa o reanuda xfspaces, se activa cada característica, se elige el modo de fondos y se olvidan aplicaciones. Al pasar el mouse sobre él se ve el estado de cada característica y el workspace de cada aplicación. Todo lo que se cambia rige al instante, sin reiniciar nada.
 
 Las mismas opciones, y las del selector, están en **Propiedades** (clic derecho en el plugin → *Propiedades*, o `xfspaces preferences`).
 
@@ -74,7 +74,7 @@ Las mismas opciones, y las del selector, están en **Propiedades** (clic derecho
 
 Un selector de workspaces como el *Selector de áreas de trabajo* de XFCE: un clic cambia de workspace y la rueda del mouse los recorre. Agrégalo con `./install.sh --panel` o en *Panel → Añadir nuevos elementos… → xfspaces*. Al agregarlo copia la configuración del selector de XFCE que ya tengas, así que se ve igual desde el principio.
 
-A su izquierda, un pin muestra el estado de xfspaces: blanco si está activo, atenuado si está en pausa. Se puede ocultar en *Propiedades → General*, salvo si también ocultas el selector: entonces el pin es todo el plugin.
+A su izquierda, el ícono de xfspaces (cuatro workspaces, el activo relleno) muestra el estado: del color del texto del panel si está activo, atenuado si está en pausa. Se puede ocultar en *Propiedades → General*, salvo si también ocultas el selector: entonces el ícono es todo el plugin.
 
 Su menú (clic derecho en el plugin; en la vista de íconos, fuera de los íconos) tiene **Propiedades**, **Atajos de workspaces** (ver abajo) y **Configuración de los workspaces…**, que abre la configuración de XFCE para agregar, quitar o renombrar workspaces.
 
@@ -89,7 +89,7 @@ Se elige en *Propiedades → General → Apariencia*:
 | **Íconos** | Un ícono por aplicación en cada workspace, en el orden en que se abrieron; la aplicación activa se resalta | Ver abajo |
 | **Botón único** | Solo el workspace activo | Al hacer clic: pasar al siguiente o mostrar la lista de workspaces |
 
-En un panel en modo escritorio (*deskbar*, un panel vertical ancho), los workspaces van uno debajo del otro, como en un panel vertical, a todo el ancho y con el texto horizontal; el pin va arriba, del tamaño de un ícono.
+En un panel en modo escritorio (*deskbar*, un panel vertical ancho), los workspaces van uno debajo del otro, como en un panel vertical, a todo el ancho y con el texto horizontal; el ícono de xfspaces va arriba, de su tamaño habitual.
 
 En la vista de **íconos**:
 
@@ -118,7 +118,7 @@ Si un nombre no cabe (en un panel vertical, con ancho fijo, en una miniatura), s
 
 | Pestaña | Qué tiene |
 |---|---|
-| **General** | xfspaces activo o en pausa, y el selector: mostrarlo, la vista y sus opciones, el pin |
+| **General** | xfspaces activo o en pausa, y el selector: mostrarlo, la vista y sus opciones, el ícono de estado |
 | **Estilo** | Los colores y la letra del selector |
 | **Aplicaciones** | El workspace de cada aplicación y abrir donde se lanzó (ver abajo) |
 | **Fondos** | Los fondos por workspace |
@@ -135,7 +135,7 @@ Si un nombre no cabe (en un panel vertical, con ancho fijo, en una miniatura), s
 | Que una app se abra siempre visible (en todos los workspaces) | En la vista de íconos, clic derecho en su ícono → *Siempre visible (en todos los workspaces)* (también fija esa ventana); o en *Propiedades → Aplicaciones*, *Siempre visible* en vez de un workspace; o `xfspaces assign <app> siempre` |
 | Cambiarle el workspace | *Propiedades → Aplicaciones*, o el mismo clic derecho en el otro workspace |
 | Que vuelva a abrirse donde la lances | Desmarca esa opción, *Propiedades → Aplicaciones → Olvidar*, el menú de xfspaces, o `xfspaces assign forget <app>` |
-| Ver la lista | Pasa el mouse sobre el pin, o `xfspaces assign list` |
+| Ver la lista | Pasa el mouse sobre el ícono de xfspaces, o `xfspaces assign list` |
 
 - **Siempre visible:** todas las ventanas nuevas de la aplicación se abren fijas.
 - **Un workspace:** solo se lleva la primera ventana de la aplicación; las siguientes quedan donde las abras (una segunda ventana de Firefox en otro workspace, por ejemplo). Se puede cambiar en *Propiedades → Aplicaciones → Solo la primera ventana de cada aplicación*: desmarcada, todas las ventanas nuevas de esas aplicaciones van a su workspace, también las que abras a propósito en otro. El diálogo pide confirmarlo y deja una advertencia.
@@ -437,6 +437,7 @@ No modifica xfwm4, xfdesktop ni ningún archivo del sistema. La configuración e
   - `x11.py` (libwnck y libX11), `xfconf.py`, `process.py` (el proceso del daemon);
   - [daemon/](xfspaces/daemon/): una clase por característica, que conecta sus propias señales; [commands/](xfspaces/commands/): la línea de comandos; [preferences/](xfspaces/preferences/): el diálogo de Propiedades, un módulo por pestaña; `menu.py`: el menú de xfspaces.
 - [panel-plugin/](panel-plugin/): el plugin del panel (C). `xfspaces-plugin.h` tiene lo que comparten los archivos; cada `.c` empieza diciendo qué hace, y [meson.build](meson.build) los enumera.
+- [icons/](icons/): el ícono de xfspaces, a color y simbólico (el del panel).
 
 ## Traducciones
 

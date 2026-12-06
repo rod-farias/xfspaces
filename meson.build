@@ -38,7 +38,7 @@ plugin_sources = files(
   'panel-plugin/attention.c',         # los avisos de ventanas que piden atención
   'panel-plugin/style.c',             # el estilo personalizado (CSS)
   'panel-plugin/menus.c',             # los menús: workspace de cada aplicación, atajos
-  'panel-plugin/status.c',            # el pin con el estado de xfspaces
+  'panel-plugin/status.c',            # el ícono con el estado de xfspaces
 )
 
 shared_module('xfspaces',
@@ -50,6 +50,12 @@ shared_module('xfspaces',
   install: true,
   install_dir: get_option('libdir') / 'xfce4' / 'panel' / 'plugins',
 )
+
+# El ícono de xfspaces: a color (lista de plugins, Propiedades, Autoarranque)
+# y simbólico (el estado, en el panel). install.sh también los instala, para
+# el programa sin el plugin.
+install_data('icons/xfspaces.svg', 'icons/xfspaces-symbolic.svg',
+  install_dir: get_option('datadir') / 'icons' / 'hicolor' / 'scalable' / 'apps')
 
 install_data('panel-plugin/xfspaces.desktop',
   install_dir: get_option('datadir') / 'xfce4' / 'panel' / 'plugins',

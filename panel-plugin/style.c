@@ -227,7 +227,8 @@ xfspaces_apply_style (Xfspaces *xs)
   name = g_strdup_printf ("xfspaces-%s", strrchr (xs->base, '/') + 1);
   if (xs->pager != NULL && GTK_IS_GRID (xs->pager))
     gtk_widget_set_name (xs->pager, name);
-  /* la caja con el pin lleva otro nombre: el estilo de los botones no es para el pin */
+  /* la caja con el ícono de estado lleva otro nombre: el estilo de los botones
+   * no es para ese ícono */
   sel = g_strdup_printf ("%s-box", name);
   gtk_widget_set_name (xs->box, sel);
   g_free (sel);

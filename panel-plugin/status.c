@@ -1,6 +1,6 @@
 #include "xfspaces-plugin.h"
 
-/* El estado de xfspaces junto al selector: un pin, atenuado si el daemon está
+/* El estado de xfspaces junto al selector: su ícono, atenuado si el daemon está
  * en pausa, con el estado de cada característica en el tooltip y el menú de
  * xfspaces al hacer clic. */
 
@@ -124,7 +124,7 @@ xfspaces_status_update (Xfspaces *xs)
     return;
   xs->daemon_active = active;
 
-  /* en pausa, el mismo pin atenuado (muchos temas no tienen un "unpin" distinto) */
+  /* en pausa, el mismo ícono atenuado */
   gtk_widget_set_opacity (xs->status_image, active ? 1.0 : STATUS_OPACITY_OFF);
   atk_object_set_name (gtk_widget_get_accessible (xs->status),
                        active ? _("xfspaces: active") : _("xfspaces: paused"));
@@ -201,8 +201,8 @@ xfspaces_status_clicked (GtkButton *button,
   g_free (program);
 }
 
-/* El tamaño del pin: el de los íconos del panel. En el modo escritorio, ese
- * es el del ancho del panel: el pin queda como un ícono de una fila. */
+/* El tamaño del ícono de estado: el de los íconos del panel. En el modo
+ * escritorio, ese es el del ancho del panel: se limita al de una fila. */
 void
 xfspaces_status_icon_size (Xfspaces *xs)
 {
@@ -226,7 +226,9 @@ xfspaces_build_status (Xfspaces *xs)
   g_signal_connect (xs->status, "clicked", G_CALLBACK (xfspaces_status_clicked), xs);
   xfce_panel_plugin_add_action_widget (xs->plugin, xs->status);
 
-  xs->status_image = gtk_image_new_from_icon_name (STATUS_ICON, GTK_ICON_SIZE_BUTTON);
+  xs->status_image = gtk_image_new_from_icon_name (
+      gtk_icon_theme_has_icon (gtk_icon_theme_get_default (), STATUS_ICON)
+      ? STATUS_ICON : STATUS_ICON_FALLBACK, GTK_ICON_SIZE_BUTTON);
   xfspaces_status_icon_size (xs);
   gtk_container_add (GTK_CONTAINER (xs->status), xs->status_image);
   gtk_widget_show (xs->status_image);

@@ -8,7 +8,7 @@ from ..paths import PANEL_CHANNEL
 # defecto que el selector nativo de xfce4-panel (y que panel-plugin/).
 PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   "miniature-view": True, "rows": 1, "numbering": False,
-                  # propias del plugin xfspaces: mostrar el selector, el pin de estado
+                  # propias del plugin xfspaces: mostrar el selector, el ícono de estado
                   # (siempre visible si no hay selector) y el ancho de los botones
                   # en píxeles (0: el del nombre más largo)
                   "show-pager": True, "show-status": True, "button-width": 0,

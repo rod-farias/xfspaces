@@ -1,4 +1,4 @@
-"""El menú de xfspaces (clic en el pin del plugin del panel)."""
+"""El menú de xfspaces (clic en el ícono de estado del plugin del panel)."""
 from .commands.daemon import cmd_toggle
 from .commands.features import assign_forget
 from .commands.saved import cmd_save

@@ -4,6 +4,10 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+### Changed
+
+- xfspaces has its own icon: four workspaces, the active one filled. It replaces the pin in the panel plugin (from when xfspaces only remembered always visible applications) and the XFCE switcher icon in the panel's list of items, Properties and the Autostart entry. `install.sh` installs it in `~/.local/share/icons`.
+
 ## [0.3] - 2026-12-06
 
 ### Changed

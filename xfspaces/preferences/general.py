@@ -270,7 +270,7 @@ def build(nb, base, names):
           "one of its windows asks for attention, for example a new message. Only on "
           "workspaces you are not viewing."))
 
-    # Sin selector, el pin se muestra siempre: el interruptor se ve encendido
+    # Sin selector, el ícono de estado se muestra siempre: el interruptor se ve encendido
     # y bloqueado, sin tocar show-status, que vuelve a regir con el selector.
     show_status = Gtk.Switch(active=conf["show-status"])
     syncing = False
@@ -280,7 +280,7 @@ def build(nb, base, names):
             conf["show-status"] = w.get_active()
             panel_set(f"{base}/show-status", w.get_active())
     show_status.connect("notify::active", status_changed)
-    grid_row(_("Show the xfspaces status (pin)"), show_status)
+    grid_row(_("Show the xfspaces status icon"), show_status)
     status_label = grid.get_child_at(0, row - 1)
 
     def sync(*_args):

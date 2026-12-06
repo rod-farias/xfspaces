@@ -39,7 +39,7 @@
 #define DEFAULT_NUMBERING    FALSE
 /* Propias de este plugin. */
 #define DEFAULT_SHOW_STATUS  TRUE
-#define DEFAULT_SHOW_PAGER   TRUE    /* sin selector, el pin se muestra siempre */
+#define DEFAULT_SHOW_PAGER   TRUE    /* sin selector, el ícono de estado se muestra siempre */
 #define DEFAULT_BUTTON_WIDTH 0       /* 0: el del nombre más largo */
 #define MAX_BUTTON_WIDTH     1000
 /* Giro del texto de los botones en un panel vertical: 270 (de arriba hacia
@@ -116,9 +116,11 @@ enum { BG_IMAGE_NONE, BG_IMAGE_CENTERED, BG_IMAGE_TILED, BG_IMAGE_STRETCHED,
 enum { STYLE_ACTIVE, STYLE_INACTIVE, N_STYLE_STATES };
 enum { STYLE_BACKGROUND, STYLE_HOVER, STYLE_FONT, STYLE_COLOR, N_STYLE_ATTRS };
 
-/* El pin de estado. */
-#define STATUS_ICON          "view-pin-symbolic"
-#define STATUS_DESKBAR_SIZE  24      /* el pin, en el modo escritorio (deskbar) */
+/* El ícono de estado: el de xfspaces (icons/), o uno del tema si no está
+ * instalado. */
+#define STATUS_ICON          "xfspaces-symbolic"
+#define STATUS_ICON_FALLBACK "view-grid-symbolic"
+#define STATUS_DESKBAR_SIZE  24      /* en el modo escritorio (deskbar) */
 #define STATUS_OPACITY_OFF   0.35
 /* Respaldo del monitor del archivo de PID: detecta un daemon que murió sin
  * borrarlo. */
@@ -141,14 +143,14 @@ typedef struct
   WnckScreen      *screen;
   gint             layout_token;  /* dueño del _NET_DESKTOP_LAYOUT (vista de botones) */
 
-  GtkWidget       *box;           /* el pin de estado y el selector */
+  GtkWidget       *box;           /* el ícono de estado y el selector */
   GtkWidget       *pager;         /* GtkGrid de botones, o GtkDrawingArea de miniaturas */
   GSList          *buttons;       /* botones, en el orden de los workspaces */
   guint            rebuild_id;
   GSList          *child_watches; /* diálogos de Propiedades abiertos */
 
   /* estado de xfspaces */
-  GtkWidget       *status;        /* botón con el pin */
+  GtkWidget       *status;        /* botón con el ícono de estado */
   GtkWidget       *status_image;
   gint             daemon_active; /* -1: aún no se sabe */
   gchar           *pid_file;
@@ -224,7 +226,7 @@ typedef struct
   gint             btn_from;      /* vista de botones: el botón apretado, o -1 */
   gdouble          btn_x, btn_y;  /* …y dónde (en la pantalla) */
   gint             btn_target;    /* …y sobre cuál está al arrastrar, o -1 */
-  GtkWidget       *sep_start;     /* en los bordes del plugin, y entre el pin */
+  GtkWidget       *sep_start;     /* en los bordes del plugin, y entre el ícono de estado */
   GtkWidget       *sep_status;    /* y el selector */
   GtkWidget       *sep_end;
   gchar           *style[N_STYLE_STATES][N_STYLE_ATTRS];

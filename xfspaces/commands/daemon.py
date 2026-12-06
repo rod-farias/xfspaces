@@ -1,5 +1,5 @@
-"""Comandos del daemon: start, stop, status, toggle y el tooltip del pin del
-plugin del panel."""
+"""Comandos del daemon: start, stop, status, toggle y el tooltip del ícono de
+estado del plugin del panel."""
 import sys
 
 from ..describe import (describe_actions, describe_auto, describe_icons, describe_wallpaper,

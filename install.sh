@@ -26,6 +26,8 @@ XQ="xfconf-query -c xfce4-panel"
 PLUGIN_DESKTOP="${XDG_DATA_HOME:-$HOME/.local/share}/xfce4/panel/plugins/xfspaces.desktop"
 PLUGIN_BUILD="$SRC_DIR/build"
 LOCALE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/locale"
+# El ícono de xfspaces (icons/): a color y simbólico.
+ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
 
 # Mensajes traducidos (gettext, po/): la traducción se compila a una carpeta
 # temporal, para que el instalador ya hable el idioma del escritorio. Sin
@@ -219,6 +221,18 @@ locale_install() {
     done
 }
 
+icons_install() {
+    install -D -m 644 "$SRC_DIR/icons/xfspaces.svg" "$ICON_DIR/xfspaces.svg"
+    install -D -m 644 "$SRC_DIR/icons/xfspaces-symbolic.svg" "$ICON_DIR/xfspaces-symbolic.svg"
+    # Con un caché de íconos, GTK no vería los nuevos hasta actualizarlo.
+    if [ -f "$ICON_DIR/../../icon-theme.cache" ] && command -v gtk-update-icon-cache >/dev/null; then
+        gtk-update-icon-cache -q -t -f "$ICON_DIR/../.." || true
+    fi
+}
+icons_uninstall() {
+    rm -f "$ICON_DIR/xfspaces.svg" "$ICON_DIR/xfspaces-symbolic.svg"
+}
+
 locale_uninstall() {
     local lang
     for lang in $(grep -v '^#' "$SRC_DIR/po/LINGUAS" 2>/dev/null); do
@@ -359,6 +373,7 @@ if [ "${1:-}" = "--remove" ]; then
     rm -rf "$LIB_DIR"
     plugin_uninstall
     locale_uninstall
+    icons_uninstall
     echo "$(eval_gettext 'Uninstalled. The settings are still in $APP_CONF')"
     exit 0
 fi
@@ -369,6 +384,7 @@ if autostart_hidden; then HIDDEN=yes; fi
 mkdir -p "$(dirname "$BIN")" "$(dirname "$AUTOSTART")"
 program_install
 locale_install
+icons_install
 migrate_old
 
 {
@@ -378,7 +394,7 @@ migrate_old
     echo "Comment=Workspace improvements for XFCE: application workspaces, per-workspace wallpapers and icons"
     echo "Comment[es]=Mejoras de workspaces para XFCE: workspace de cada aplicación, fondos e íconos por workspace"
     echo "Exec=$BIN daemon"
-    echo "Icon=view-pin"
+    echo "Icon=xfspaces"
     echo "Terminal=false"
     echo "OnlyShowIn=XFCE;"
     echo "X-GNOME-Autostart-enabled=true"

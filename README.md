@@ -52,7 +52,7 @@ From this folder:
 The installer:
 
 - copies the program to `~/.local/bin/xfspaces` and its modules to `~/.local/lib/xfspaces/`;
-- installs the translations in `~/.local/share/locale`;
+- installs the translations in `~/.local/share/locale` and the xfspaces icon in `~/.local/share/icons`;
 - creates the Autostart entry `~/.config/autostart/xfspaces.desktop`, respecting it if you had turned it off;
 - starts the daemon in the current session;
 - if the packages to build it are there, builds the panel plugin and installs it in `~/.local` (if some are missing, it says which ones and goes on with the rest);
@@ -66,7 +66,7 @@ It can be run again safely: it updates the program and does not duplicate the pl
 
 ### The xfspaces menu
 
-It opens with a click on the panel plugin's pin. From there you pause or resume xfspaces, turn each feature on or off, choose the wallpaper mode and forget applications. Hovering over the pin shows the status of each feature and each application's workspace. Every change takes effect right away, without restarting anything.
+It opens with a click on the xfspaces icon in the panel plugin. From there you pause or resume xfspaces, turn each feature on or off, choose the wallpaper mode and forget applications. Hovering over it shows the status of each feature and each application's workspace. Every change takes effect right away, without restarting anything.
 
 The same options, plus the switcher's, are in **Properties** (right-click on the plugin → *Properties*, or `xfspaces preferences`).
 
@@ -74,7 +74,7 @@ The same options, plus the switcher's, are in **Properties** (right-click on the
 
 A workspace switcher like XFCE's *Workspace Switcher*: a click switches workspaces and the mouse wheel goes through them. Add it with `./install.sh --panel` or in *Panel → Add New Items… → xfspaces*. When added, it copies the settings of the XFCE switcher you already have, so it looks the same from the start.
 
-On its left, a pin shows the xfspaces status: white when active, dimmed when paused. It can be hidden in *Properties → General*, except when you also hide the switcher: then the pin is the whole plugin.
+On its left, the xfspaces icon (four workspaces, the active one filled) shows the status: in the color of the panel's text when active, dimmed when paused. It can be hidden in *Properties → General*, except when you also hide the switcher: then the icon is the whole plugin.
 
 Its menu (right-click on the plugin; in the icons view, outside the icons) has **Properties**, **Workspace shortcuts** (see below) and **Workspace settings…**, which opens the XFCE settings to add, remove or rename workspaces.
 
@@ -89,7 +89,7 @@ Chosen in *Properties → General → Appearance*:
 | **Window icons** | One icon per application on each workspace, in the order they were opened; the active application is highlighted | See below |
 | **Single button** | Only the active workspace | On click: go to the next one or show the list of workspaces |
 
-In a deskbar panel (a wide vertical panel), the workspaces go one below the other, as in a vertical panel, across the full width and with horizontal text; the pin goes on top, at the size of an icon.
+In a deskbar panel (a wide vertical panel), the workspaces go one below the other, as in a vertical panel, across the full width and with horizontal text; the xfspaces icon goes on top, at its usual size.
 
 In the **icons** view:
 
@@ -118,7 +118,7 @@ If a name does not fit (on a vertical panel, with a fixed width, in a miniature)
 
 | Tab | What it has |
 |---|---|
-| **General** | xfspaces active or paused, and the switcher: showing it, the view and its options, the pin |
+| **General** | xfspaces active or paused, and the switcher: showing it, the view and its options, the status icon |
 | **Style** | The switcher's colors and font |
 | **Applications** | Application workspaces and open where launched (see below) |
 | **Wallpapers** | Per-workspace wallpapers |
@@ -135,7 +135,7 @@ If a name does not fit (on a vertical panel, with a fixed width, in a miniature)
 | An app to open always visible (on all workspaces) | In the icons view, right-click on its icon → *Always visible (on all workspaces)* (it also sticks that window); or in *Properties → Applications*, *Always visible* instead of a workspace; or `xfspaces assign <app> always` |
 | To change its workspace | *Properties → Applications*, or the same right-click on the other workspace |
 | It to open again where you launch it | Uncheck that option, *Properties → Applications → Forget*, the xfspaces menu, or `xfspaces assign forget <app>` |
-| To see the list | Hover over the pin, or `xfspaces assign list` |
+| To see the list | Hover over the xfspaces icon, or `xfspaces assign list` |
 
 - **Always visible:** all new windows of the application open stuck.
 - **A workspace:** only the application's first window is moved; the next ones stay where you open them (a second Firefox window on another workspace, for example). This can be changed in *Properties → Applications → Only the first window of each application*: unchecked, all new windows of those applications go to their workspace, even those you open on another one on purpose. The dialog asks for confirmation and leaves a warning.
@@ -437,6 +437,7 @@ It does not modify xfwm4, xfdesktop or any system file. The settings are in `~/.
   - `x11.py` (libwnck and libX11), `xfconf.py`, `process.py` (the daemon process);
   - [daemon/](xfspaces/daemon/): one class per feature, which connects its own signals; [commands/](xfspaces/commands/): the command line; [preferences/](xfspaces/preferences/): the Properties dialog, one module per tab; `menu.py`: the xfspaces menu.
 - [panel-plugin/](panel-plugin/): the panel plugin (C). `xfspaces-plugin.h` has what the files share; each `.c` file starts by saying what it does, and [meson.build](meson.build) lists them.
+- [icons/](icons/): the xfspaces icon, in color and symbolic (the one in the panel).
 
 ## Translations
 

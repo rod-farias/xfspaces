@@ -37,7 +37,7 @@ def cmd_preferences(args):
             windows[0].present()
             return
         dialog = Gtk.Dialog(title="xfspaces", application=application)
-        dialog.set_icon_name("org.xfce.panel.pager")
+        dialog.set_icon_name("xfspaces")
         dialog.set_default_size(460, 520)
         dialog.add_button(_("_Close"), Gtk.ResponseType.CLOSE)
         dialog.connect("response", lambda d, _r: d.destroy())

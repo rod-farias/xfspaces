@@ -9,14 +9,14 @@
  * nativo; al agregarlo al panel copia la configuración de ese selector, si lo
  * hay.
  *
- * Junto al selector muestra el estado de xfspaces, como el ícono de Generic
- * Monitor al que reemplaza: un pin, atenuado si el daemon está en pausa, con
- * el estado de cada característica en el tooltip ("xfspaces tooltip") y el
- * menú de xfspaces ("xfspaces menu") al hacer clic. El selector se puede
- * ocultar (show-pager); entonces el pin se muestra siempre.
+ * Junto al selector muestra el estado de xfspaces: su ícono (una cuadrícula
+ * de workspaces), atenuado si el daemon está en pausa, con el estado de cada
+ * característica en el tooltip ("xfspaces tooltip") y el menú de xfspaces
+ * ("xfspaces menu") al hacer clic. El selector se puede ocultar (show-pager);
+ * entonces el ícono de estado se muestra siempre.
  *
  * "Propiedades" abre "xfspaces preferences": las opciones de xfspaces (las
- * del menú del pin) y las de este selector. El diálogo
+ * del menú del ícono de estado) y las de este selector. El diálogo
  * escribe en xfconf y el plugin se actualiza al ver el cambio.
  *
  * Solo X11, como xfspaces (usa libwnck).
@@ -297,7 +297,7 @@ xfspaces_construct (XfcePanelPlugin *plugin)
   xs->box = gtk_box_new (xfspaces_orientation (xs), 0);
   gtk_container_add (GTK_CONTAINER (plugin), xs->box);
   gtk_widget_show (xs->box);
-  /* orden: separador, pin, separador, selector (lo agrega rebuild), separador */
+  /* orden: separador, ícono de estado, separador, selector (lo agrega rebuild), separador */
   xs->sep_start = xfspaces_separator_new (xfspaces_orientation (xs));
   gtk_box_pack_start (GTK_BOX (xs->box), xs->sep_start, FALSE, FALSE, 0);
   xfspaces_build_status (xs);
