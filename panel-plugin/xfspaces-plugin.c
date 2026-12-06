@@ -236,6 +236,10 @@ typedef struct
   gdouble          press_x, press_y;
   gdouble          drag_x, drag_y;
   gboolean         dragging;
+  gboolean         ws_dragging;   /* se arrastra un workspace (para reordenarlo) */
+  gint             btn_from;      /* vista de botones: el botón apretado, o -1 */
+  gdouble          btn_x, btn_y;  /* …y dónde (en la pantalla) */
+  gint             btn_target;    /* …y sobre cuál está al arrastrar, o -1 */
   GtkWidget       *sep_start;     /* en los bordes del plugin, y entre el pin */
   GtkWidget       *sep_status;    /* y el selector */
   GtkWidget       *sep_end;
@@ -492,7 +496,79 @@ xfspaces_scroll_event (GtkWidget      *widget,
   return TRUE;
 }
 
-/* Un clic en el botón del workspace activo no lo desmarca (salvo con Ctrl). */
+static gchar *xfspaces_find_program (void);
+
+/* Lleva el workspace from al lugar to, con todo lo suyo: lo hace el programa
+ * xfspaces ("xfspaces reorder"), que pausa el daemon mientras tanto. */
+static void
+xfspaces_reorder (Xfspaces *xs,
+                  gint      from,
+                  gint      to)
+{
+  gchar *program = xfspaces_find_program ();
+  gchar *a = g_strdup_printf ("%d", from + 1), *b = g_strdup_printf ("%d", to + 1);
+  gchar *argv[] = { program, "reorder", a, b, NULL };
+  GError *error = NULL;
+
+  if (program != NULL && from != to
+      && !g_spawn_async (NULL, argv, NULL,
+                         G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL,
+                         NULL, NULL, NULL, &error))
+    {
+      g_warning ("xfspaces reorder: %s", error->message);
+      g_error_free (error);
+    }
+  g_free (a);
+  g_free (b);
+  g_free (program);
+}
+
+/* El botón de workspace bajo un punto de la pantalla, o -1. */
+static gint
+xfspaces_button_at (Xfspaces *xs,
+                    gdouble   x_root,
+                    gdouble   y_root)
+{
+  GSList *li;
+  gint n;
+
+  for (li = xs->buttons, n = 0; li != NULL; li = li->next, n++)
+    {
+      GtkWidget *button = li->data;
+      GdkWindow *window = gtk_widget_get_window (button);
+      GtkAllocation a;
+      gint ox, oy;
+
+      if (window == NULL)
+        continue;
+      gdk_window_get_origin (window, &ox, &oy);
+      gtk_widget_get_allocation (button, &a);
+      if (x_root >= ox + a.x && x_root < ox + a.x + a.width
+          && y_root >= oy + a.y && y_root < oy + a.y + a.height)
+        return n;
+    }
+  return -1;
+}
+
+static void
+xfspaces_button_mark_target (Xfspaces *xs,
+                             gint      target)
+{
+  GSList *li;
+  gint n;
+
+  for (li = xs->buttons, n = 0; li != NULL; li = li->next, n++)
+    {
+      if (n == target && n != xs->btn_from)
+        gtk_widget_set_state_flags (li->data, GTK_STATE_FLAG_PRELIGHT, FALSE);
+      else if (n != target)
+        gtk_widget_unset_state_flags (li->data, GTK_STATE_FLAG_PRELIGHT);
+    }
+  xs->btn_target = target;
+}
+
+/* Un clic en el botón del workspace activo no lo desmarca (salvo con Ctrl).
+ * Se anota dónde se apretó: arrastrarlo lleva el workspace a otro lugar. */
 static gboolean
 xfspaces_button_press_event (GtkWidget      *button,
                              GdkEventButton *event,
@@ -500,9 +576,68 @@ xfspaces_button_press_event (GtkWidget      *button,
 {
   guint modifiers = event->state & gtk_accelerator_get_default_mod_mask ();
 
+  if (event->button == 1 && event->type == GDK_BUTTON_PRESS)
+    {
+      xs->btn_from = g_slist_index (xs->buttons, button);
+      xs->btn_x = event->x_root;
+      xs->btn_y = event->y_root;
+      xs->ws_dragging = FALSE;
+    }
   return event->button == 1
          && modifiers != GDK_CONTROL_MASK
          && gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (button));
+}
+
+static gboolean
+xfspaces_button_motion_event (GtkWidget      *button,
+                              GdkEventMotion *event,
+                              Xfspaces       *xs)
+{
+  if (xs->btn_from < 0 || !(event->state & GDK_BUTTON1_MASK))
+    return FALSE;
+  if (!xs->ws_dragging
+      && gtk_drag_check_threshold (button, (gint) xs->btn_x, (gint) xs->btn_y,
+                                   (gint) event->x_root, (gint) event->y_root))
+    {
+      GdkCursor *cursor = gdk_cursor_new_from_name (gtk_widget_get_display (button), "grabbing");
+
+      xs->ws_dragging = TRUE;
+      xfce_panel_plugin_block_autohide (xs->plugin, TRUE);
+      if (event->window != NULL)
+        gdk_window_set_cursor (event->window, cursor);
+      if (cursor != NULL)
+        g_object_unref (cursor);
+    }
+  if (xs->ws_dragging)
+    xfspaces_button_mark_target (xs, xfspaces_button_at (xs, event->x_root, event->y_root));
+  return xs->ws_dragging;
+}
+
+static gboolean
+xfspaces_button_release_event (GtkWidget      *button,
+                               GdkEventButton *event,
+                               Xfspaces       *xs)
+{
+  gboolean dragged = xs->ws_dragging;
+  gint from = xs->btn_from;
+
+  if (event->button != 1)
+    return FALSE;
+  xs->btn_from = -1;
+  if (!dragged)
+    return FALSE;
+  xs->ws_dragging = FALSE;
+  xfce_panel_plugin_block_autohide (xs->plugin, FALSE);
+  if (event->window != NULL)
+    gdk_window_set_cursor (event->window, NULL);
+  xfspaces_button_mark_target (xs, -1);
+  {
+    gint to = xfspaces_button_at (xs, event->x_root, event->y_root);
+
+    if (to >= 0 && from >= 0 && to != from)
+      xfspaces_reorder (xs, from, to);
+  }
+  return TRUE;
 }
 
 static void
@@ -2368,7 +2503,7 @@ xfspaces_mini_set_hover (Xfspaces *xs,
 static void
 xfspaces_mini_reset (Xfspaces *xs)
 {
-  if (xs->dragging)
+  if (xs->dragging || xs->ws_dragging)
     {
       xfce_panel_plugin_block_autohide (xs->plugin, FALSE);
       if (xs->pager != NULL && gtk_widget_get_window (xs->pager) != NULL)
@@ -2379,6 +2514,7 @@ xfspaces_mini_reset (Xfspaces *xs)
   xs->press_window = NULL;
   xs->press_ws = -1;
   xs->dragging = FALSE;
+  xs->ws_dragging = FALSE;
 }
 
 static void xfspaces_single_menu_closed (GtkMenuShell *menu, gpointer data);
@@ -2778,6 +2914,24 @@ xfspaces_mini_motion (GtkWidget      *area,
       if (cursor != NULL)
         g_object_unref (cursor);
     }
+  /* desde un lugar sin ventanas (o con una que no se puede arrastrar: una
+   * siempre visible, o un ícono sin el arrastre de íconos), se arrastra el
+   * workspace, para reordenarlo */
+  else if ((xs->press_window == NULL || wnck_window_is_pinned (xs->press_window)
+            || (xs->mini_icons && !xs->icons_drag))
+           && xs->press_ws >= 0 && xs->press_ws != xs->spare
+           && !xs->dragging && !xs->ws_dragging && (event->state & GDK_BUTTON1_MASK)
+           && gtk_drag_check_threshold (area, (gint) xs->press_x, (gint) xs->press_y,
+                                        (gint) event->x, (gint) event->y))
+    {
+      GdkCursor *cursor = gdk_cursor_new_from_name (gtk_widget_get_display (area), "grabbing");
+
+      xs->ws_dragging = TRUE;
+      xfce_panel_plugin_block_autohide (xs->plugin, TRUE);
+      gdk_window_set_cursor (gtk_widget_get_window (area), cursor);
+      if (cursor != NULL)
+        g_object_unref (cursor);
+    }
   if (xs->dragging)
     {
       xs->drag_x = event->x;
@@ -2798,7 +2952,15 @@ xfspaces_mini_release (GtkWidget      *area,
   if (event->button != 1 || xs->press_ws < 0)
     return FALSE;
 
-  if (n >= 0 && n == xs->spare && target == NULL)
+  if (xs->ws_dragging)
+    {
+      /* soltar un workspace en el lugar de otro lo lleva ahí (en el "+": al final) */
+      gint to = n == xs->spare ? wnck_screen_get_workspace_count (xs->screen) - 1 : n;
+
+      if (to >= 0 && to != xs->press_ws)
+        xfspaces_reorder (xs, xs->press_ws, to);
+    }
+  else if (n >= 0 && n == xs->spare && target == NULL)
     {
       /* el "+": soltar una ventana la lleva a un workspace nuevo; un clic va a uno */
       if (xs->dragging && xs->press_window != NULL)
@@ -3406,6 +3568,11 @@ xfspaces_build_buttons (Xfspaces *xs)
       g_signal_connect (button, "toggled", G_CALLBACK (xfspaces_button_toggled), workspace);
       g_signal_connect (button, "button-press-event",
                         G_CALLBACK (xfspaces_button_press_event), xs);
+      gtk_widget_add_events (button, GDK_BUTTON_MOTION_MASK | GDK_BUTTON_RELEASE_MASK);
+      g_signal_connect (button, "motion-notify-event",
+                        G_CALLBACK (xfspaces_button_motion_event), xs);
+      g_signal_connect (button, "button-release-event",
+                        G_CALLBACK (xfspaces_button_release_event), xs);
       g_signal_connect_after (button, "draw", G_CALLBACK (xfspaces_button_draw_attention),
                               workspace);
       xfce_panel_plugin_add_action_widget (xs->plugin, button);
@@ -4557,6 +4724,8 @@ xfspaces_construct (XfcePanelPlugin *plugin)
   xs->hover_ws = -1;
   xs->press_ws = -1;
   xs->spare = -1;
+  xs->btn_from = -1;
+  xs->btn_target = -1;
   xs->label_scale = 1;
   xs->lines = 1;
 

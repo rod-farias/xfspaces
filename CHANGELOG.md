@@ -17,6 +17,7 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 - **Workspace name on screen** (on by default): when switching, the name and a dot per workspace, for a moment in the middle of the monitor with the pointer.
 - **Full screen on its own workspace** (off by default): like on macOS, a window that goes full screen moves to an empty workspace at the end, and comes back when it leaves full screen.
 - **Remove a workspace from the middle** (`xfspaces remove [WS]`, or *This workspace → Remove this workspace…* in the xfspaces menu): its windows and desktop icons go to the one before it, and the ones after it move up one place with their names, wallpapers, icons, assigned applications and actions. It is done by a renumbering module that saves its plan and resumes it if interrupted.
+- **Reorder workspaces by dragging them** in the panel plugin (the button, or the miniature from a spot without windows), or with `xfspaces reorder WS POSITION`: each one keeps its windows, name, wallpaper, icons, applications and actions. It uses the same renumbering module.
 - **Save a workspace for later** (like ChromeOS): `xfspaces save` notes the applications of a workspace and closes its windows; `xfspaces restore` opens them again on an empty workspace. Also in the xfspaces menu.
 - `xfspaces new [--move]`: goes to an empty workspace (adding one if needed), taking the active window with `--move`.
 

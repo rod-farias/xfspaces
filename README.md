@@ -16,6 +16,7 @@ Workspace improvements for XFCE, without modifying XFCE: a small daemon that add
 - **The workspace name on screen.** When you switch, the name of the workspace you arrive at, for a moment in the middle of the screen.
 - **Full screen on its own workspace.** Like on macOS: a window that goes full screen moves to an empty workspace, and comes back when it leaves full screen.
 - **Remove a workspace from the middle.** XFCE can only remove the last one. xfspaces removes any: its windows and desktop icons go to the one before it, and the ones after it move up one place with everything that belongs to them (names, wallpapers, icons, assigned applications, actions).
+- **Reorder workspaces by dragging them** in the switcher, with all that is theirs. XFCE cannot do it.
 - **Save a workspace for later.** Like ChromeOS's *Save desk for later*: its applications are noted and its windows closed; later they open again on an empty workspace.
 - **The active window of each workspace.** When you return to a workspace, the window you were using there gets the focus back, even if in the meantime you activated an always visible window on another one (which would otherwise stay on top, covering it).
 
@@ -300,6 +301,12 @@ From the xfspaces menu (*This workspace → Remove this workspace…*, which ask
 - **Shortcuts are by number:** "go to workspace 3" then goes to the one that is third.
 - xfspaces pauses for a moment while doing it (so that nothing reacts to the halfway changes) and starts again. If it is cut off halfway (the session closes, the computer turns off), it is finished the next time xfspaces starts: the plan is kept in `~/.local/state/xfspaces/renumber.json`.
 
+### Reorder workspaces
+
+**Drag a workspace in the switcher** to the place of another one: the button (buttons view), or the miniature from a spot without windows (miniatures and icons views; dragging a window still moves the window). The workspace takes that place and the ones in between move one place, each with all that is its own: windows, name, wallpaper, desktop icons, assigned applications and actions. While dragging a button, the one where it will go is highlighted; dropping it on the "+" takes it to the end. Also `xfspaces reorder WS POSITION` (POSITION counting from 1).
+
+As when removing one, xfspaces pauses for a moment while doing it, resumes an interrupted change, and shortcuts like "go to workspace 3" then go to the one that is third. With automatic workspaces, the fixed ones are always the first N: moving one after them makes it automatic, and the one that takes its place becomes fixed.
+
 ### Workspace actions
 
 In *Properties → Actions*, choose a workspace and what happens when you stay on it:
@@ -384,6 +391,7 @@ xfspaces saved forget NAME               forget one
 xfspaces restore NAME [--here] [--keep]  open its applications again on an empty workspace
 
 xfspaces remove [WS]                     remove a workspace (the current one) from anywhere in the list
+xfspaces reorder WS POSITION             move a workspace to another place (also by dragging it in the switcher)
 
 xfspaces actions                         show the actions of each workspace
 xfspaces actions on | off                turn workspace actions on / off
@@ -396,7 +404,7 @@ xfspaces shortcuts                       show the XFCE keyboard shortcuts relate
 - **Application workspaces:** the daemon uses libwnck to watch the windows. When a normal window of an application in the list appears (by its X11 class, `WM_CLASS`, stored in `~/.config/xfspaces/assign.json`), it sticks it or, if it is that application's only window, moves it to its workspace. Sticky windows from earlier versions (`sticky.json`) move to that list on their own as always visible; a backup is left, `sticky.json.migrado`.
 - **Open where launched:** the daemon notes which workspace you were on at each moment, and listens to the startup notifications the panel, menus and launchers send when opening an application (`_NET_STARTUP_INFO`, with its ID, its program, its `.desktop` and sometimes its workspace). When a window appears, it finds out when and from where its application was launched, in order: by its startup ID (`_NET_STARTUP_ID`), if its notification arrived or it carries the launch time; by a recent notification of the same application (its window class, its `.desktop`'s or its program), even if the window carries no ID; or by the time its process started (`_NET_WM_PID`). If at that moment you were on another workspace, or the notification asked for another one, it moves it there.
 - **Back to the previous workspace:** the daemon notes the last workspace other than the current one in `$XDG_RUNTIME_DIR/xfspaces-previous.json`; `xfspaces back` reads it and switches there with libwnck.
-- **Removing a workspace (renumbering):** a map gives each old workspace number its new one (the removed one shares the number of the one receiving it). xfspaces first computes the end result of everything kept by number and saves it as a plan, and then applies it step by step (wallpapers in `xfce4-desktop`, windows, the count, names in `xfwm4`, the icon folders and its own files), saving its progress; each step leaves the final result and can be repeated, so an interrupted change is resumed. The icon folders first move to temporary names and then to their place, so that no two get mixed up. The same module can serve to reorder workspaces later.
+- **Removing a workspace (renumbering):** a map gives each old workspace number its new one (the removed one shares the number of the one receiving it). xfspaces first computes the end result of everything kept by number and saves it as a plan, and then applies it step by step (wallpapers in `xfce4-desktop`, windows, the count, names in `xfwm4`, the icon folders and its own files), saving its progress; each step leaves the final result and can be repeated, so an interrupted change is resumed. The icon folders first move to temporary names and then to their place, so that no two get mixed up. Reordering uses the same module, with a map where no workspace is removed; the panel plugin runs `xfspaces reorder` when a workspace is dropped.
 - **Name on screen:** a GTK popup window (without focus, with an empty input shape so clicks go through), with transparency if there is a compositor.
 - **Full screen:** the daemon watches each window's state (`_NET_WM_STATE_FULLSCREEN`, through libwnck); 300 ms after it goes full screen (some applications pass through it when opening), it moves it with `_NET_WM_DESKTOP` and notes where it came from.
 - **Go, move, urgent:** short commands with libwnck. Taking over the shortcuts rewrites `xfce4-keyboard-shortcuts`: it removes `/xfwm4/custom/<keys>` and creates `/commands/custom/<keys>`, and the reverse.
@@ -447,6 +455,7 @@ In [tests/](tests/) (their messages are in Spanish):
 - `test-actions.py`: workspace actions, with an isolated daemon that touches nothing of yours: do not disturb goes to a test xfconf channel, the layout to a fake `setxkbmap`, the audio output to a fake `pactl` and `wpctl`, and the music to a fake player (your players are not paused). It also checks that, without those programs, their actions are not applied. **It switches workspaces** a few times and at the end goes back to the original one.
 - `test-go.py`: `xfspaces go`, `move` and `urgent` with an isolated daemon and its own windows, and taking over the shortcuts on a test xfconf channel (your shortcuts are not touched). **It switches workspaces** for a few seconds and at the end goes back to the original one.
 - `test-remove.py`: removing a workspace from the middle. It adds three workspaces at the end with test windows, wallpapers on a test xfconf channel, fake icon folders and isolated settings, and removes the middle one; the change is cut off on purpose halfway and resumed by the isolated daemon. Your workspaces are not touched; your daemon is paused during the test and started again at the end.
+- `test-reorder.py`: reordering workspaces, the same way as `test-remove.py` (three workspaces added at the end, the last one moved to the place of the first). Your workspaces are not touched.
 - `test-shortcuts.py`: setting, changing and removing the shortcuts of xfspaces commands, from the code and from Properties (with synthetic GTK key events), on a test xfconf channel (your shortcuts are not touched).
 - `test-fullscreen.py`: full screen on its own workspace, with an isolated daemon and its own windows. **It adds and removes a workspace at the end.** Your daemon is paused during the test and started again at the end, which leaves the count of workspaces, their names and the active one as they were.
 - `test-save.py`: saving and restoring a workspace, with its own windows (a test `.desktop` in its own `XDG_DATA_HOME`, and one recognized by its command). It works on the last workspace if it is empty, or on a new one at the end that it removes afterwards. Your daemon is paused during the test and started again at the end.

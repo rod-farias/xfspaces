@@ -117,6 +117,10 @@ Usage:
     xfspaces remove [WS]                      remove a workspace (the current one),
                                               from anywhere in the list: its
                                               windows go to the one before it
+    xfspaces reorder WS POSITION              move a workspace to another place
+                                              (POSITION from 1), with all that is
+                                              its own; also by dragging it in the
+                                              switcher
     xfspaces go WS | next | prev              go to a workspace (if you are on it,
                                               back to the previous one)
     xfspaces move WS | next | prev [--follow] move the active window (with
@@ -2728,12 +2732,21 @@ def cmd_remove(args):
         return 1
     k = ws.get_number()
     name = ws.get_name()
-    mapping = remove_mapping(count, k)
     neighbor = screen.get_workspace(k - 1 if k > 0 else k + 1).get_name()
+    if renumber_paused(x, remove_mapping(count, k), {k}, count - 1):
+        print(_("Removed «{name}»; its windows went to «{neighbor}».").format(
+            name=name, neighbor=neighbor))
+    refresh_genmon()
+    return 0
+
+
+def renumber_paused(x, mapping, removed, new_count):
+    """Planea y aplica una renumeración con el daemon en pausa (que nada
+    reaccione a los cambios intermedios), y lo vuelve a iniciar. ¿Terminó?"""
+    screen, stamp, flush, Wnck = x
     import gi
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gtk
-    # el daemon en pausa: que nada reaccione a los cambios intermedios
     was_running = running_pid() is not None
     if was_running:
         os.kill(running_pid(), signal.SIGTERM)
@@ -2742,16 +2755,55 @@ def cmd_remove(args):
             if not running_pid():
                 break
     try:
-        plan = renumber_plan(screen, Wnck, mapping, {k}, count - 1)
+        plan = renumber_plan(screen, Wnck, mapping, removed, new_count)
         write_json(RENUMBER_FILE, plan)
         done = renumber_run(plan, screen, Gtk, Wnck, stamp)
         flush()
     finally:
         if was_running:
             cmd_start_quiet()
-    if done:
-        print(_("Removed «{name}»; its windows went to «{neighbor}».").format(
-            name=name, neighbor=neighbor))
+    return done
+
+
+def reorder_mapping(count, frm, to):
+    """Llevar el workspace frm al lugar to: los de en medio se corren uno."""
+    mapping = {}
+    for o in range(count):
+        if o == frm:
+            mapping[o] = to
+        elif frm < to and frm < o <= to:
+            mapping[o] = o - 1
+        elif to < frm and to <= o < frm:
+            mapping[o] = o + 1
+        else:
+            mapping[o] = o
+    return mapping
+
+
+def cmd_reorder(args):
+    """Lleva un workspace a otro lugar de la lista, con todo lo suyo."""
+    if len(args) != 2:
+        print(USAGE.strip(), file=sys.stderr)
+        return 2
+    if read_json(RENUMBER_FILE).get("mapping"):
+        renumber_resume()
+    x = _x11()
+    if x is None:
+        return 1
+    screen = x[0]
+    count = screen.get_workspace_count()
+    ws = _target(screen, args[0])
+    if ws is None:
+        return 1
+    if not args[1].isdigit() or not 1 <= int(args[1]) <= count:
+        print(_("The position must be a number from 1 to {n}.").format(n=count), file=sys.stderr)
+        return 1
+    frm, to = ws.get_number(), int(args[1]) - 1
+    if frm == to:
+        return 0
+    name = ws.get_name()
+    if renumber_paused(x, reorder_mapping(count, frm, to), set(), count):
+        print(_("«{name}» is now workspace {n}.").format(name=name, n=to + 1))
     refresh_genmon()
     return 0
 
@@ -5385,6 +5437,8 @@ def main(argv):
         return cmd_go(args)
     if cmd == "remove":
         return cmd_remove(args)
+    if cmd == "reorder":
+        return cmd_reorder(args)
     if cmd == "move":
         return cmd_move(args)
     if cmd == "urgent":
