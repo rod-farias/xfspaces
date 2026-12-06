@@ -20,6 +20,7 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 - **Reorder workspaces by dragging them** in the panel plugin (the button, or the miniature from a spot without windows), or with `xfspaces reorder WS POSITION`: each one keeps its windows, name, wallpaper, icons, applications and actions. It uses the same renumbering module.
 - **Save a workspace for later** (like ChromeOS): `xfspaces save` notes the applications of a workspace and closes its windows; `xfspaces restore` opens them again on an empty workspace. Also in the xfspaces menu.
 - `xfspaces new [--move]`: goes to an empty workspace (adding one if needed), taking the active window with `--move`.
+- Panel plugin: *Text position* of the workspace name in the miniatures and icons views: inline (over the miniature, or to the left of the icons), above, below, or automatic (the default: on a horizontal panel, above if it fits in the panel height and inline on a thin one; on a vertical panel, above). With the name turned off, *Show the workspace number* shows the number alone.
 
 ## [0.1] - 2026-12-05
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 23:10-0300\n"
+"POT-Creation-Date: 2026-12-06 10:36-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -192,7 +192,7 @@ msgstr ""
 #: xfspaces:361 xfspaces:378 xfspaces:403 xfspaces:441 xfspaces:2154
 #: xfspaces:2269 xfspaces:2270 xfspaces:2275 xfspaces:2278 xfspaces:2280
 #: xfspaces:3120 xfspaces:3761 xfspaces:3763 xfspaces:3768 xfspaces:3771
-#: xfspaces:3773 xfspaces:5459
+#: xfspaces:3773 xfspaces:5484
 msgid "off"
 msgstr ""
 
@@ -216,7 +216,7 @@ msgstr ""
 
 #: xfspaces:381 xfspaces:406 xfspaces:2154 xfspaces:2269 xfspaces:2270
 #: xfspaces:2275 xfspaces:2278 xfspaces:2280 xfspaces:3120 xfspaces:3763
-#: xfspaces:3768 xfspaces:3771 xfspaces:3773 xfspaces:5459
+#: xfspaces:3768 xfspaces:3771 xfspaces:3773 xfspaces:5484
 msgid "on"
 msgstr ""
 
@@ -874,7 +874,7 @@ msgstr ""
 msgid "Custom shortcuts are turned off in XFCE's keyboard settings."
 msgstr ""
 
-#: xfspaces:3705 xfspaces:3817 xfspaces:5282
+#: xfspaces:3705 xfspaces:3817 xfspaces:5307
 msgid "There are no workspace shortcuts."
 msgstr ""
 
@@ -919,16 +919,16 @@ msgstr ""
 msgid "Resume"
 msgstr ""
 
-#: xfspaces:3861 xfspaces:4605
+#: xfspaces:3861 xfspaces:4630
 msgid "Application workspaces"
 msgstr ""
 
-#: xfspaces:3862 xfspaces:3920 xfspaces:3946 xfspaces:4613 xfspaces:4861
-#: xfspaces:4896 xfspaces:4958
+#: xfspaces:3862 xfspaces:3920 xfspaces:3946 xfspaces:4638 xfspaces:4886
+#: xfspaces:4921 xfspaces:4983
 msgid "Enabled"
 msgstr ""
 
-#: xfspaces:3865 xfspaces:4673
+#: xfspaces:3865 xfspaces:4698
 msgid "Open where launched"
 msgstr ""
 
@@ -942,15 +942,15 @@ msgstr ""
 msgid "Forget {app} ({workspace})"
 msgstr ""
 
-#: xfspaces:3877 xfspaces:4687
+#: xfspaces:3877 xfspaces:4712
 msgid "None"
 msgstr ""
 
-#: xfspaces:3882 xfspaces:4773
+#: xfspaces:3882 xfspaces:4798
 msgid "Per-workspace wallpapers"
 msgstr ""
 
-#: xfspaces:3885 xfspaces:4778
+#: xfspaces:3885 xfspaces:4803
 msgid "Off"
 msgstr ""
 
@@ -962,19 +962,19 @@ msgstr ""
 msgid "Taking part (interleaved)"
 msgstr ""
 
-#: xfspaces:3919 xfspaces:4840
+#: xfspaces:3919 xfspaces:4865
 msgid "Per-workspace desktop icons"
 msgstr ""
 
-#: xfspaces:3929 xfspaces:4865
+#: xfspaces:3929 xfspaces:4890
 msgid "Shared by all workspaces"
 msgstr ""
 
-#: xfspaces:3939 xfspaces:4873
+#: xfspaces:3939 xfspaces:4898
 msgid "The desktop is empty"
 msgstr ""
 
-#: xfspaces:3945 xfspaces:4886
+#: xfspaces:3945 xfspaces:4911
 msgid "Automatic workspaces"
 msgstr ""
 
@@ -997,7 +997,7 @@ msgid ""
 "documents or tabs, unless the application restores them itself."
 msgstr ""
 
-#: xfspaces:3965 xfspaces:4002 xfspaces:4658 xfspaces:5181
+#: xfspaces:3965 xfspaces:4002 xfspaces:4683 xfspaces:5206
 msgid "_Cancel"
 msgstr ""
 
@@ -1032,99 +1032,115 @@ msgstr ""
 msgid "_Remove"
 msgstr ""
 
-#: xfspaces:4014 xfspaces:5141
+#: xfspaces:4014 xfspaces:5166
 msgid "Workspace shortcuts"
 msgstr ""
 
-#: xfspaces:4093
+#: xfspaces:4097
 msgid "Top to bottom"
 msgstr ""
 
-#: xfspaces:4093
+#: xfspaces:4097
 msgid "Bottom to top"
 msgstr ""
 
-#: xfspaces:4094
+#: xfspaces:4098
 msgid "Horizontal"
 msgstr ""
 
-#: xfspaces:4101
+#: xfspaces:4099
+msgid "Automatic"
+msgstr ""
+
+#: xfspaces:4099
+msgid "Inline"
+msgstr ""
+
+#: xfspaces:4100
+msgid "Above"
+msgstr ""
+
+#: xfspaces:4100
+msgid "Below"
+msgstr ""
+
+#: xfspaces:4107
 msgid "Active workspace"
 msgstr ""
 
-#: xfspaces:4101
+#: xfspaces:4107
 msgid "The others"
 msgstr ""
 
-#: xfspaces:4237
+#: xfspaces:4243
 msgid "General"
 msgstr ""
 
-#: xfspaces:4242
+#: xfspaces:4248
 msgid "Opens applications on their workspace and manages wallpapers and icons."
 msgstr ""
 
-#: xfspaces:4244
+#: xfspaces:4250
 msgid "Paused: does not move windows or manage wallpapers or icons."
 msgstr ""
 
-#: xfspaces:4258
+#: xfspaces:4264
 msgid "Active"
 msgstr ""
 
-#: xfspaces:4265
+#: xfspaces:4271
 msgid "Workspace switcher"
 msgstr ""
 
-#: xfspaces:4283
+#: xfspaces:4289
 msgid "Show the workspace switcher"
 msgstr ""
 
-#: xfspaces:4286
+#: xfspaces:4292
 msgid "Buttons"
 msgstr ""
 
-#: xfspaces:4287
+#: xfspaces:4293
 msgid "Miniatures"
 msgstr ""
 
-#: xfspaces:4288
+#: xfspaces:4294
 msgid "Window icons"
 msgstr ""
 
-#: xfspaces:4289
+#: xfspaces:4295
 msgid "Single button (the active workspace)"
 msgstr ""
 
-#: xfspaces:4293
+#: xfspaces:4299
 msgid "Appearance"
 msgstr ""
 
-#: xfspaces:4297
+#: xfspaces:4303
 msgid "Go to the next workspace"
 msgstr ""
 
-#: xfspaces:4298
+#: xfspaces:4304
 msgid "Show the list of workspaces"
 msgstr ""
 
-#: xfspaces:4302
+#: xfspaces:4308
 msgid "On click"
 msgstr ""
 
-#: xfspaces:4309
+#: xfspaces:4315
 msgid "Number of rows"
 msgstr ""
 
-#: xfspaces:4315
+#: xfspaces:4321
 msgid "Number of columns"
 msgstr ""
 
-#: xfspaces:4327
+#: xfspaces:4333
 msgid "Show the workspace name"
 msgstr ""
 
-#: xfspaces:4339
+#: xfspaces:4345
 #, python-brace-format
 msgid ""
 "Some names are long or end in a number, like «{name}». If they do not fit in "
@@ -1133,101 +1149,112 @@ msgid ""
 "change them in «Workspace settings…»."
 msgstr ""
 
-#: xfspaces:4348
+#: xfspaces:4354
 msgid "Show the workspace number"
 msgstr ""
 
-#: xfspaces:4359
+#: xfspaces:4371
+msgid "Text position"
+msgstr ""
+
+#: xfspaces:4374
+msgid ""
+"Inline: over the miniature, or to the left of the icons. Automatic: above if "
+"it fits in the panel height, inline on a thin panel; on a vertical panel, "
+"above."
+msgstr ""
+
+#: xfspaces:4381
 msgid "Show the wallpaper in the miniatures"
 msgstr ""
 
-#: xfspaces:4365
+#: xfspaces:4387
 msgid "All icons in a single row"
 msgstr ""
 
-#: xfspaces:4371
+#: xfspaces:4393
 msgid "Hide icons of always visible windows"
 msgstr ""
 
-#: xfspaces:4377
+#: xfspaces:4399
 msgid "Hide icons of minimized windows"
 msgstr ""
 
-#: xfspaces:4379
+#: xfspaces:4401
 msgid "If not hidden, they are dimmed."
 msgstr ""
 
-#: xfspaces:4384
+#: xfspaces:4406
 msgid "Right-click on an icon: window options"
 msgstr ""
 
-#: xfspaces:4390
+#: xfspaces:4412
 msgid "Dragging an icon to another workspace moves its window"
 msgstr ""
 
-#: xfspaces:4393
+#: xfspaces:4415
 msgid ""
 "Without this option an icon cannot be dragged, so a window is not moved by "
 "accident when clicking."
 msgstr ""
 
-#: xfspaces:4396
+#: xfspaces:4418
 msgid ""
 "Minimize, maximize, move to another workspace, close… Outside the icons, "
 "right-click still opens the panel menu."
 msgstr ""
 
-#: xfspaces:4399
+#: xfspaces:4421
 msgid "Fixed button width"
 msgstr ""
 
-#: xfspaces:4404
+#: xfspaces:4426
 msgid "Width (pixels)"
 msgstr ""
 
-#: xfspaces:4412
+#: xfspaces:4434
 msgid "Button text"
 msgstr ""
 
-#: xfspaces:4428
+#: xfspaces:4450
 msgid "Spacing between workspaces (pixels)"
 msgstr ""
 
-#: xfspaces:4455
+#: xfspaces:4477
 msgid "Separators between workspaces"
 msgstr ""
 
-#: xfspaces:4457
+#: xfspaces:4479
 msgid ""
 "A thin, faint line in the panel text color between the workspaces and at the "
 "edges of the plugin (on a horizontal panel, the left and right ones; on a "
 "vertical one, the top and bottom ones)."
 msgstr ""
 
-#: xfspaces:4473
+#: xfspaces:4495
 msgid "Switch workspaces with the mouse wheel"
 msgstr ""
 
-#: xfspaces:4474
+#: xfspaces:4496
 msgid "After the last one, go back to the first"
 msgstr ""
 
-#: xfspaces:4475
+#: xfspaces:4497
 msgid "Mark workspaces with windows that need attention"
 msgstr ""
 
-#: xfspaces:4478
+#: xfspaces:4500
 msgid ""
 "A dot on the workspace (in the icon view, on the application's icon) when "
 "one of its windows asks for attention, for example a new message. Only on "
 "workspaces you are not viewing."
 msgstr ""
 
-#: xfspaces:4492
+#: xfspaces:4514
 msgid "Show the xfspaces status (pin)"
 msgstr ""
 
-#: xfspaces:4533
+#: xfspaces:4558
 #, python-brace-format
 msgid ""
 "On this panel ({size} pixels) {n} column fits with this appearance: that one "
@@ -1238,7 +1265,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: xfspaces:4538
+#: xfspaces:4563
 #, python-brace-format
 msgid ""
 "On this panel ({size} pixels) {n} row fits with this appearance: that one is "
@@ -1249,15 +1276,15 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: xfspaces:4577
+#: xfspaces:4602
 msgid "Workspace settings…"
 msgstr ""
 
-#: xfspaces:4604 xfspaces:4685
+#: xfspaces:4629 xfspaces:4710
 msgid "Applications"
 msgstr ""
 
-#: xfspaces:4606
+#: xfspaces:4631
 msgid ""
 "Each application in the list opens on its workspace, even if you launch it "
 "from another one or it starts on its own at login, or always visible, on all "
@@ -1266,140 +1293,140 @@ msgid ""
 "window's menu applies only to that window."
 msgstr ""
 
-#: xfspaces:4618
+#: xfspaces:4643
 msgid "Only the first window of each application"
 msgstr ""
 
-#: xfspaces:4620
+#: xfspaces:4645
 msgid "Always visible applications are so with all their windows."
 msgstr ""
 
-#: xfspaces:4627
+#: xfspaces:4652
 msgid "The application's next windows stay where you open them."
 msgstr ""
 
-#: xfspaces:4636
+#: xfspaces:4661
 msgid ""
 "All windows of these applications go to their workspace, even those you open "
 "on another one on purpose: it may cause unwanted window behavior."
 msgstr ""
 
-#: xfspaces:4653
+#: xfspaces:4678
 msgid "Unchecking this option may cause unwanted window behavior"
 msgstr ""
 
-#: xfspaces:4655
+#: xfspaces:4680
 msgid ""
 "Each new window of the applications in the list will be moved to its "
 "workspace, even those you open on another one on purpose (for example, a "
 "second Firefox window)."
 msgstr ""
 
-#: xfspaces:4659
+#: xfspaces:4684
 msgid "_Uncheck"
 msgstr ""
 
-#: xfspaces:4676
+#: xfspaces:4701
 msgid ""
 "If you launch an application and switch workspaces while it loads, its "
 "window opens on the workspace where you launched it (not the one you are "
 "viewing). The applications in the list below go to their workspace."
 msgstr ""
 
-#: xfspaces:4681
+#: xfspaces:4706
 msgid ""
 "It does not work with Flatpak applications, nor with a new window of an "
 "application that was already open if you request it from a terminal."
 msgstr ""
 
-#: xfspaces:4698
+#: xfspaces:4723
 msgid "Always visible"
 msgstr ""
 
-#: xfspaces:4715
+#: xfspaces:4740
 msgid "Forget"
 msgstr ""
 
-#: xfspaces:4741
+#: xfspaces:4766
 msgid "Add"
 msgstr ""
 
-#: xfspaces:4742
+#: xfspaces:4767
 msgid "Open application:"
 msgstr ""
 
-#: xfspaces:4772
+#: xfspaces:4797
 msgid "Wallpapers"
 msgstr ""
 
-#: xfspaces:4774
+#: xfspaces:4799
 msgid ""
 "Where each new wallpaper set by an external service (Variety, scripts…) is "
 "applied. Your changes in Settings → Desktop are always respected."
 msgstr ""
 
-#: xfspaces:4778
+#: xfspaces:4803
 msgid "On all workspaces, as usual"
 msgstr ""
 
-#: xfspaces:4779
+#: xfspaces:4804
 msgid "Per workspace"
 msgstr ""
 
-#: xfspaces:4780
+#: xfspaces:4805
 msgid "On all of them, except the fixed workspaces, which keep their wallpaper"
 msgstr ""
 
-#: xfspaces:4781
+#: xfspaces:4806
 msgid "Interleaved"
 msgstr ""
 
-#: xfspaces:4782
+#: xfspaces:4807
 msgid "On a single workspace, in turns"
 msgstr ""
 
-#: xfspaces:4783
+#: xfspaces:4808
 msgid "Only the visible workspace"
 msgstr ""
 
-#: xfspaces:4784
+#: xfspaces:4809
 msgid "Only on the workspace you are viewing"
 msgstr ""
 
-#: xfspaces:4826
+#: xfspaces:4851
 msgid "Fixed workspaces:"
 msgstr ""
 
-#: xfspaces:4830
+#: xfspaces:4855
 msgid "Taking part:"
 msgstr ""
 
-#: xfspaces:4839
+#: xfspaces:4864
 msgid "Icons"
 msgstr ""
 
-#: xfspaces:4841
+#: xfspaces:4866
 msgid ""
 "Each workspace has its own desktop: what you leave on one workspace's "
 "desktop does not appear on the others."
 msgstr ""
 
-#: xfspaces:4885
+#: xfspaces:4910
 msgid "Workspaces"
 msgstr ""
 
-#: xfspaces:4887
+#: xfspaces:4912
 msgid ""
 "The \"+\" of the switcher creates a workspace at the end (you can also drag "
 "a window onto it). When the ones at the end are left empty and you are not "
 "on them, they are removed after a few seconds."
 msgstr ""
 
-#: xfspaces:4899
+#: xfspaces:4924
 msgid "Fixed workspaces"
 msgstr ""
 
-#: xfspaces:4909
+#: xfspaces:4934
 msgid ""
 "The first ones (like HOME and WORK) are never added or removed; the "
 "automatic ones come after them. Only empty workspaces at the end are "
@@ -1407,7 +1434,7 @@ msgid ""
 "too."
 msgstr ""
 
-#: xfspaces:4914
+#: xfspaces:4939
 msgid ""
 "A workspace counts as used while it has windows (also minimized ones, not "
 "those always visible), its own desktop icons, or an application launched "
@@ -1415,350 +1442,350 @@ msgid ""
 "this off first: otherwise xfspaces adjusts them again."
 msgstr ""
 
-#: xfspaces:4921
+#: xfspaces:4946
 msgid "When switching"
 msgstr ""
 
-#: xfspaces:4922
+#: xfspaces:4947
 msgid "Show the workspace name on screen"
 msgstr ""
 
-#: xfspaces:4924
+#: xfspaces:4949
 msgid ""
 "For a moment, in the middle of the screen, with a dot for each workspace."
 msgstr ""
 
-#: xfspaces:4926
+#: xfspaces:4951
 msgid "Full screen windows go to their own workspace"
 msgstr ""
 
-#: xfspaces:4928
+#: xfspaces:4953
 msgid ""
 "Like on macOS: a window that goes full screen moves to an empty workspace at "
 "the end, and you go with it; when it leaves full screen, it comes back. If "
 "it was alone on its workspace, it stays there."
 msgstr ""
 
-#: xfspaces:4934
+#: xfspaces:4959
 msgid "Active window"
 msgstr ""
 
-#: xfspaces:4935
+#: xfspaces:4960
 msgid "Remember the active window of each workspace"
 msgstr ""
 
-#: xfspaces:4937
+#: xfspaces:4962
 msgid ""
 "When you return to a workspace, the window you were using there gets the "
 "focus back and comes to the front, even if you activated an always visible "
 "window on another workspace in the meantime."
 msgstr ""
 
-#: xfspaces:4946
+#: xfspaces:4971
 msgid "Actions"
 msgstr ""
 
-#: xfspaces:4947
+#: xfspaces:4972
 msgid "Workspace actions"
 msgstr ""
 
-#: xfspaces:4948
+#: xfspaces:4973
 msgid ""
 "What happens when you stay on a workspace. Do not disturb, the keyboard "
 "layout, the audio output and the music go back to how they were when you "
 "leave it."
 msgstr ""
 
-#: xfspaces:4970
+#: xfspaces:4995
 msgid "Workspace"
 msgstr ""
 
-#: xfspaces:4979
+#: xfspaces:5004
 #, python-brace-format
 msgid "With automatic workspaces, only the fixed one has actions."
 msgid_plural "With automatic workspaces, only the {n} fixed ones have actions."
 msgstr[0] ""
 msgstr[1] ""
 
-#: xfspaces:5024
+#: xfspaces:5049
 #, python-brace-format
 msgid "It needs {program} (not installed)."
 msgstr ""
 
-#: xfspaces:5026
+#: xfspaces:5051
 msgid "Do not disturb"
 msgstr ""
 
-#: xfspaces:5029
+#: xfspaces:5054
 msgid "Notifications are not shown (they stay in the notification log)."
 msgstr ""
 
-#: xfspaces:5032
+#: xfspaces:5057
 msgid "Pause music and videos"
 msgstr ""
 
-#: xfspaces:5033
+#: xfspaces:5058
 msgid ""
 "Players that support it (most of them, also the browser) pause on entering "
 "and resume on leaving."
 msgstr ""
 
-#: xfspaces:5039
+#: xfspaces:5064
 msgid "Keyboard layout"
 msgstr ""
 
-#: xfspaces:5051 xfspaces:5074
+#: xfspaces:5076 xfspaces:5099
 msgid "unchanged"
 msgstr ""
 
-#: xfspaces:5060
+#: xfspaces:5085
 msgid "Audio output"
 msgstr ""
 
-#: xfspaces:5066
+#: xfspaces:5091
 msgid "pactl or wpctl"
 msgstr ""
 
-#: xfspaces:5067
+#: xfspaces:5092
 msgid "If it is not connected (say, headphones), it does not change."
 msgstr ""
 
-#: xfspaces:5078
+#: xfspaces:5103
 #, python-brace-format
 msgid "{name} (not connected)"
 msgstr ""
 
-#: xfspaces:5087
+#: xfspaces:5112
 msgid ""
 "Not a valid layout. Write its code, like «us», «es» or «us(intl)» with a "
 "variant."
 msgstr ""
 
-#: xfspaces:5090
+#: xfspaces:5115
 msgid ""
 "Its code, like «us», «es» or «us(intl)» with a variant; empty, it does not "
 "change."
 msgstr ""
 
-#: xfspaces:5096
+#: xfspaces:5121
 msgid "command"
 msgstr ""
 
-#: xfspaces:5101
+#: xfspaces:5126
 msgid "Your own commands"
 msgstr ""
 
-#: xfspaces:5102
+#: xfspaces:5127
 msgid "On entering"
 msgstr ""
 
-#: xfspaces:5103
+#: xfspaces:5128
 msgid "On leaving"
 msgstr ""
 
-#: xfspaces:5104
+#: xfspaces:5129
 msgid ""
 "They run with sh, from your home folder, and receive $XFSPACES_WORKSPACE and "
 "$XFSPACES_WORKSPACE_NAME (this workspace), $XFSPACES_FROM and $XFSPACES_TO "
 "(numbers counting from 1). If one fails, the xfspaces log says so."
 msgstr ""
 
-#: xfspaces:5140
+#: xfspaces:5165
 msgid "Shortcuts"
 msgstr ""
 
-#: xfspaces:5142
+#: xfspaces:5167
 msgid ""
 "The XFCE keyboard shortcuts related to workspaces. Those of the window "
 "manager are changed in Settings → Window Manager → Keyboard; the commands, "
 "in Settings → Keyboard → Application Shortcuts."
 msgstr ""
 
-#: xfspaces:5158
+#: xfspaces:5183
 msgid "Change…"
 msgstr ""
 
-#: xfspaces:5161
+#: xfspaces:5186
 msgid "Remove the shortcut"
 msgstr ""
 
-#: xfspaces:5179
+#: xfspaces:5204
 msgid "Shortcut"
 msgstr ""
 
-#: xfspaces:5186
+#: xfspaces:5211
 msgid "Press the new key combination, or Escape to cancel."
 msgstr ""
 
-#: xfspaces:5242
+#: xfspaces:5267
 msgid ""
 "The shortcut of the workspace you are on takes you back to the previous one"
 msgstr ""
 
-#: xfspaces:5244
+#: xfspaces:5269
 msgid "Moving the window to another workspace takes you with it"
 msgstr ""
 
-#: xfspaces:5247
+#: xfspaces:5272
 msgid ""
 "They use the same keys, which then run xfspaces go and xfspaces move: "
 "turning them off gives the shortcuts back to the window manager."
 msgstr ""
 
-#: xfspaces:5285
+#: xfspaces:5310
 #, python-brace-format
 msgid "{n} more shortcut is for a workspace that does not exist."
 msgid_plural "{n} more shortcuts are for workspaces that do not exist."
 msgstr[0] ""
 msgstr[1] ""
 
-#: xfspaces:5294
+#: xfspaces:5319
 msgid "no shortcut"
 msgstr ""
 
-#: xfspaces:5306
+#: xfspaces:5331
 msgid "xfspaces commands"
 msgstr ""
 
-#: xfspaces:5313
+#: xfspaces:5338
 msgid "Window manager shortcuts…"
 msgstr ""
 
-#: xfspaces:5314
+#: xfspaces:5339
 msgid "Application shortcuts…"
 msgstr ""
 
-#: xfspaces:5322
+#: xfspaces:5347
 msgid "Style"
 msgstr ""
 
-#: xfspaces:5323
+#: xfspaces:5348
 msgid "Switcher style"
 msgstr ""
 
-#: xfspaces:5324
+#: xfspaces:5349
 msgid ""
 "It applies to the buttons, the single button and the miniatures. In the "
 "miniatures, a background with transparency tints the wallpaper."
 msgstr ""
 
-#: xfspaces:5327
+#: xfspaces:5352
 msgid "The system one"
 msgstr ""
 
-#: xfspaces:5328
+#: xfspaces:5353
 msgid "Custom"
 msgstr ""
 
-#: xfspaces:5371
+#: xfspaces:5396
 msgid "Background"
 msgstr ""
 
-#: xfspaces:5372
+#: xfspaces:5397
 msgid "Background with the mouse over"
 msgstr ""
 
-#: xfspaces:5373
+#: xfspaces:5398
 msgid "Font (family, style and size)"
 msgstr ""
 
-#: xfspaces:5374
+#: xfspaces:5399
 msgid "Text color"
 msgstr ""
 
-#: xfspaces:5380
+#: xfspaces:5405
 msgid ""
 "Unchecked, the option stays as in the system, except the background with the "
 "mouse over: that one is computed from the background and the text so the "
 "text stays readable."
 msgstr ""
 
-#: xfspaces:5400
+#: xfspaces:5425
 msgid "_Close"
 msgstr ""
 
-#: xfspaces:5458
+#: xfspaces:5483
 #, python-brace-format
 msgid "Open where launched: {state}."
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:730 panel-plugin/xfspaces-plugin.c:3023
-#: panel-plugin/xfspaces-plugin.c:3719
+#: panel-plugin/xfspaces-plugin.c:757 panel-plugin/xfspaces-plugin.c:3088
+#: panel-plugin/xfspaces-plugin.c:3881
 #, c-format
 msgid "Workspace %d"
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:2729
+#: panel-plugin/xfspaces-plugin.c:2794
 msgid "Workspace _shortcuts"
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:2741
+#: panel-plugin/xfspaces-plugin.c:2806
 msgid "_Workspace settings…"
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:2765
+#: panel-plugin/xfspaces-plugin.c:2830
 msgid "_Properties"
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:2831
+#: panel-plugin/xfspaces-plugin.c:2896
 #, c-format
 msgid "Always open on this workspace (now: %s)"
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:2834
+#: panel-plugin/xfspaces-plugin.c:2899
 msgid "Always open on this workspace (now: always visible)"
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:2835
+#: panel-plugin/xfspaces-plugin.c:2900
 msgid "Always open on this workspace"
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:2837
+#: panel-plugin/xfspaces-plugin.c:2902
 msgid ""
 "The application's first window will open on this workspace, even if you "
 "launch it from another one or it starts on its own at login."
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:2844
+#: panel-plugin/xfspaces-plugin.c:2909
 msgid "Always visible (on all workspaces)"
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:2845
+#: panel-plugin/xfspaces-plugin.c:2910
 msgid ""
 "This window and the ones the application opens will be shown on all "
 "workspaces. Unlike the option at the top of the menu, the application is "
 "remembered."
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:3019
+#: panel-plugin/xfspaces-plugin.c:3084
 msgid "New workspace: click to go to it, or drag a window here"
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:3502
+#: panel-plugin/xfspaces-plugin.c:3664
 msgid "New workspace: click to go to it"
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:3746
+#: panel-plugin/xfspaces-plugin.c:3908
 msgid "New workspace"
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:4309
+#: panel-plugin/xfspaces-plugin.c:4471
 msgid "Could not open the workspace settings"
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:4539 panel-plugin/xfspaces-plugin.c:4607
+#: panel-plugin/xfspaces-plugin.c:4701 panel-plugin/xfspaces-plugin.c:4769
 msgid "The xfspaces program was not found. Install it with install.sh."
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:4541
+#: panel-plugin/xfspaces-plugin.c:4703
 msgid "Could not open the xfspaces menu"
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:4609 panel-plugin/xfspaces-plugin.c:4619
+#: panel-plugin/xfspaces-plugin.c:4771 panel-plugin/xfspaces-plugin.c:4781
 msgid "Could not open the xfspaces properties"
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:4734
+#: panel-plugin/xfspaces-plugin.c:4896
 msgid "xfspaces: X11 only"
 msgstr ""
 

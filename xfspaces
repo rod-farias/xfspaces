@@ -4068,6 +4068,10 @@ PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   "single-button": False, "click-action": "next",
                   # el nombre del workspace dentro de cada miniatura
                   "miniature-names": True,
+                  # dónde va: "auto" (en un panel horizontal, arriba si cabe, si
+                  # no en línea; en uno vertical, arriba), "inline" (encima de la
+                  # miniatura; a la izquierda de los íconos), "top" o "bottom"
+                  "name-position": "auto",
                   # el fondo de pantalla de cada workspace en su miniatura
                   "miniature-wallpaper": True,
                   # vista de íconos (manda sobre miniature-view, como el botón
@@ -4092,6 +4096,8 @@ MIN_LINE_MINI = 24
 LONG_NAME = 10      # un nombre más largo no suele caber en una miniatura
 LABEL_ANGLES = [(270, _("Top to bottom")), (90, _("Bottom to top")),
                 (0, _("Horizontal"))]
+NAME_POSITIONS = [("auto", _("Automatic")), ("inline", _("Inline")),
+                  ("top", _("Above")), ("bottom", _("Below"))]
 BUTTON_WIDTH = 80   # el que se propone al activar el ancho fijo
 # Estilo personalizado de los botones (custom-style): por estado, fondo, fondo
 # con el mouse encima, letra
@@ -4353,6 +4359,22 @@ def cmd_preferences(args):
         grid.attach(numbering, 1, row, 1, 1)
         row += 1
 
+        # Dónde va el texto: en línea, arriba o abajo; automático según el
+        # alto de un panel horizontal (en uno vertical, arriba).
+        name_pos = Gtk.ComboBoxText()
+        for value, text in NAME_POSITIONS:
+            name_pos.append(value, text)
+        if not name_pos.set_active_id(conf["name-position"]):
+            name_pos.set_active_id(PAGER_DEFAULTS["name-position"])
+        name_pos.connect("changed", lambda w: panel_set(f"{base}/name-position",
+                                                        w.get_active_id()))
+        grid_row(_("Text position"), name_pos)
+        name_pos_label = grid.get_child_at(0, row - 1)
+        name_pos_label.set_tooltip_text(
+            _("Inline: over the miniature, or to the left of the icons. Automatic: above "
+              "if it fits in the panel height, inline on a thin panel; on a vertical "
+              "panel, above."))
+
         mini_bg = Gtk.Switch(active=conf["miniature-wallpaper"])
         mini_bg.connect("notify::active",
                         lambda w, _p: panel_set(f"{base}/miniature-wallpaper", w.get_active()))
@@ -4520,8 +4542,12 @@ def cmd_preferences(args):
             for w in (hide_pinned_label, hide_pinned, hide_minimized_label, hide_minimized,
                       window_menu_label, window_menu, icons_drag_label, icons_drag):
                 w.set_visible(icons)
+            # sin el nombre, el número se muestra solo
             for w in (numbering_label, numbering):
-                w.set_visible(buttons or ((miniatures or icons) and mini_names.get_active()))
+                w.set_visible(buttons or miniatures or icons)
+            for w in (name_pos_label, name_pos):
+                w.set_visible((miniatures or icons)
+                              and (mini_names.get_active() or numbering.get_active()))
             for w in (angle_label, angle):
                 w.set_visible(buttons and vertical)
             for w in (click_label, click):
@@ -4546,7 +4572,7 @@ def cmd_preferences(args):
                       icons_row_label, icons_row, hide_pinned_label, hide_pinned,
                       window_menu_label, window_menu, icons_drag_label, icons_drag,
                       hide_minimized_label, hide_minimized,
-                      numbering_label, padding_label, padding,
+                      numbering_label, padding_label, padding, name_pos_label, name_pos,
                       numbering, fixed_label, fixed, width_label, angle_label, angle,
                       attention_label, attention):
                 w.set_sensitive(pager)
@@ -4570,6 +4596,7 @@ def cmd_preferences(args):
         show_pager.connect("notify::active", sync)
         fixed.connect("notify::active", sync)
         mini_names.connect("notify::active", sync)
+        numbering.connect("notify::active", sync)
         icons_row.connect("notify::active", sync)
         rows.connect("value-changed", sync)
         box.pack_start(grid, False, False, 0)

@@ -100,7 +100,8 @@ En la vista de **íconos**:
 
 #### Opciones comunes
 
-- **Mostrar el nombre del workspace** (miniaturas e íconos) y **el número** (con los nombres, o en los botones).
+- **Mostrar el nombre del workspace** (miniaturas e íconos) y **el número** (con el nombre, solo, o en los botones).
+- **Posición del texto** (miniaturas e íconos): *En línea* (encima de la miniatura, o a la izquierda de los íconos), *Arriba*, *Abajo* o *Automático*: arriba si cabe en el alto del panel, en línea en un panel delgado; en un panel vertical, arriba.
 - **Filas** de workspaces (columnas en un panel vertical). Si no caben —cada una necesita 24 píxeles en miniaturas e íconos y 20 en botones—, se usan las que caben y el diálogo lo avisa.
 - **Separación entre workspaces:** un relleno a sus lados, propio de los botones y de la vista de íconos. Las miniaturas no llevan: miden en proporción a la pantalla.
 - **Separadores:** líneas tenues entre los workspaces y en los bordes del plugin.

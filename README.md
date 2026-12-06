@@ -100,7 +100,8 @@ In the **icons** view:
 
 #### Common options
 
-- **Show the workspace name** (miniatures and icons) and **the number** (with the names, or on the buttons).
+- **Show the workspace name** (miniatures and icons) and **the number** (with the name, alone, or on the buttons).
+- **Text position** (miniatures and icons): *Inline* (over the miniature, or to the left of the icons), *Above*, *Below*, or *Automatic*: above if it fits in the panel height, inline on a thin panel; on a vertical panel, above.
 - **Rows** of workspaces (columns on a vertical panel). If they do not fit —each needs 24 pixels for miniatures and icons and 20 for buttons—, those that fit are used and the dialog says so.
 - **Spacing between workspaces:** padding on their sides, separate for the buttons and for the icons view. Miniatures have none: they are proportional to the screen.
 - **Separators:** faint lines between the workspaces and at the edges of the plugin.
