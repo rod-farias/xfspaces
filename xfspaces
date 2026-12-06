@@ -151,6 +151,9 @@ FAKE_ACTIVE = os.environ.get("XFSPACES_FAKE_ACTIVE")   # solo para pruebas
 
 FEATURE_DEFAULTS = {"assign": True, "launch": True,
                     "wallpaper": False, "icons": False, "auto": False,
+                    # al volver a un workspace, su ventana activa vuelve a estar
+                    # encima de las siempre visibles
+                    "focus": True,
                     # el workspace de cada aplicación, solo para su primera ventana
                     "assign-first-only": True}
 # Al arrancar el daemon (al iniciar sesión), las ventanas ya abiertas de
@@ -1212,6 +1215,50 @@ def run_daemon():
             history.pop(0)
 
     screen.connect("active-workspace-changed", on_active_changed)
+
+    # ------------------------------------------------ ventana activa de cada workspace
+    # X tiene un solo orden de apilamiento: una ventana siempre visible que
+    # activas en un workspace queda encima también en los demás, y al volver,
+    # xfwm4 le deja el foco. Se anota la última ventana activa (no siempre
+    # visible) de cada workspace y, al volver a él, si lo activo es una siempre
+    # visible o nada, se activa la anotada. Si lo último que activaste ahí fue
+    # una siempre visible, se anota y se respeta; pero no justo al entrar al
+    # workspace, cuando es xfwm4 el que le deja el foco.
+    focused = {}                # workspace -> XID
+    entered = [time.time()]
+
+    def on_active_window(*_):
+        win = screen.get_active_window()
+        ws = screen.get_active_workspace()
+        if (win is None or ws is None
+                or win.get_window_type() in (Wnck.WindowType.DESKTOP, Wnck.WindowType.DOCK)):
+            return
+        if win.is_pinned() and time.time() - entered[0] < 0.5:
+            return
+        if win.is_on_workspace(ws):
+            focused[ws.get_number()] = win.get_xid()
+
+    def restore_focus(n):
+        ws = screen.get_active_workspace()
+        if not features["focus"] or ws is None or ws.get_number() != n:
+            return False
+        active = screen.get_active_window()
+        if active is not None and not active.is_pinned() and active.is_on_workspace(ws):
+            return False            # xfwm4 ya enfocó una de este workspace
+        win = Wnck.Window.get(focused.get(n, 0))
+        if win is None or win.is_minimized() or win.is_pinned() or not win.is_on_workspace(ws):
+            return False
+        win.activate(GdkX11.x11_get_server_time(time_window.get_window()))
+        return False
+
+    def on_workspace_focus(*_):
+        entered[0] = time.time()
+        ws = screen.get_active_workspace()
+        if ws is not None:
+            GLib.timeout_add(60, restore_focus, ws.get_number())
+
+    screen.connect("active-window-changed", on_active_window)
+    screen.connect("active-workspace-changed", on_workspace_focus)
     xprop = XProperty()
     used_launches = set()     # cada lanzamiento lleva solo su primera ventana
     time_window = Gtk.Invisible()
@@ -1568,6 +1615,8 @@ def cmd_status():
     print(_("Per-workspace wallpapers: {mode}").format(mode=describe_wallpaper()))
     print(_("Per-workspace desktop icons: {state}").format(state=describe_icons()))
     print(_("Automatic workspaces: {state}").format(state=describe_auto(f)))
+    print(_("Remember the active window: {state}").format(
+        state=_("on") if f["focus"] else _("off")))
     return 0 if pid else 3
 
 
@@ -2186,6 +2235,8 @@ def status_lines(active):
     lines.append(_("Per-workspace wallpapers: {mode}").format(mode=describe_wallpaper()))
     lines.append(_("Per-workspace desktop icons: {state}").format(state=describe_icons()))
     lines.append(_("Automatic workspaces: {state}").format(state=describe_auto(f)))
+    lines.append(_("Remember the active window: {state}").format(
+        state=_("on") if f["focus"] else _("off")))
     return lines + ["", _("Click for options")]
 
 
@@ -3272,6 +3323,15 @@ def cmd_preferences(args):
                                "loading. To add or remove workspaces by hand, turn this off "
                                "first: otherwise xfspaces adjusts them again."),
                              dim=True, wrap=True), False, False, 0)
+
+        box.pack_start(heading(_("Active window")), False, False, 6)
+        switch_row(box, _("Remember the active window of each workspace"), f["focus"],
+                   after(lambda on: set_feature("focus", on)))
+        box.pack_start(label(_("When you return to a workspace, the window you were using "
+                               "there gets the focus back and comes to the front, even if "
+                               "you activated an always visible window on another "
+                               "workspace in the meantime."), dim=True, wrap=True),
+                       False, False, 0)
 
     # ------------------------------------------------ Atajos
     def build_shortcuts(nb):
