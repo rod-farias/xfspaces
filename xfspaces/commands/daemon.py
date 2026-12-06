@@ -2,6 +2,7 @@
 estado del plugin del panel."""
 import sys
 
+from ..autostart import daemon_autostart
 from ..describe import (describe_actions, describe_auto, describe_icons, describe_wallpaper,
                         status_lines)
 from ..i18n import _, ngettext
@@ -38,6 +39,8 @@ def cmd_status():
     f = load_features()
     print(_("Daemon: {state}").format(
         state=_("running (pid {pid})").format(pid=pid) if pid else _("stopped")))
+    print(_("Start with the session: {state}").format(
+        state=_("on") if daemon_autostart() else _("off")))
     n = len(load_assign())
     print(ngettext("Application workspaces: {state} ({n} app)",
                    "Application workspaces: {state} ({n} apps)", n).format(

@@ -128,7 +128,7 @@ Si un nombre no cabe (en un panel vertical, con ancho fijo, en una miniatura), s
 
 | Pestaña | Qué tiene |
 |---|---|
-| **General** | xfspaces activo o en pausa, y el selector: mostrarlo, la vista y sus opciones, el ícono de xfspaces junto al selector y en la bandeja de estado |
+| **General** | xfspaces activo o en pausa, iniciarlo con la sesión, y el selector: mostrarlo, la vista y sus opciones, el ícono de xfspaces junto al selector y en la bandeja de estado |
 | **Estilo** | Los colores y la letra del selector |
 | **Aplicaciones** | El workspace de cada aplicación y abrir donde se lanzó (ver abajo) |
 | **Fondos** | Los fondos por workspace |
@@ -349,7 +349,7 @@ Detalles:
 
 ### Activar o desactivar xfspaces
 
-- **De forma permanente:** *Configuración → Sesión e inicio → Autoarranque de aplicaciones*, casilla **"xfspaces"**. El cambio rige desde el próximo inicio de sesión.
+- **De forma permanente:** *Propiedades → General → Iniciar xfspaces al iniciar sesión*, `xfspaces autostart on|off`, o la casilla **"xfspaces"** de *Configuración → Sesión e inicio → Autoarranque de aplicaciones* (las tres son la misma opción). El cambio rige desde el próximo inicio de sesión. Sin ella, xfspaces empieza en pausa: el plugin del panel sigue funcionando como selector, y *Reanudar* en el menú de xfspaces inicia lo demás.
 - **Solo en esta sesión:** *Pausar* en el menú de xfspaces, o `xfspaces stop` y `xfspaces start`.
 - **Una característica:** en el menú de xfspaces o en Propiedades, o con `xfspaces assign on|off`, `xfspaces launch on|off`, `xfspaces wallpaper off`, `xfspaces icons on|off` y `xfspaces auto on|off`.
 
@@ -359,6 +359,7 @@ Detalles:
 xfspaces status                          estado del daemon y de cada característica
 xfspaces start | stop | toggle           controla el daemon en esta sesión
 xfspaces daemon                          ejecuta el daemon en primer plano (útil para depurar)
+xfspaces autostart [on | off]            inicia xfspaces con la sesión o no
 xfspaces menu                            abre el menú de xfspaces
 xfspaces tray on | off                   muestra / oculta el ícono en la bandeja de estado del panel
 xfspaces preferences                     abre las opciones en un diálogo

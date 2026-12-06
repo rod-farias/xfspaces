@@ -37,6 +37,8 @@ Workspace actions
 Usage:
     xfspaces start | stop | toggle | status   control the daemon in this session
     xfspaces daemon                           run the daemon (Autostart)
+    xfspaces autostart [on | off]             start xfspaces with the session or
+                                              not (the Autostart entry)
     xfspaces menu                             show the menu (panel click)
     xfspaces tooltip                          show the status as text (panel
                                               plugin tooltip)

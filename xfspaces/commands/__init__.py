@@ -35,6 +35,7 @@ COMMANDS = {
     "restore": (".saved", "cmd_restore", True),
     "shortcuts": (".shortcuts", "cmd_shortcuts", True),
     "tray": ("..tray", "cmd_tray", True),
+    "autostart": ("..autostart", "cmd_autostart", True),
 }
 
 

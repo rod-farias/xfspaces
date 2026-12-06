@@ -128,7 +128,7 @@ If a name does not fit (on a vertical panel, with a fixed width, in a miniature)
 
 | Tab | What it has |
 |---|---|
-| **General** | xfspaces active or paused, and the switcher: showing it, the view and its options, the xfspaces icon next to the switcher and in the status tray |
+| **General** | xfspaces active or paused, starting it with the session, and the switcher: showing it, the view and its options, the xfspaces icon next to the switcher and in the status tray |
 | **Style** | The switcher's colors and font |
 | **Applications** | Application workspaces and open where launched (see below) |
 | **Wallpapers** | Per-workspace wallpapers |
@@ -349,7 +349,7 @@ Details:
 
 ### Turning xfspaces on or off
 
-- **Permanently:** *Settings → Session and Startup → Application Autostart*, checkbox **"xfspaces"**. The change takes effect from the next login.
+- **Permanently:** *Properties → General → Start xfspaces when logging in*, `xfspaces autostart on|off`, or the **"xfspaces"** checkbox in *Settings → Session and Startup → Application Autostart* (all three are the same setting). The change takes effect from the next login. Without it, xfspaces starts paused: the panel plugin still works as a switcher, and *Resume* in the xfspaces menu starts the rest.
 - **Only in this session:** *Pause* in the xfspaces menu, or `xfspaces stop` and `xfspaces start`.
 - **One feature:** in the xfspaces menu or in Properties, or with `xfspaces assign on|off`, `xfspaces launch on|off`, `xfspaces wallpaper off`, `xfspaces icons on|off` and `xfspaces auto on|off`.
 
@@ -359,6 +359,7 @@ Details:
 xfspaces status                          status of the daemon and each feature
 xfspaces start | stop | toggle           control the daemon in this session
 xfspaces daemon                          run the daemon in the foreground (useful for debugging)
+xfspaces autostart [on | off]            start xfspaces with the session or not
 xfspaces menu                            open the xfspaces menu
 xfspaces tray on | off                   show / hide the icon in the panel's status tray
 xfspaces preferences                     open the options in a dialog

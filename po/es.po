@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.5\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 15:59-0300\n"
+"POT-Creation-Date: 2026-12-06 16:15-0300\n"
 "PO-Revision-Date: 2026-12-05 16:00-0300\n"
 "Last-Translator: xfspaces\n"
 "Language-Team: Spanish\n"
@@ -15,50 +15,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: xfspaces/commands/daemon.py:19
-msgid "The daemon is already running."
-msgstr "El daemon ya está corriendo."
-
-#: xfspaces/commands/daemon.py:22
-msgid "Daemon started."
-msgstr "Daemon iniciado."
-
-#: xfspaces/commands/daemon.py:24
-msgid "Could not start the daemon (try: xfspaces daemon)."
-msgstr "No se pudo iniciar el daemon (prueba: xfspaces daemon)."
-
-#: xfspaces/commands/daemon.py:30
-msgid "The daemon is not running."
-msgstr "El daemon no está corriendo."
-
-#: xfspaces/commands/daemon.py:32
-msgid "Daemon stopped."
-msgstr "Daemon detenido."
-
-#: xfspaces/commands/daemon.py:39
+#: xfspaces/autostart.py:84 xfspaces/commands/daemon.py:42
 #, python-brace-format
-msgid "Daemon: {state}"
-msgstr "Daemon: {state}"
+msgid "Start with the session: {state}"
+msgstr "Inicio con la sesión: {state}"
 
-#: xfspaces/commands/daemon.py:40
-#, python-brace-format
-msgid "running (pid {pid})"
-msgstr "activo (pid {pid})"
-
-#: xfspaces/commands/daemon.py:40 xfspaces/daemon/core.py:192
-msgid "stopped"
-msgstr "detenido"
-
-#: xfspaces/commands/daemon.py:42
-#, python-brace-format
-msgid "Application workspaces: {state} ({n} app)"
-msgid_plural "Application workspaces: {state} ({n} apps)"
-msgstr[0] "Workspace de cada aplicación: {state} ({n} app)"
-msgstr[1] "Workspace de cada aplicación: {state} ({n} apps)"
-
-#: xfspaces/commands/daemon.py:44 xfspaces/commands/daemon.py:45
-#: xfspaces/commands/daemon.py:50 xfspaces/commands/daemon.py:53
-#: xfspaces/commands/daemon.py:55 xfspaces/commands/features.py:19
+#: xfspaces/autostart.py:85 xfspaces/commands/daemon.py:43
+#: xfspaces/commands/daemon.py:47 xfspaces/commands/daemon.py:48
+#: xfspaces/commands/daemon.py:53 xfspaces/commands/daemon.py:56
+#: xfspaces/commands/daemon.py:58 xfspaces/commands/features.py:19
 #: xfspaces/commands/features.py:149 xfspaces/daemon/core.py:120
 #: xfspaces/describe.py:32 xfspaces/describe.py:43 xfspaces/describe.py:95
 #: xfspaces/describe.py:100 xfspaces/describe.py:103 xfspaces/describe.py:105
@@ -66,9 +31,10 @@ msgstr[1] "Workspace de cada aplicación: {state} ({n} apps)"
 msgid "on"
 msgstr "activado"
 
-#: xfspaces/commands/daemon.py:44 xfspaces/commands/daemon.py:45
-#: xfspaces/commands/daemon.py:50 xfspaces/commands/daemon.py:53
-#: xfspaces/commands/daemon.py:55 xfspaces/commands/features.py:19
+#: xfspaces/autostart.py:85 xfspaces/commands/daemon.py:43
+#: xfspaces/commands/daemon.py:47 xfspaces/commands/daemon.py:48
+#: xfspaces/commands/daemon.py:53 xfspaces/commands/daemon.py:56
+#: xfspaces/commands/daemon.py:58 xfspaces/commands/features.py:19
 #: xfspaces/commands/features.py:149 xfspaces/daemon/core.py:120
 #: xfspaces/describe.py:12 xfspaces/describe.py:29 xfspaces/describe.py:40
 #: xfspaces/describe.py:50 xfspaces/describe.py:93 xfspaces/describe.py:95
@@ -77,46 +43,87 @@ msgstr "activado"
 msgid "off"
 msgstr "desactivado"
 
-#: xfspaces/commands/daemon.py:45 xfspaces/describe.py:94
+#: xfspaces/commands/daemon.py:20
+msgid "The daemon is already running."
+msgstr "El daemon ya está corriendo."
+
+#: xfspaces/commands/daemon.py:23
+msgid "Daemon started."
+msgstr "Daemon iniciado."
+
+#: xfspaces/commands/daemon.py:25
+msgid "Could not start the daemon (try: xfspaces daemon)."
+msgstr "No se pudo iniciar el daemon (prueba: xfspaces daemon)."
+
+#: xfspaces/commands/daemon.py:31
+msgid "The daemon is not running."
+msgstr "El daemon no está corriendo."
+
+#: xfspaces/commands/daemon.py:33
+msgid "Daemon stopped."
+msgstr "Daemon detenido."
+
+#: xfspaces/commands/daemon.py:40
+#, python-brace-format
+msgid "Daemon: {state}"
+msgstr "Daemon: {state}"
+
+#: xfspaces/commands/daemon.py:41
+#, python-brace-format
+msgid "running (pid {pid})"
+msgstr "activo (pid {pid})"
+
+#: xfspaces/commands/daemon.py:41 xfspaces/daemon/core.py:192
+msgid "stopped"
+msgstr "detenido"
+
+#: xfspaces/commands/daemon.py:45
+#, python-brace-format
+msgid "Application workspaces: {state} ({n} app)"
+msgid_plural "Application workspaces: {state} ({n} apps)"
+msgstr[0] "Workspace de cada aplicación: {state} ({n} app)"
+msgstr[1] "Workspace de cada aplicación: {state} ({n} apps)"
+
+#: xfspaces/commands/daemon.py:48 xfspaces/describe.py:94
 #, python-brace-format
 msgid "Open where launched: {state}"
 msgstr "Abrir donde se lanzó: {state}"
 
-#: xfspaces/commands/daemon.py:46 xfspaces/commands/features.py:74
+#: xfspaces/commands/daemon.py:49 xfspaces/commands/features.py:74
 #: xfspaces/commands/features.py:93 xfspaces/describe.py:96
 #, python-brace-format
 msgid "Per-workspace wallpapers: {mode}"
 msgstr "Fondos por workspace: {mode}"
 
-#: xfspaces/commands/daemon.py:47 xfspaces/commands/features.py:102
+#: xfspaces/commands/daemon.py:50 xfspaces/commands/features.py:102
 #: xfspaces/commands/features.py:119 xfspaces/describe.py:97
 #, python-brace-format
 msgid "Per-workspace desktop icons: {state}"
 msgstr "Íconos por workspace: {state}"
 
-#: xfspaces/commands/daemon.py:48 xfspaces/commands/workspaces.py:218
+#: xfspaces/commands/daemon.py:51 xfspaces/commands/workspaces.py:218
 #: xfspaces/commands/workspaces.py:226 xfspaces/describe.py:98
 #, python-brace-format
 msgid "Automatic workspaces: {state}"
 msgstr "Workspaces automáticos: {state}"
 
-#: xfspaces/commands/daemon.py:49 xfspaces/describe.py:99
+#: xfspaces/commands/daemon.py:52 xfspaces/describe.py:99
 #, python-brace-format
 msgid "Remember the active window: {state}"
 msgstr "Recordar la ventana activa: {state}"
 
-#: xfspaces/commands/daemon.py:51 xfspaces/commands/workspaces.py:235
+#: xfspaces/commands/daemon.py:54 xfspaces/commands/workspaces.py:235
 #: xfspaces/describe.py:101
 #, python-brace-format
 msgid "Workspace actions: {state}"
 msgstr "Acciones de los workspaces: {state}"
 
-#: xfspaces/commands/daemon.py:52 xfspaces/describe.py:102
+#: xfspaces/commands/daemon.py:55 xfspaces/describe.py:102
 #, python-brace-format
 msgid "Workspace name on screen: {state}"
 msgstr "Nombre del workspace en pantalla: {state}"
 
-#: xfspaces/commands/daemon.py:54 xfspaces/describe.py:104
+#: xfspaces/commands/daemon.py:57 xfspaces/describe.py:104
 #, python-brace-format
 msgid "Full screen on its own workspace: {state}"
 msgstr "Pantalla completa en su propio workspace: {state}"
@@ -286,6 +293,9 @@ msgid ""
 "    xfspaces start | stop | toggle | status   control the daemon in this "
 "session\n"
 "    xfspaces daemon                           run the daemon (Autostart)\n"
+"    xfspaces autostart [on | off]             start xfspaces with the "
+"session or\n"
+"                                              not (the Autostart entry)\n"
 "    xfspaces menu                             show the menu (panel click)\n"
 "    xfspaces tooltip                          show the status as text "
 "(panel\n"
@@ -438,6 +448,10 @@ msgstr ""
 "sesión\n"
 "    xfspaces daemon                           ejecuta el daemon "
 "(Autoarranque)\n"
+"    xfspaces autostart [on | off]             inicia xfspaces con la sesión "
+"o\n"
+"                                              no (la entrada de "
+"Autoarranque)\n"
 "    xfspaces menu                             muestra el menú (clic del "
 "panel)\n"
 "    xfspaces tooltip                          muestra el estado en texto "
@@ -1216,85 +1230,96 @@ msgstr "Agregar"
 msgid "Open application:"
 msgstr "Aplicación abierta:"
 
-#: xfspaces/preferences/general.py:21
+#: xfspaces/preferences/general.py:22
 msgid "General"
 msgstr "General"
 
-#: xfspaces/preferences/general.py:26
+#: xfspaces/preferences/general.py:27
 msgid "Opens applications on their workspace and manages wallpapers and icons."
 msgstr ""
 "Abre las aplicaciones en su workspace y administra los fondos y los íconos."
 
-#: xfspaces/preferences/general.py:28
+#: xfspaces/preferences/general.py:29
 msgid "Paused: does not move windows or manage wallpapers or icons."
 msgstr "En pausa: no mueve ventanas ni administra fondos ni íconos."
 
-#: xfspaces/preferences/general.py:36
+#: xfspaces/preferences/general.py:37
 msgid "Active"
 msgstr "Activo"
 
-#: xfspaces/preferences/general.py:48
+#: xfspaces/preferences/general.py:51
+msgid "Start xfspaces when logging in"
+msgstr "Iniciar xfspaces al iniciar sesión"
+
+#: xfspaces/preferences/general.py:54
+msgid ""
+"The same as the «xfspaces» entry in Settings → Session and Startup → "
+"Application Autostart. Without it, xfspaces starts paused: resume it from "
+"its menu when you want it."
+msgstr "Lo mismo que la entrada «xfspaces» de Configuración → Sesión e inicio → Autoarranque de aplicaciones. Sin ella, xfspaces empieza en pausa: reanúdalo desde su menú cuando lo quieras."
+
+#: xfspaces/preferences/general.py:68
 msgid "Show the icon in the status tray"
 msgstr "Mostrar el ícono en la bandeja de estado"
 
-#: xfspaces/preferences/general.py:54
+#: xfspaces/preferences/general.py:74
 #, python-brace-format
 msgid "Needs the package {package}."
 msgstr "Necesita el paquete {package}."
 
-#: xfspaces/preferences/general.py:60
+#: xfspaces/preferences/general.py:80
 msgid "Workspace switcher"
 msgstr "Selector de workspaces"
 
-#: xfspaces/preferences/general.py:78
+#: xfspaces/preferences/general.py:98
 msgid "Show the workspace switcher"
 msgstr "Mostrar el selector de workspaces"
 
-#: xfspaces/preferences/general.py:81
+#: xfspaces/preferences/general.py:101
 msgid "Buttons"
 msgstr "Botones"
 
-#: xfspaces/preferences/general.py:82
+#: xfspaces/preferences/general.py:102
 msgid "Miniatures"
 msgstr "Miniaturas"
 
-#: xfspaces/preferences/general.py:83
+#: xfspaces/preferences/general.py:103
 msgid "Window icons"
 msgstr "Íconos de las ventanas"
 
-#: xfspaces/preferences/general.py:84
+#: xfspaces/preferences/general.py:104
 msgid "Single button (the active workspace)"
 msgstr "Botón único (el workspace activo)"
 
-#: xfspaces/preferences/general.py:88
+#: xfspaces/preferences/general.py:108
 msgid "Appearance"
 msgstr "Apariencia"
 
-#: xfspaces/preferences/general.py:92
+#: xfspaces/preferences/general.py:112
 msgid "Go to the next workspace"
 msgstr "Ir al siguiente workspace"
 
-#: xfspaces/preferences/general.py:93
+#: xfspaces/preferences/general.py:113
 msgid "Show the list of workspaces"
 msgstr "Mostrar la lista de workspaces"
 
-#: xfspaces/preferences/general.py:97
+#: xfspaces/preferences/general.py:117
 msgid "On click"
 msgstr "Al hacer clic"
 
-#: xfspaces/preferences/general.py:104
+#: xfspaces/preferences/general.py:124
 msgid "Number of rows"
 msgstr "Número de filas"
 
-#: xfspaces/preferences/general.py:110
+#: xfspaces/preferences/general.py:130
 msgid "Number of columns"
 msgstr "Número de columnas"
 
-#: xfspaces/preferences/general.py:122
+#: xfspaces/preferences/general.py:142
 msgid "Show the workspace name"
 msgstr "Mostrar el nombre del workspace"
 
-#: xfspaces/preferences/general.py:134
+#: xfspaces/preferences/general.py:154
 #, python-brace-format
 msgid ""
 "Some names are long or end in a number, like «{name}». If they do not fit in "
@@ -1307,15 +1332,15 @@ msgstr ""
 "mejor nombres cortos y distintos desde el comienzo, como CASA o TRABAJO; se "
 "cambian en «Configuración de los workspaces…»."
 
-#: xfspaces/preferences/general.py:143
+#: xfspaces/preferences/general.py:163
 msgid "Show the workspace number"
 msgstr "Mostrar el número del workspace"
 
-#: xfspaces/preferences/general.py:160
+#: xfspaces/preferences/general.py:180
 msgid "Text position"
 msgstr "Posición del texto"
 
-#: xfspaces/preferences/general.py:163
+#: xfspaces/preferences/general.py:183
 msgid ""
 "Inline: over the miniature, or to the left of the icons. Automatic: above if "
 "it fits in the panel height, inline on a thin panel; on a vertical panel, "
@@ -1325,31 +1350,31 @@ msgstr ""
 "Automático: arriba si cabe en el alto del panel, en línea en un panel "
 "delgado; en un panel vertical, arriba."
 
-#: xfspaces/preferences/general.py:170
+#: xfspaces/preferences/general.py:190
 msgid "Show the wallpaper in the miniatures"
 msgstr "Mostrar el fondo de pantalla en las miniaturas"
 
-#: xfspaces/preferences/general.py:176
+#: xfspaces/preferences/general.py:196
 msgid "All icons in a single row"
 msgstr "Todos los íconos en una sola fila"
 
-#: xfspaces/preferences/general.py:182
+#: xfspaces/preferences/general.py:202
 msgid "Hide icons of always visible windows"
 msgstr "Ocultar íconos de ventanas siempre visibles"
 
-#: xfspaces/preferences/general.py:188
+#: xfspaces/preferences/general.py:208
 msgid "Hide icons of minimized windows"
 msgstr "Ocultar íconos de ventanas minimizadas"
 
-#: xfspaces/preferences/general.py:190
+#: xfspaces/preferences/general.py:210
 msgid "If not hidden, they are dimmed."
 msgstr "Si no se ocultan, se ven atenuados."
 
-#: xfspaces/preferences/general.py:195
+#: xfspaces/preferences/general.py:215
 msgid "Reserve space for icons"
 msgstr "Reservar espacio para íconos"
 
-#: xfspaces/preferences/general.py:201
+#: xfspaces/preferences/general.py:221
 msgid ""
 "Each workspace keeps room for that many icons even with fewer applications, "
 "so the switcher does not change size, nor move the rest of the panel, every "
@@ -1360,19 +1385,19 @@ msgstr ""
 "panel, cada vez que se abre o se cierra una aplicación. Solo crece cuando un "
 "workspace tiene más."
 
-#: xfspaces/preferences/general.py:205
+#: xfspaces/preferences/general.py:225
 msgid "Icons per workspace"
 msgstr "Íconos por workspace"
 
-#: xfspaces/preferences/general.py:223
+#: xfspaces/preferences/general.py:243
 msgid "Right-click on an icon: window options"
 msgstr "Clic derecho en un ícono: opciones de la ventana"
 
-#: xfspaces/preferences/general.py:229
+#: xfspaces/preferences/general.py:249
 msgid "Dragging an icon to another workspace moves its window"
 msgstr "Arrastrar un ícono a otro workspace mueve su ventana"
 
-#: xfspaces/preferences/general.py:232
+#: xfspaces/preferences/general.py:252
 msgid ""
 "Without this option an icon cannot be dragged, so a window is not moved by "
 "accident when clicking."
@@ -1380,7 +1405,7 @@ msgstr ""
 "Sin esta opción, un ícono no se puede arrastrar: así no se mueve una ventana "
 "sin querer al hacer clic."
 
-#: xfspaces/preferences/general.py:235
+#: xfspaces/preferences/general.py:255
 msgid ""
 "Minimize, maximize, move to another workspace, close… Outside the icons, "
 "right-click still opens the panel menu."
@@ -1388,27 +1413,27 @@ msgstr ""
 "Minimizar, maximizar, mover a otro workspace, cerrar… Fuera de los íconos, "
 "el clic derecho sigue abriendo el menú del panel."
 
-#: xfspaces/preferences/general.py:238
+#: xfspaces/preferences/general.py:258
 msgid "Fixed button width"
 msgstr "Ancho fijo de los botones"
 
-#: xfspaces/preferences/general.py:243
+#: xfspaces/preferences/general.py:263
 msgid "Width (pixels)"
 msgstr "Ancho (píxeles)"
 
-#: xfspaces/preferences/general.py:251
+#: xfspaces/preferences/general.py:271
 msgid "Button text"
 msgstr "Texto de los botones"
 
-#: xfspaces/preferences/general.py:267
+#: xfspaces/preferences/general.py:287
 msgid "Spacing between workspaces (pixels)"
 msgstr "Separación entre workspaces (píxeles)"
 
-#: xfspaces/preferences/general.py:294
+#: xfspaces/preferences/general.py:314
 msgid "Separators between workspaces"
 msgstr "Separadores entre los workspaces"
 
-#: xfspaces/preferences/general.py:296
+#: xfspaces/preferences/general.py:316
 msgid ""
 "A thin, faint line in the panel text color between the workspaces and at the "
 "edges of the plugin (on a horizontal panel, the left and right ones; on a "
@@ -1418,19 +1443,19 @@ msgstr ""
 "workspaces y en los bordes del plugin (en un panel horizontal, el izquierdo "
 "y el derecho; en uno vertical, el de arriba y el de abajo)."
 
-#: xfspaces/preferences/general.py:312
+#: xfspaces/preferences/general.py:332
 msgid "Switch workspaces with the mouse wheel"
 msgstr "Cambiar de workspace con la rueda del mouse"
 
-#: xfspaces/preferences/general.py:313
+#: xfspaces/preferences/general.py:333
 msgid "After the last one, go back to the first"
 msgstr "Después del último, volver al primero"
 
-#: xfspaces/preferences/general.py:314
+#: xfspaces/preferences/general.py:334
 msgid "Mark workspaces with windows that need attention"
 msgstr "Marcar los workspaces con ventanas que piden atención"
 
-#: xfspaces/preferences/general.py:317
+#: xfspaces/preferences/general.py:337
 msgid ""
 "A dot on the workspace (in the icon view, on the application's icon) when "
 "one of its windows asks for attention, for example a new message. Only on "
@@ -1440,11 +1465,11 @@ msgstr ""
 "aplicación) cuando una de sus ventanas pide atención, por ejemplo un mensaje "
 "nuevo. Solo en los workspaces que no estás viendo."
 
-#: xfspaces/preferences/general.py:331
+#: xfspaces/preferences/general.py:351
 msgid "Show the icon next to the switcher"
 msgstr "Mostrar el ícono junto al selector"
 
-#: xfspaces/preferences/general.py:377
+#: xfspaces/preferences/general.py:397
 #, python-brace-format
 msgid ""
 "On this panel ({size} pixels) {n} column fits with this appearance: that one "
@@ -1459,7 +1484,7 @@ msgstr[1] ""
 "En este panel ({size} píxeles) caben {n} columnas con esta apariencia: se "
 "usan esas."
 
-#: xfspaces/preferences/general.py:382
+#: xfspaces/preferences/general.py:402
 #, python-brace-format
 msgid ""
 "On this panel ({size} pixels) {n} row fits with this appearance: that one is "
@@ -1473,7 +1498,7 @@ msgstr[1] ""
 "En este panel ({size} píxeles) caben {n} filas con esta apariencia: se usan "
 "esas."
 
-#: xfspaces/preferences/general.py:424
+#: xfspaces/preferences/general.py:444
 msgid "Workspace settings…"
 msgstr "Configuración de los workspaces…"
 

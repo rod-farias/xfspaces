@@ -51,10 +51,11 @@ ICONS_FILE = os.path.join(CONFIG_DIR, "icons.json")
 AUTO_FILE = os.path.join(CONFIG_DIR, "auto.json")
 ACTIONS_FILE = os.path.join(CONFIG_DIR, "actions.json")
 SAVED_FILE = os.path.join(CONFIG_DIR, "saved.json")
-# La entrada de Autoarranque del ícono de la bandeja (la del daemon la crea
-# install.sh).
+# Las entradas de Autoarranque: la del daemon (la crea install.sh) y la del
+# ícono de la bandeja.
 AUTOSTART_DIR = os.environ.get("XFSPACES_AUTOSTART",
                                xdg("XDG_CONFIG_HOME", "~/.config", "autostart"))
+DAEMON_AUTOSTART = os.path.join(AUTOSTART_DIR, f"{APP}.desktop")
 TRAY_AUTOSTART = os.path.join(AUTOSTART_DIR, f"{APP}-tray.desktop")
 DESKTOPS_DIR = os.environ.get("XFSPACES_DESKTOPS",
                               xdg("XDG_DATA_HOME", "~/.local/share", APP, "desktops"))

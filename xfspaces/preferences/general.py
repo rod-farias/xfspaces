@@ -5,6 +5,7 @@ import subprocess
 from gi.repository import Gtk
 
 from .. import APP, VERSION
+from ..autostart import daemon_autostart, set_daemon_autostart
 from ..i18n import _, ngettext
 from ..process import running_pid, start_daemon, stop_daemon
 from ..settings import load_features
@@ -36,6 +37,25 @@ def build(nb, base, names):
     switch_row(box, _("Active"), active, set_active)
     show_state(active)
     box.pack_start(state, False, False, 0)
+
+    # La casilla «xfspaces» de Sesión e inicio → Autoarranque de aplicaciones.
+    autostart_note = label("", dim=True, wrap=True)
+
+    def set_autostart(on):
+        try:
+            set_daemon_autostart(on)
+            autostart_note.set_visible(False)
+        except OSError as e:
+            autostart_note.set_text(str(e))
+            autostart_note.set_visible(True)
+    autostart = switch_row(box, _("Start xfspaces when logging in"), daemon_autostart(),
+                           set_autostart)
+    autostart.get_parent().set_tooltip_text(
+        _("The same as the «xfspaces» entry in Settings → Session and Startup → "
+          "Application Autostart. Without it, xfspaces starts paused: resume it from "
+          "its menu when you want it."))
+    box.pack_start(autostart_note, False, False, 0)
+    autostart_note.set_no_show_all(True)
 
     # El ícono en la bandeja de estado: de xfspaces, no de un plugin, así que
     # está también sin el plugin del panel.

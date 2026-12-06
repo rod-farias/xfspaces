@@ -4,6 +4,10 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+### Added
+
+- *Properties → General → Start xfspaces when logging in* and `xfspaces autostart [on|off]`: the same setting as the "xfspaces" checkbox in XFCE's *Session and Startup → Application Autostart*, at hand. `xfspaces status` shows it too.
+
 ## [0.5] - 2026-12-06
 
 ### Added
