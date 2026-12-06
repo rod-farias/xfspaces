@@ -430,10 +430,21 @@ def describe_actions(f=None):
     f = f or load_features()
     if not f["actions"]:
         return _("off")
-    n = len(load_actions())
+    limit = actions_limit(f)
+    n = len([w for w in load_actions() if limit is None or w < limit])
     if not n:
         return _("on (none set)")
     return ngettext("on ({n} workspace)", "on ({n} workspaces)", n).format(n=n)
+
+
+def actions_limit(f=None):
+    """Cuántos workspaces pueden tener acciones: con los workspaces
+    automáticos, solo los fijos (los demás aparecen y desaparecen, y su
+    número no identifica nada); sin ellos, todos (None)."""
+    f = f or load_features()
+    if not f["auto"]:
+        return None
+    return load_auto()["fixed"] or max(1, len(workspace_names()))
 
 
 def describe_action(conf):
@@ -2056,7 +2067,7 @@ def run_daemon():
         return ws.get_name() if ws else ""
 
     def run_action(n, event, frm, to):
-        command = actions["conf"].get(n, {}).get(event)
+        command = actions_conf(n).get(event)
         if not command:
             return
         env = dict(os.environ, XFSPACES_WORKSPACE=str(n + 1), XFSPACES_WORKSPACE_NAME=ws_name(n),
@@ -2081,6 +2092,13 @@ def run_daemon():
                     else _("leaving"), code=code, command=command))
         GLib.child_watch_add(GLib.PRIORITY_DEFAULT, pid, done)
 
+    def actions_conf(n):
+        """Las acciones del workspace n; con los workspaces automáticos, solo
+        las de los fijos."""
+        if n is None or (features["auto"] and n >= auto_fixed()):
+            return {}
+        return actions["conf"].get(n, {})
+
     def actions_apply():
         """Aplica las acciones del workspace activo (o ninguna, si están apagadas)."""
         actions["timer"] = 0
@@ -2090,7 +2108,7 @@ def run_daemon():
             return False
         if old is not None and n is not None:
             run_action(old, "leave", old, n)
-        apply_builtins(actions["conf"].get(n, {}) if n is not None else {})
+        apply_builtins(actions_conf(n))
         actions["applied"] = n
         if n is not None:
             run_action(n, "enter", old, n)
@@ -2104,7 +2122,7 @@ def run_daemon():
     def actions_reload():
         actions["conf"] = load_actions()
         if actions["applied"] is not None:
-            apply_builtins(actions["conf"].get(actions["applied"], {}))
+            apply_builtins(actions_conf(actions["applied"]))
         return False
 
     screen.connect("active-workspace-changed", actions_changed)
@@ -2125,6 +2143,7 @@ def run_daemon():
         publish_auto()
         auto_changed()
         actions_apply()
+        actions_reload()            # los workspaces automáticos cambian cuáles tienen acciones
         return False
 
     os.makedirs(CONFIG_DIR, exist_ok=True)
@@ -2136,7 +2155,8 @@ def run_daemon():
         if "features.json" in names:
             GLib.timeout_add(100, reload_features)
         if "auto.json" in names and features["auto"]:
-            GLib.timeout_add(100, lambda: (publish_auto(), auto_check()) and False)
+            GLib.timeout_add(100, lambda: (publish_auto(), auto_check(), actions_reload())
+                             and False)
         if "actions.json" in names:
             GLib.timeout_add(100, actions_reload)
         if "wallpaper.json" in names and features["wallpaper"]:
@@ -2319,8 +2339,11 @@ def cmd_actions(args):
         return 2
     print(_("Workspace actions: {state}").format(state=describe_actions()))
     names = workspace_names()
+    limit = actions_limit()
     for n, conf in sorted(load_actions().items()):
-        print(f"  {ws_label(n, names)}: {describe_action(conf)}")
+        inactive = limit is not None and n >= limit
+        print(f"  {ws_label(n, names)}: {describe_action(conf)}"
+              + (" " + _("(inactive: not a fixed workspace)") if inactive else ""))
     return 0
 
 
@@ -4529,7 +4552,8 @@ def cmd_preferences(args):
             current = GdkX11.X11Screen.get_current_desktop(Gdk.Screen.get_default())
         except (ValueError, ImportError, TypeError):
             current = 0
-        count = max(len(names), max(conf, default=-1) + 1, 1)
+        limit = actions_limit(f)
+        count = limit if limit is not None else max(len(names), max(conf, default=-1) + 1, 1)
         ws_row = Gtk.Box(spacing=12)
         ws_row.pack_start(label(_("Workspace")), True, True, 0)
         ws_combo = Gtk.ComboBoxText(valign=Gtk.Align.CENTER)
@@ -4538,6 +4562,11 @@ def cmd_preferences(args):
         ws_combo.set_active_id(str(current if 0 <= current < count else 0))
         ws_row.pack_end(ws_combo, False, False, 0)
         details.pack_start(ws_row, False, False, 6)
+        if limit is not None:
+            details.pack_start(indented(label(ngettext(
+                "With automatic workspaces, only the fixed one has actions.",
+                "With automatic workspaces, only the {n} fixed ones have actions.",
+                limit).format(n=limit), dim=True, wrap=True)), False, False, 0)
 
         loading = [False]
         pending = [0]

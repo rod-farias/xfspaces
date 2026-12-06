@@ -12,6 +12,8 @@ Uso: test-actions.py carpeta-de-trabajo
 """
 import json
 import os
+import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -202,13 +204,16 @@ env = dict(os.environ, XFSPACES_CONFIG=CFG, XFSPACES_STATE=os.path.join(WORK, "s
            XFSPACES_NOTIFYD_CHANNEL=CHANNEL, XFSPACES_SETXKBMAP=fake, XFSPACES_MPRIS=PLAYER,
            XFSPACES_PACTL=fake_pactl, XFSPACES_WPCTL=MISSING)
 LOG = os.path.join(WORK, "log")
+# cortada con SIGTERM (timeout), la limpieza corre igual y tu daemon vuelve
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
 RUNTIME = os.path.join(WORK, "x-actions.json")
 
 
-def start_daemon(actions_on=True, **tools):
+def start_daemon(actions_on=True, auto=False, **tools):
     with open(os.path.join(CFG, "features.json"), "w") as f:
         json.dump({"assign": False, "launch": False, "wallpaper": False, "icons": False,
-                   "auto": False, "focus": False, "actions": actions_on}, f)
+                   "auto": auto, "focus": False, "actions": actions_on, "osd": False,
+                   "fullscreen": False}, f)
     d = subprocess.Popen([sys.executable, PROG, "daemon"], env=dict(env, **tools), stdout=subprocess.DEVNULL,
                          stderr=open(LOG, "a"))
     pump(1.5)
@@ -301,6 +306,62 @@ try:
     go(a)
     restored("y al salir vuelve lo que cambió")
     stop_daemon(daemon)
+
+    # con workspaces automáticos, solo los fijos tienen acciones. El daemon
+    # aislado puede cambiar la cantidad de workspaces: el tuyo se pausa en
+    # este tramo, y al final la cantidad y los nombres quedan como estaban.
+    if b == 0:
+        print("(sin el tramo de workspaces automáticos: el siguiente es el primero)")
+    else:
+        real = shutil.which("xfspaces")
+        real_env = {k: v for k, v in os.environ.items() if not k.startswith("XFSPACES_")}
+        was_running = bool(real) and subprocess.run([real, "status"], env=real_env,
+                                                    capture_output=True).returncode == 0
+        if was_running:
+            subprocess.run([real, "stop"], env=real_env, capture_output=True)
+        start_count = screen.get_workspace_count()
+        start_names = subprocess.run(["xfconf-query", "-c", "xfwm4", "-p",
+                                      "/general/workspace_names"],
+                                     capture_output=True, text=True).stdout
+        try:
+            with open(os.path.join(CFG, "auto.json"), "w") as f:
+                json.dump({"fixed": b}, f)           # b no es fijo
+            daemon = start_daemon(auto=True)
+            go(b)
+            check("con workspaces automáticos, uno que no es fijo no tiene acciones",
+                  dnd() in ("", "false") and audio() == "parlantes", f"dnd={dnd()}")
+            r = subprocess.run([sys.executable, PROG, "actions"], env=env, capture_output=True,
+                               text=True)
+            check("xfspaces actions dice que no se aplican",
+                  "inactive: not a fixed workspace" in r.stdout, r.stdout)
+            with open(os.path.join(CFG, "auto.json"), "w") as f:
+                json.dump({"fixed": b + 1}, f)       # ahora sí es fijo
+            pump(0.8)
+            check("al pasar a ser fijo, se aplican", dnd() == "true" and audio() == "audifonos",
+                  f"dnd={dnd()} audio={audio()}")
+            go(a)
+            restored("y al salir vuelve todo")
+            stop_daemon(daemon)
+        finally:
+            if daemon.poll() is None:
+                stop_daemon(daemon)
+            pump(0.3)
+            if screen.get_workspace_count() != start_count:
+                screen.change_workspace_count(start_count)
+                pump(1.0)
+            names_now = subprocess.run(["xfconf-query", "-c", "xfwm4", "-p",
+                                        "/general/workspace_names"],
+                                       capture_output=True, text=True).stdout
+            if names_now != start_names:
+                args = []
+                for name in [ln for ln in start_names.splitlines()[2:] if ln.strip()]:
+                    args += ["-t", "string", "-s", name]
+                subprocess.run(["xfconf-query", "-c", "xfwm4", "-p", "/general/workspace_names",
+                                *args], capture_output=True)
+            if was_running:
+                subprocess.run([real, "start"], env=real_env, capture_output=True)
+        check("la cantidad de workspaces quedó como estaba",
+              screen.get_workspace_count() == start_count)
 finally:
     if daemon.poll() is None:
         stop_daemon(daemon)

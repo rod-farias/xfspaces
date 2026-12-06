@@ -312,6 +312,7 @@ Cada una necesita un programa; si falta, la acción aparece desactivada en Propi
 
 Detalles:
 
+- **Con los workspaces automáticos, solo los fijos tienen acciones.** Los automáticos aparecen y desaparecen, y su número no identifica nada: Propiedades muestra solo los fijos, y las acciones guardadas de un workspace que dejó de ser fijo se conservan, pero no se aplican (`xfspaces actions` las marca como inactivas). Sin workspaces automáticos, todos pueden tener acciones.
 - **Se aplican cuando te quedas**: medio segundo después de llegar. Pasar por varios workspaces seguidos (con la rueda del mouse) no dispara nada en los que pasas.
 - **Lo que cambias tú se respeta.** Si, estando en el workspace, cambias a mano la distribución, la salida de audio o no molestar, xfspaces no lo deshace al salir.
 - Al pasar de un workspace con no molestar (o una distribución) a otro que también la tiene, se mantiene; lo de antes vuelve al llegar a uno sin ella.

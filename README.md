@@ -312,6 +312,7 @@ Each one needs a program; if it is missing, the action is disabled in Properties
 
 Details:
 
+- **With automatic workspaces, only the fixed ones have actions.** The automatic ones come and go, and their number does not identify anything: Properties only lists the fixed ones, and actions saved for a workspace that is no longer fixed are kept but not applied (`xfspaces actions` marks them as inactive). Without automatic workspaces, all of them can have actions.
 - **They apply when you stay**: half a second after arriving. Going through several workspaces in a row (with the mouse wheel) triggers nothing on the ones you pass.
 - **What you change yourself is respected.** If, while on the workspace, you switch the layout, the audio output or do not disturb by hand, xfspaces does not undo it on leaving.
 - When going from one workspace with do not disturb (or a layout) to another that has it too, it stays; the original state comes back when you reach one without it.
