@@ -19,7 +19,7 @@ import tempfile
 import time
 
 APP = "xfspaces"
-VERSION = "0.1"     # la misma que el archivo VERSION (tools/bump-version.sh cambia las dos)
+VERSION = "0.2"     # la misma que el archivo VERSION (tools/bump-version.sh cambia las dos)
 
 
 def _translation():

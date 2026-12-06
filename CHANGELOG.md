@@ -4,6 +4,8 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+## [0.2] - 2026-12-06
+
 ### Added
 
 - `xfspaces back`: goes back to the previous workspace (the daemon notes it), for a keyboard shortcut. The shortcut is listed as *Back to the previous workspace* among the workspace shortcuts. `xfspaces back --bind` gives it the first free key of Super+Tab, Super+BackSpace, Super+Escape, Ctrl+Super+Tab and Alt+Super+Tab.
@@ -51,5 +53,6 @@ First version.
 - English interface translated with gettext; Spanish translation included.
 - `install.sh` installs the program, the translations, the Autostart entry and the panel plugin, and migrates `sticky-windows` installations.
 
-[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.1...HEAD
+[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.2...HEAD
+[0.2]: https://github.com/rod-farias/xfspaces/compare/v0.1...v0.2
 [0.1]: https://github.com/rod-farias/xfspaces/releases/tag/v0.1
