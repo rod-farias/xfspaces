@@ -4,6 +4,10 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+### Changed
+
+- The code is organized in modules: the program is now `bin/xfspaces` and the `xfspaces/` package (one module per topic; the daemon, one class per feature; Properties, one module per tab), and the panel plugin is split into several files with a shared header. `install.sh` puts the package in `~/.local/lib/xfspaces/`. Nothing else changes for the user.
+
 ## [0.2] - 2026-12-06
 
 ### Added

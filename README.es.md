@@ -52,7 +52,7 @@ Desde esta carpeta:
 
 El instalador:
 
-- copia el programa a `~/.local/bin/xfspaces`;
+- copia el programa a `~/.local/bin/xfspaces` y sus módulos a `~/.local/lib/xfspaces/`;
 - instala las traducciones en `~/.local/share/locale`;
 - crea la entrada de Autoarranque `~/.config/autostart/xfspaces.desktop`, respetándola si la habías desactivado;
 - inicia el daemon en la sesión actual;
@@ -430,6 +430,16 @@ No modifica xfwm4, xfdesktop ni ningún archivo del sistema. La configuración e
 - **La carpeta `~/.local/share/xfspaces/desktops` debe estar en el mismo disco que el escritorio**; si no, xfspaces no activa los íconos por workspace.
 - **Los workspaces automáticos solo se agregan y se quitan al final.** A diferencia de GNOME, un workspace vacío en medio no se quita mientras haya workspaces usados después.
 - **Solo X11.** En una sesión Wayland no funciona.
+
+## Código
+
+- [bin/xfspaces](bin/xfspaces): el programa. Ejecuta el paquete `xfspaces`, desde `~/.local/lib/xfspaces` una vez instalado o desde esta carpeta.
+- [xfspaces/](xfspaces/): el paquete (Python), un módulo por tema:
+  - `paths.py` (dónde está cada archivo), `settings.py` (los archivos de configuración), `describe.py` (el estado en palabras), `i18n.py`;
+  - un módulo por característica que no es solo del daemon: `wallpaper.py`, `icons.py`, `renumber.py` (quitar y reordenar workspaces), `saved.py`, `shortcuts.py`, `system.py` (lo que cambian las acciones de los workspaces: no molestar, teclado, audio, reproductores);
+  - `x11.py` (libwnck y libX11), `xfconf.py`, `process.py` (el proceso del daemon), `panel.py` (Generic Monitor);
+  - [daemon/](xfspaces/daemon/): una clase por característica, que conecta sus propias señales; [commands/](xfspaces/commands/): la línea de comandos; [preferences/](xfspaces/preferences/): el diálogo de Propiedades, un módulo por pestaña; `menu.py`: el menú de xfspaces.
+- [panel-plugin/](panel-plugin/): el plugin del panel (C). `xfspaces-plugin.h` tiene lo que comparten los archivos; cada `.c` empieza diciendo qué hace, y [meson.build](meson.build) los enumera.
 
 ## Traducciones
 

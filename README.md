@@ -52,7 +52,7 @@ From this folder:
 
 The installer:
 
-- copies the program to `~/.local/bin/xfspaces`;
+- copies the program to `~/.local/bin/xfspaces` and its modules to `~/.local/lib/xfspaces/`;
 - installs the translations in `~/.local/share/locale`;
 - creates the Autostart entry `~/.config/autostart/xfspaces.desktop`, respecting it if you had turned it off;
 - starts the daemon in the current session;
@@ -430,6 +430,16 @@ It does not modify xfwm4, xfdesktop or any system file. The settings are in `~/.
 - **The `~/.local/share/xfspaces/desktops` folder must be on the same disk as the desktop**; otherwise xfspaces does not turn per-workspace desktop icons on.
 - **Automatic workspaces are only added and removed at the end.** Unlike GNOME, an empty workspace in between is not removed while there are used ones after it.
 - **X11 only.** It does not work in a Wayland session.
+
+## Code
+
+- [bin/xfspaces](bin/xfspaces): the program. It runs the `xfspaces` package, from `~/.local/lib/xfspaces` once installed or from this folder.
+- [xfspaces/](xfspaces/): the package (Python), one module per topic:
+  - `paths.py` (where each file is), `settings.py` (the settings files), `describe.py` (the state in words), `i18n.py`;
+  - one module per feature that is not only the daemon: `wallpaper.py`, `icons.py`, `renumber.py` (removing and reordering workspaces), `saved.py`, `shortcuts.py`, `system.py` (what workspace actions change: do not disturb, keyboard, audio, players);
+  - `x11.py` (libwnck and libX11), `xfconf.py`, `process.py` (the daemon process), `panel.py` (Generic Monitor);
+  - [daemon/](xfspaces/daemon/): one class per feature, which connects its own signals; [commands/](xfspaces/commands/): the command line; [preferences/](xfspaces/preferences/): the Properties dialog, one module per tab; `menu.py`: the xfspaces menu.
+- [panel-plugin/](panel-plugin/): the panel plugin (C). `xfspaces-plugin.h` has what the files share; each `.c` file starts by saying what it does, and [meson.build](meson.build) lists them.
 
 ## Translations
 

@@ -1,4 +1,18 @@
 # Solo para el objetivo "xfspaces-pot" de meson, que procesa un lenguaje (C).
 # Para regenerar el catálogo completo (también el programa Python), usa
 # po/update-pot.sh.
+panel-plugin/attention.c
+panel-plugin/backgrounds.c
+panel-plugin/buttons.c
+panel-plugin/labels.c
+panel-plugin/menus.c
+panel-plugin/mini-draw.c
+panel-plugin/mini-events.c
+panel-plugin/mini-windows.c
+panel-plugin/miniatures.c
+panel-plugin/pager.c
+panel-plugin/settings.c
+panel-plugin/single.c
+panel-plugin/status.c
+panel-plugin/style.c
 panel-plugin/xfspaces-plugin.c
