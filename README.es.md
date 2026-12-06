@@ -1,5 +1,7 @@
 # xfspaces
 
+[![CI](https://github.com/rod-farias/xfspaces/actions/workflows/ci.yml/badge.svg)](https://github.com/rod-farias/xfspaces/actions/workflows/ci.yml)
+
 [English](README.md) | **Español**
 
 Mejoras de workspaces para XFCE, sin modificar XFCE: un pequeño daemon que agrega lo que le falta al escritorio.

@@ -1,5 +1,7 @@
 # xfspaces
 
+[![CI](https://github.com/rod-farias/xfspaces/actions/workflows/ci.yml/badge.svg)](https://github.com/rod-farias/xfspaces/actions/workflows/ci.yml)
+
 **English** | [Español](README.es.md)
 
 Workspace improvements for XFCE, without modifying XFCE: a small daemon that adds what the desktop is missing.
