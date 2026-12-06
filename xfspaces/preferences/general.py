@@ -10,9 +10,9 @@ from ..process import running_pid, start_daemon, stop_daemon
 from ..settings import load_features
 from ..tray import PACKAGE as TRAY_PACKAGE
 from ..tray import set_tray, tray_available
-from .pager import (BUTTON_WIDTH, ICONS_PADDING, LABEL_ANGLES, LONG_NAME, MIN_LINE_BUTTONS,
-                    MIN_LINE_MINI, NAME_POSITIONS, PAGER_DEFAULTS, panel_get, panel_set,
-                    plugin_panel)
+from .pager import (BUTTON_WIDTH, ICONS_PADDING, ICONS_RESERVE, LABEL_ANGLES, LONG_NAME,
+                    MAX_ICONS_RESERVE, MIN_LINE_BUTTONS, MIN_LINE_MINI, NAME_POSITIONS,
+                    PAGER_DEFAULTS, panel_get, panel_set, plugin_panel)
 from .widgets import heading, indented, label, page, switch_row
 
 
@@ -189,6 +189,34 @@ def build(nb, base, names):
     hide_minimized_label = grid.get_child_at(0, row - 1)
     hide_minimized_label.set_tooltip_text(_("If not hidden, they are dimmed."))
 
+    # Lugar reservado: cada workspace mide al menos lo de tantos íconos, así
+    # el plugin no se agranda ni se achica (ni mueve lo demás del panel) con
+    # cada aplicación que se abre o se cierra.
+    reserve_label = label(_("Reserve space for icons"))
+    reserve = Gtk.Switch(active=conf["icons-reserve"] > 0, halign=Gtk.Align.END, hexpand=True)
+    grid.attach(reserve_label, 0, row, 1, 1)
+    grid.attach(reserve, 1, row, 1, 1)
+    row += 1
+    reserve_label.set_tooltip_text(
+        _("Each workspace keeps room for that many icons even with fewer applications, "
+          "so the switcher does not change size, nor move the rest of the panel, every "
+          "time an application opens or closes. It only grows when a workspace has "
+          "more."))
+    reserve_n_label = indented(label(_("Icons per workspace")))
+    reserve_n = Gtk.SpinButton.new_with_range(1, MAX_ICONS_RESERVE, 1)
+    reserve_n.set_value(conf["icons-reserve"] or ICONS_RESERVE)
+    reserve_n.set_halign(Gtk.Align.END)
+    grid.attach(reserve_n_label, 0, row, 1, 1)
+    grid.attach(reserve_n, 1, row, 1, 1)
+    row += 1
+
+    def reserve_changed(*_args):
+        panel_set(f"{base}/icons-reserve",
+                  int(reserve_n.get_value()) if reserve.get_active() else 0)
+        reserve_n.set_sensitive(reserve.get_active() and show_pager.get_active())
+    reserve.connect("notify::active", reserve_changed)
+    reserve_n.connect("value-changed", reserve_changed)
+
     window_menu = Gtk.Switch(active=conf["icons-window-menu"])
     window_menu.connect("notify::active",
                         lambda w, _p: panel_set(f"{base}/icons-window-menu", w.get_active()))
@@ -329,6 +357,7 @@ def build(nb, base, names):
         for w in (icons_row_label, icons_row):
             w.set_visible(icons and not vertical)
         for w in (hide_pinned_label, hide_pinned, hide_minimized_label, hide_minimized,
+                  reserve_label, reserve, reserve_n_label, reserve_n,
                   window_menu_label, window_menu, icons_drag_label, icons_drag):
             w.set_visible(icons)
         # sin el nombre, el número se muestra solo
@@ -360,12 +389,14 @@ def build(nb, base, names):
                   mini_names_label, mini_names, mini_bg_label, mini_bg,
                   icons_row_label, icons_row, hide_pinned_label, hide_pinned,
                   window_menu_label, window_menu, icons_drag_label, icons_drag,
-                  hide_minimized_label, hide_minimized,
+                  hide_minimized_label, hide_minimized, reserve_label, reserve,
+                  reserve_n_label,
                   numbering_label, padding_label, padding, name_pos_label, name_pos,
                   numbering, fixed_label, fixed, width_label, angle_label, angle,
                   attention_label, attention):
             w.set_sensitive(pager)
         width.set_sensitive(pager and fixed.get_active())
+        reserve_n.set_sensitive(pager and reserve.get_active())
         wrap.set_sensitive(scrolling.get_active())
         syncing = True
         show_status.set_active(conf["show-status"] or not pager)

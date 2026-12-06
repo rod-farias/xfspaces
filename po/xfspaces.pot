@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.4\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 15:44-0300\n"
+"POT-Creation-Date: 2026-12-06 15:59-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -65,7 +65,7 @@ msgstr[1] ""
 #: xfspaces/commands/features.py:149 xfspaces/daemon/core.py:120
 #: xfspaces/describe.py:32 xfspaces/describe.py:43 xfspaces/describe.py:95
 #: xfspaces/describe.py:100 xfspaces/describe.py:103 xfspaces/describe.py:105
-#: xfspaces/tray.py:199
+#: xfspaces/tray.py:210
 msgid "on"
 msgstr ""
 
@@ -76,7 +76,7 @@ msgstr ""
 #: xfspaces/describe.py:12 xfspaces/describe.py:29 xfspaces/describe.py:40
 #: xfspaces/describe.py:50 xfspaces/describe.py:93 xfspaces/describe.py:95
 #: xfspaces/describe.py:100 xfspaces/describe.py:103 xfspaces/describe.py:105
-#: xfspaces/tray.py:199
+#: xfspaces/tray.py:210
 msgid "off"
 msgstr ""
 
@@ -601,11 +601,11 @@ msgstr ""
 msgid "{name} ({when}): {apps}"
 msgstr ""
 
-#: xfspaces/describe.py:85 xfspaces/menu.py:79 xfspaces/tray.py:136
+#: xfspaces/describe.py:85 xfspaces/menu.py:79 xfspaces/tray.py:142
 msgid "xfspaces: active"
 msgstr ""
 
-#: xfspaces/describe.py:85 xfspaces/menu.py:79 xfspaces/tray.py:136
+#: xfspaces/describe.py:85 xfspaces/menu.py:79 xfspaces/tray.py:142
 msgid "xfspaces: paused"
 msgstr ""
 
@@ -1141,76 +1141,91 @@ msgid "If not hidden, they are dimmed."
 msgstr ""
 
 #: xfspaces/preferences/general.py:195
-msgid "Right-click on an icon: window options"
+msgid "Reserve space for icons"
 msgstr ""
 
 #: xfspaces/preferences/general.py:201
+msgid ""
+"Each workspace keeps room for that many icons even with fewer applications, "
+"so the switcher does not change size, nor move the rest of the panel, every "
+"time an application opens or closes. It only grows when a workspace has more."
+msgstr ""
+
+#: xfspaces/preferences/general.py:205
+msgid "Icons per workspace"
+msgstr ""
+
+#: xfspaces/preferences/general.py:223
+msgid "Right-click on an icon: window options"
+msgstr ""
+
+#: xfspaces/preferences/general.py:229
 msgid "Dragging an icon to another workspace moves its window"
 msgstr ""
 
-#: xfspaces/preferences/general.py:204
+#: xfspaces/preferences/general.py:232
 msgid ""
 "Without this option an icon cannot be dragged, so a window is not moved by "
 "accident when clicking."
 msgstr ""
 
-#: xfspaces/preferences/general.py:207
+#: xfspaces/preferences/general.py:235
 msgid ""
 "Minimize, maximize, move to another workspace, close… Outside the icons, "
 "right-click still opens the panel menu."
 msgstr ""
 
-#: xfspaces/preferences/general.py:210
+#: xfspaces/preferences/general.py:238
 msgid "Fixed button width"
 msgstr ""
 
-#: xfspaces/preferences/general.py:215
+#: xfspaces/preferences/general.py:243
 msgid "Width (pixels)"
 msgstr ""
 
-#: xfspaces/preferences/general.py:223
+#: xfspaces/preferences/general.py:251
 msgid "Button text"
 msgstr ""
 
-#: xfspaces/preferences/general.py:239
+#: xfspaces/preferences/general.py:267
 msgid "Spacing between workspaces (pixels)"
 msgstr ""
 
-#: xfspaces/preferences/general.py:266
+#: xfspaces/preferences/general.py:294
 msgid "Separators between workspaces"
 msgstr ""
 
-#: xfspaces/preferences/general.py:268
+#: xfspaces/preferences/general.py:296
 msgid ""
 "A thin, faint line in the panel text color between the workspaces and at the "
 "edges of the plugin (on a horizontal panel, the left and right ones; on a "
 "vertical one, the top and bottom ones)."
 msgstr ""
 
-#: xfspaces/preferences/general.py:284
+#: xfspaces/preferences/general.py:312
 msgid "Switch workspaces with the mouse wheel"
 msgstr ""
 
-#: xfspaces/preferences/general.py:285
+#: xfspaces/preferences/general.py:313
 msgid "After the last one, go back to the first"
 msgstr ""
 
-#: xfspaces/preferences/general.py:286
+#: xfspaces/preferences/general.py:314
 msgid "Mark workspaces with windows that need attention"
 msgstr ""
 
-#: xfspaces/preferences/general.py:289
+#: xfspaces/preferences/general.py:317
 msgid ""
 "A dot on the workspace (in the icon view, on the application's icon) when "
 "one of its windows asks for attention, for example a new message. Only on "
 "workspaces you are not viewing."
 msgstr ""
 
-#: xfspaces/preferences/general.py:303
+#: xfspaces/preferences/general.py:331
 msgid "Show the icon next to the switcher"
 msgstr ""
 
-#: xfspaces/preferences/general.py:348
+#: xfspaces/preferences/general.py:377
 #, python-brace-format
 msgid ""
 "On this panel ({size} pixels) {n} column fits with this appearance: that one "
@@ -1221,7 +1236,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: xfspaces/preferences/general.py:353
+#: xfspaces/preferences/general.py:382
 #, python-brace-format
 msgid ""
 "On this panel ({size} pixels) {n} row fits with this appearance: that one is "
@@ -1232,7 +1247,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: xfspaces/preferences/general.py:393
+#: xfspaces/preferences/general.py:424
 msgid "Workspace settings…"
 msgstr ""
 
@@ -1250,39 +1265,39 @@ msgstr ""
 msgid "_Close"
 msgstr ""
 
-#: xfspaces/preferences/pager.py:48
+#: xfspaces/preferences/pager.py:51
 msgid "Top to bottom"
 msgstr ""
 
-#: xfspaces/preferences/pager.py:48
+#: xfspaces/preferences/pager.py:51
 msgid "Bottom to top"
 msgstr ""
 
-#: xfspaces/preferences/pager.py:49
+#: xfspaces/preferences/pager.py:52
 msgid "Horizontal"
 msgstr ""
 
-#: xfspaces/preferences/pager.py:50
+#: xfspaces/preferences/pager.py:53
 msgid "Automatic"
 msgstr ""
 
-#: xfspaces/preferences/pager.py:50
+#: xfspaces/preferences/pager.py:53
 msgid "Inline"
 msgstr ""
 
-#: xfspaces/preferences/pager.py:51
+#: xfspaces/preferences/pager.py:54
 msgid "Above"
 msgstr ""
 
-#: xfspaces/preferences/pager.py:51
+#: xfspaces/preferences/pager.py:54
 msgid "Below"
 msgstr ""
 
-#: xfspaces/preferences/pager.py:58
+#: xfspaces/preferences/pager.py:63
 msgid "Active workspace"
 msgstr ""
 
-#: xfspaces/preferences/pager.py:58
+#: xfspaces/preferences/pager.py:63
 msgid "The others"
 msgstr ""
 
@@ -1715,7 +1730,7 @@ msgstr ""
 msgid "the status tray icon is already running"
 msgstr ""
 
-#: xfspaces/tray.py:198
+#: xfspaces/tray.py:209
 #, python-brace-format
 msgid "Status tray icon: {state}"
 msgstr ""
@@ -1848,93 +1863,93 @@ msgstr ""
 msgid "xfspaces: X11 only"
 msgstr ""
 
-#: install.sh:95
+#: install.sh:97
 msgid "ERROR: the panel did not close; I am not modifying it."
 msgstr ""
 
-#: install.sh:103
+#: install.sh:105
 msgid "ERROR: the panel did not start again. Run 'xfce4-panel &' by hand."
 msgstr ""
 
-#: install.sh:169
+#: install.sh:171
 #, sh-format
 msgid "xfspaces removed from the panel. Panel backup: $PANEL_BACKUP"
 msgstr ""
 
-#: install.sh:183
+#: install.sh:185
 msgid "Panel plugin: not built; packages are missing. To install them:"
 msgstr ""
 
-#: install.sh:206
+#: install.sh:208
 msgid "Panel plugin installed. Add it with ./install.sh --panel or in"
 msgstr ""
 
-#: install.sh:207
+#: install.sh:209
 msgid "Panel → Add New Items → xfspaces."
 msgstr ""
 
-#: install.sh:209
+#: install.sh:211
 msgid "Panel plugin installed."
 msgstr ""
 
-#: install.sh:267
+#: install.sh:283
 msgid "The plugin is already on the panel."
 msgstr ""
 
-#: install.sh:271
+#: install.sh:287
 #, sh-format
 msgid "Panel backup: $PANEL_BACKUP"
 msgstr ""
 
-#: install.sh:315
+#: install.sh:331
 #, sh-format
 msgid "Plugin added to $target (plugin-$new)."
 msgstr ""
 
-#: install.sh:317
+#: install.sh:333
 #, sh-format
 msgid "It replaces the XFCE switcher (plugin-$pager)."
 msgstr ""
 
-#: install.sh:333
+#: install.sh:359
 msgid "Migrating the previous installation (sticky-windows)..."
 msgstr ""
 
-#: install.sh:339
+#: install.sh:365
 #, sh-format
 msgid "list of sticky windows → $APP_CONF/sticky.json"
 msgstr ""
 
-#: install.sh:346
+#: install.sh:372
 #, sh-format
 msgid "(files remain in $OLD_CONF; I am not deleting them)"
 msgstr ""
 
-#: install.sh:359
+#: install.sh:385
 #, sh-format
 msgid ""
 "The Generic Monitor icon of xfspaces was removed from the panel: the panel "
 "plugin replaces it (./install.sh --panel). Panel backup: $PANEL_BACKUP"
 msgstr ""
 
-#: install.sh:377
+#: install.sh:404
 #, sh-format
 msgid "Uninstalled. The settings are still in $APP_CONF"
 msgstr ""
 
-#: install.sh:403
+#: install.sh:430
 msgid "Autostart was turned off; I am leaving it off."
 msgstr ""
 
-#: install.sh:412
+#: install.sh:443
 msgid "Not adding the plugin to the panel: install the packages above first."
 msgstr ""
 
-#: install.sh:417
+#: install.sh:448
 #, sh-format
 msgid "Warning: ~/.local/bin is not in your PATH; use $BIN"
 msgstr ""
 
-#: install.sh:419
+#: install.sh:450
 msgid "Done. Turn it on/off in Session and Startup → Application Autostart."
 msgstr ""

@@ -78,6 +78,7 @@ xfspaces_load_settings (Xfspaces *xs)
   GET (mini_wallpaper, "miniature-wallpaper", xfconf_channel_get_bool, DEFAULT_MINI_BG);
   GET (icon_view,   "icon-view",         xfconf_channel_get_bool, DEFAULT_ICON_VIEW);
   GET (icons_row,   "icons-single-row",  xfconf_channel_get_bool, DEFAULT_ICONS_ROW);
+  GET (icons_reserve, "icons-reserve",   xfconf_channel_get_uint, DEFAULT_ICONS_RESERVE);
   GET (hide_pinned, "icons-hide-pinned", xfconf_channel_get_bool, DEFAULT_HIDE_PINNED);
   GET (window_menu, "icons-window-menu", xfconf_channel_get_bool, DEFAULT_WINDOW_MENU);
   GET (icons_drag,  "icons-drag",        xfconf_channel_get_bool, DEFAULT_ICONS_DRAG);
@@ -132,6 +133,7 @@ xfspaces_load_settings (Xfspaces *xs)
   if (xs->icon_view)
     xs->mini_wallpaper = FALSE;
   xs->button_width = MIN (xs->button_width, MAX_BUTTON_WIDTH);
+  xs->icons_reserve = MIN (xs->icons_reserve, MAX_ICONS_RESERVE);
   if (xs->label_angle != 0 && xs->label_angle != 90)
     xs->label_angle = DEFAULT_LABEL_ANGLE;
 }

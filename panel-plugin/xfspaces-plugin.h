@@ -62,6 +62,8 @@ typedef enum { NAME_POS_AUTO, NAME_POS_INLINE, NAME_POS_TOP, NAME_POS_BOTTOM } X
  * miniature-view, como el botón único. */
 #define DEFAULT_ICON_VIEW    FALSE
 #define DEFAULT_ICONS_ROW    FALSE   /* panel horizontal: los íconos en una fila */
+#define DEFAULT_ICONS_RESERVE 0      /* espacio para tantos íconos por workspace (0: el justo) */
+#define MAX_ICONS_RESERVE    30
 #define DEFAULT_HIDE_PINNED  FALSE   /* sin las ventanas que están en todos los workspaces */
 #define DEFAULT_WINDOW_MENU  TRUE    /* clic derecho en un ícono: el menú de su ventana */
 #define DEFAULT_ICONS_DRAG   TRUE    /* arrastrar un ícono a otro workspace */
@@ -186,6 +188,9 @@ typedef struct
   gboolean         mini_wallpaper;/* el fondo de pantalla en cada miniatura */
   gboolean         icon_view;     /* vista de íconos */
   gboolean         icons_row;     /* en ella, panel horizontal: todo en una fila */
+  guint            icons_reserve; /* en ella, cada workspace con lugar para al menos
+                                   * tantos íconos: el plugin no cambia de tamaño
+                                   * al abrir o cerrar aplicaciones (0: el justo) */
   gboolean         hide_pinned;   /* y sin las ventanas siempre visibles */
   gboolean         window_menu;   /* y con el menú de la ventana en el clic derecho */
   gboolean         icons_drag;    /* y arrastrando un ícono se mueve su ventana */

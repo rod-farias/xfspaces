@@ -103,6 +103,7 @@ In a deskbar panel (a wide vertical panel), the workspaces go one below the othe
 In the **icons** view:
 
 - The size adapts to the number of applications and to the rows of icons that fit. On a horizontal panel they can all go **in a single row**: each workspace widens with its applications and the name goes on the left.
+- So that the switcher does not change size (and move the rest of the panel) every time an application opens or closes, *Reserve space for icons* keeps room for that many icons on each workspace; it only grows when a workspace has more.
 - The icons of **always visible** and **minimized** windows are shown by default and can be hidden (if not hidden, minimized ones are dimmed). Always visible ones go last in each workspace, after a faint line, with a corner marked at the bottom left (on icons of 16 pixels or more); hovering one says so. If they do not all fit, the last spot shows "+N".
 - **Right-click on an icon** opens its window's menu (minimize, move to another workspace, close…) and, at the end, *Always open on this workspace*, *Always visible (on all workspaces)*, *Workspace shortcuts*, *Workspace settings…* and *Properties*. It can be turned off.
 - **Dragging an icon** to another workspace moves its window. It can be turned off.

@@ -284,6 +284,13 @@ xfspaces_icons_row_layout (Xfspaces *xs)
       if (xfspaces_mini_icons_sep (icons))
         icons_w += MINI_ICON_SEP;
       g_array_unref (icons);
+      /* el lugar reservado: los íconos van en una línea, del tamaño que
+       * deja el alto (el mismo cálculo que xfspaces_mini_icons), y con la
+       * línea de las siempre visibles, para no crecer cuando aparece una */
+      if (xs->icons_reserve > 0 && MIN (MINI_ICON_MAX, big.height) >= MINI_ICON_MIN)
+        icons_w = MAX (icons_w, (gint) xs->icons_reserve
+                                * (MIN (MINI_ICON_MAX, big.height) + MINI_ICON_GAP)
+                                - MINI_ICON_GAP + MINI_ICON_SEP);
       if (layout != NULL)
         {
           xfspaces_mini_name_layout (xs, layout, fonts, n, form, scale, G_MAXINT / (4 * PANGO_SCALE));
@@ -340,6 +347,13 @@ xfspaces_icons_grid_length (Xfspaces *xs,
       apps = MAX (apps, (gint) icons->len);
       sep |= xfspaces_mini_icons_sep (icons);
       g_array_unref (icons);
+    }
+  /* con lugar reservado, como si cada uno tuviera al menos tantas, y la
+   * línea de las siempre visibles */
+  if (xs->icons_reserve > 0)
+    {
+      apps = MAX (apps, (gint) xs->icons_reserve);
+      sep = TRUE;
     }
 
   /* el nombre: en un panel horizontal, entero; en uno vertical, lo que

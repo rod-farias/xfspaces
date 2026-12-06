@@ -7,6 +7,7 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 ### Added
 
 - **Icon in the status tray** (off by default): the xfspaces icon in the panel's status tray (StatusNotifier, the *Status Tray Plugin*), with the xfspaces menu on click and pause/resume on middle click. It shows whether the daemon is active or paused. It is a separate process (`xfspaces tray`) with its own Autostart entry, so it works without the panel plugin. In *Properties → General* (*Show the icon in the status tray*, next to *Show the icon next to the switcher*) and `xfspaces tray on|off`. It needs the package `gir1.2-ayatanaappindicator3-0.1`.
+- Panel plugin, icons view: *Reserve space for icons* (off by default; *Properties → General*). Each workspace keeps room for that many icons (4 when turned on), so the switcher does not change size, nor move the rest of the panel, every time an application opens or closes; it only grows when a workspace has more. In a single row and in the grid.
 
 ## [0.4] - 2026-12-06
 

@@ -34,6 +34,9 @@ PAGER_DEFAULTS = {"workspace-scrolling": True, "wrap-workspaces": False,
                   "icons-window-menu": True, "icons-drag": True,
                   # y sin las ventanas minimizadas (si no, se ven atenuadas)
                   "icons-hide-minimized": False,
+                  # lugar para al menos tantos íconos por workspace, para que el
+                  # plugin no cambie de tamaño con cada aplicación (0: el justo)
+                  "icons-reserve": 0,
                   # separación a los lados de cada workspace, en píxeles (-1: la
                   # por defecto de la vista, ICONS_PADDING en la de íconos)
                   "button-padding": -1, "icons-padding": -1,
@@ -50,6 +53,8 @@ LABEL_ANGLES = [(270, _("Top to bottom")), (90, _("Bottom to top")),
 NAME_POSITIONS = [("auto", _("Automatic")), ("inline", _("Inline")),
                   ("top", _("Above")), ("bottom", _("Below"))]
 BUTTON_WIDTH = 80   # el que se propone al activar el ancho fijo
+ICONS_RESERVE = 4   # los íconos que se proponen al reservar espacio
+MAX_ICONS_RESERVE = 30     # como el plugin
 # Estilo personalizado de los botones (custom-style): por estado, fondo, fondo
 # con el mouse encima, letra
 # (tipo, tamaño y estilo, como descripción de Pango) y color de la letra. Sin
