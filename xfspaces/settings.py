@@ -18,7 +18,9 @@ FEATURE_DEFAULTS = {"assign": True, "launch": True,
                     # una ventana a pantalla completa va a su propio workspace
                     "fullscreen": False,
                     # el workspace de cada aplicación, solo para su primera ventana
-                    "assign-first-only": True}
+                    "assign-first-only": True,
+                    # el ícono de xfspaces en la bandeja de estado (xfspaces tray)
+                    "tray": False}
 
 WALLPAPER_MODES = {
     "per-workspace": _("per workspace"),

@@ -52,9 +52,10 @@ shared_module('xfspaces',
 )
 
 # El ícono de xfspaces: a color (lista de plugins, Propiedades, Autoarranque)
-# y simbólico (el estado, en el panel). install.sh también los instala, para
+# y simbólico (el estado, en el panel; en pausa, en la bandeja de estado). install.sh también los instala, para
 # el programa sin el plugin.
 install_data('icons/xfspaces.svg', 'icons/xfspaces-symbolic.svg',
+  'icons/xfspaces-paused-symbolic.svg',
   install_dir: get_option('datadir') / 'icons' / 'hicolor' / 'scalable' / 'apps')
 
 install_data('panel-plugin/xfspaces.desktop',

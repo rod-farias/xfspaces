@@ -16,6 +16,8 @@ LIB_DIR="$HOME/.local/lib/xfspaces"
 CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 APP_CONF="$CONF_DIR/xfspaces"
 AUTOSTART="$CONF_DIR/autostart/xfspaces.desktop"
+# El ícono en la bandeja de estado (xfspaces tray on), si se activó.
+TRAY_AUTOSTART="$CONF_DIR/autostart/xfspaces-tray.desktop"
 # Instalación anterior, con el nombre sticky-windows.
 OLD_BIN="$HOME/.local/bin/sticky-windows"
 OLD_CONF="$CONF_DIR/sticky-windows"
@@ -222,15 +224,29 @@ locale_install() {
 }
 
 icons_install() {
-    install -D -m 644 "$SRC_DIR/icons/xfspaces.svg" "$ICON_DIR/xfspaces.svg"
-    install -D -m 644 "$SRC_DIR/icons/xfspaces-symbolic.svg" "$ICON_DIR/xfspaces-symbolic.svg"
+    local f
+    for f in "$SRC_DIR"/icons/*.svg; do
+        install -D -m 644 "$f" "$ICON_DIR/$(basename "$f")"
+    done
     # Con un caché de íconos, GTK no vería los nuevos hasta actualizarlo.
     if [ -f "$ICON_DIR/../../icon-theme.cache" ] && command -v gtk-update-icon-cache >/dev/null; then
         gtk-update-icon-cache -q -t -f "$ICON_DIR/../.." || true
     fi
+    icons_refresh
 }
 icons_uninstall() {
-    rm -f "$ICON_DIR/xfspaces.svg" "$ICON_DIR/xfspaces-symbolic.svg"
+    local f
+    for f in "$SRC_DIR"/icons/*.svg; do
+        rm -f "$ICON_DIR/$(basename "$f")"
+    done
+    icons_refresh
+}
+
+# Los programas abiertos (el panel, su bandeja) vuelven a mirar el tema solo
+# si cambia la fecha de su carpeta: un ícono nuevo en scalable/apps no la
+# cambia, y la bandeja mostraría vacío el ícono de pausa hasta reiniciar.
+icons_refresh() {
+    touch "$ICON_DIR/../.." 2>/dev/null || true
 }
 
 locale_uninstall() {
@@ -327,6 +343,16 @@ autostart_hidden() {
     return 1
 }
 
+# Cierra el ícono de la bandeja de estado, si está abierto (sin cambiar la
+# opción: la configuración se conserva al desinstalar).
+tray_stop() {
+    local pid
+    pid=$(cat "${XDG_RUNTIME_DIR:-/tmp}/xfspaces-tray.pid" 2>/dev/null) || return 0
+    if tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q 'xfspaces tray'; then
+        kill "$pid" 2>/dev/null || true
+    fi
+}
+
 # Migra una instalación de sticky-windows: lista, respaldos, panel y Autoarranque.
 migrate_old() {
     [ -e "$OLD_BIN" ] || [ -d "$OLD_CONF" ] || [ -e "$OLD_AUTOSTART" ] || return 0
@@ -369,7 +395,8 @@ if [ "${1:-}" = "--remove" ]; then
         fi
         in_session "$BIN" stop || true
     fi
-    rm -f "$BIN" "$AUTOSTART"
+    tray_stop
+    rm -f "$BIN" "$AUTOSTART" "$TRAY_AUTOSTART"
     rm -rf "$LIB_DIR"
     plugin_uninstall
     locale_uninstall
@@ -404,6 +431,10 @@ if [ "$HIDDEN" = yes ]; then echo "$(gettext "Autostart was turned off; I am lea
 
 in_session "$BIN" stop >/dev/null
 in_session "$BIN" start
+# El ícono de la bandeja, si está activado: de nuevo, con el programa nuevo.
+if grep -q '"tray": true' "$APP_CONF/features.json" 2>/dev/null; then
+    in_session "$BIN" tray on >/dev/null || true
+fi
 
 genmon_remove
 if plugin_install "${1:-}"; then

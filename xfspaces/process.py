@@ -6,20 +6,32 @@ import sys
 import time
 
 from . import APP
-from .paths import PID_FILE, program
+from .paths import PID_FILE, TRAY_PID_FILE, program
+
+
+def _running(pid_file, command):
+    """El PID anotado en pid_file, si es un "xfspaces <command>" que sigue
+    corriendo (no otro proceso que heredó el número)."""
+    try:
+        with open(pid_file) as f:
+            pid = int(f.read().strip())
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            args = f.read().split(b"\0")
+    except (OSError, ValueError):
+        return None
+    if any(APP.encode() in a for a in args) and command.encode() in args:
+        return pid
+    return None
 
 
 def running_pid():
-    try:
-        with open(PID_FILE) as f:
-            pid = int(f.read().strip())
-        with open(f"/proc/{pid}/cmdline", "rb") as f:
-            cmdline = f.read()
-    except (OSError, ValueError):
-        return None
-    if APP.encode() in cmdline and b"daemon" in cmdline:
-        return pid
-    return None
+    """El PID del daemon, si está corriendo."""
+    return _running(PID_FILE, "daemon")
+
+
+def running_tray_pid():
+    """El PID del ícono de la bandeja de estado, si está corriendo."""
+    return _running(TRAY_PID_FILE, "tray")
 
 
 def start_daemon():

@@ -40,6 +40,9 @@ Usage:
     xfspaces menu                             show the menu (panel click)
     xfspaces tooltip                          show the status as text (panel
                                               plugin tooltip)
+    xfspaces tray on | off                    show / hide the xfspaces icon in the
+                                              panel's status tray
+    xfspaces tray                             run that icon (Autostart)
     xfspaces preferences                      show the options in a dialog
                                               (panel plugin Properties)
     xfspaces back                             go back to the previous workspace

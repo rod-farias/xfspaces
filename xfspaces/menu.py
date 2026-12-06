@@ -1,4 +1,5 @@
-"""El menú de xfspaces (clic en el ícono de estado del plugin del panel)."""
+"""El menú de xfspaces: con un clic en el ícono de estado del plugin del panel
+(xfspaces menu) o en el de la bandeja de estado (xfspaces tray)."""
 from .commands.daemon import cmd_toggle
 from .commands.features import assign_forget
 from .commands.saved import cmd_save
@@ -47,8 +48,10 @@ def shortcuts_menu(Gtk):
     return sub
 
 
-def cmd_menu():
-    gi_init()
+def build_menu(bold_titles=True):
+    """El menú, armado con el estado de ahora. Devuelve el menú y su ítem
+    Pausar/Reanudar. bold_titles: los títulos de cada sección en negrita (no
+    en la bandeja de estado, que mostraría las etiquetas)."""
     from gi.repository import Gdk, GLib, Gtk
 
     names = workspace_names()
@@ -63,7 +66,8 @@ def cmd_menu():
 
     def title(text):
         item = Gtk.MenuItem(label=text)
-        item.get_child().set_markup(f"<b>{GLib.markup_escape_text(text)}</b>")
+        if bold_titles:
+            item.get_child().set_markup(f"<b>{GLib.markup_escape_text(text)}</b>")
         item.set_sensitive(False)
         return item
 
@@ -230,6 +234,14 @@ def cmd_menu():
     keys_item.set_submenu(shortcuts_menu(Gtk))
 
     menu.show_all()
+    return menu, pause
+
+
+def cmd_menu():
+    gi_init()
+    from gi.repository import Gdk, GLib, Gtk
+
+    menu, _pause = build_menu()
     menu.connect("deactivate", lambda *_: GLib.idle_add(Gtk.main_quit))
     # Una ventana mínima bajo el puntero, para anclar el menú sin un evento de clic.
     win = Gtk.Window(type=Gtk.WindowType.POPUP)

@@ -31,10 +31,13 @@ The version is shown by `xfspaces --version` and the changes of each version are
 - XFCE in an **X11** session (it does not work on Wayland)
 - Python 3 with PyGObject and libwnck 3: packages `python3-gi` and `gir1.2-wnck-3.0`
 - For the translations: `gettext` (`msgfmt`)
+- Optional, for the icon in the status tray: `gir1.2-ayatanaappindicator3-0.1`
 - Optional, to build the panel plugin: `meson`, `ninja-build` and the `-dev` packages of xfce4-panel, libxfce4ui, xfconf, libwnck and GTK 3
 
 ```sh
 sudo apt install python3-gi gir1.2-wnck-3.0 gettext
+# icon in the status tray:
+sudo apt install gir1.2-ayatanaappindicator3-0.1
 # panel plugin:
 sudo apt install build-essential meson ninja-build \
     libxfce4panel-2.0-dev libxfce4ui-2-dev libxfconf-0-dev libwnck-3-dev libgtk-3-dev
@@ -66,7 +69,7 @@ It can be run again safely: it updates the program and does not duplicate the pl
 
 ### The xfspaces menu
 
-It opens with a click on the xfspaces icon in the panel plugin. From there you pause or resume xfspaces, turn each feature on or off, choose the wallpaper mode and forget applications. Hovering over it shows the status of each feature and each application's workspace. Every change takes effect right away, without restarting anything.
+It opens with a click on the xfspaces icon, in the panel plugin or in the status tray. From there you pause or resume xfspaces, turn each feature on or off, choose the wallpaper mode and forget applications. Hovering over it shows the status of each feature and each application's workspace. Every change takes effect right away, without restarting anything.
 
 The same options, plus the switcher's, are in **Properties** (right-click on the plugin → *Properties*, or `xfspaces preferences`).
 
@@ -76,7 +79,13 @@ A workspace switcher like XFCE's *Workspace Switcher*: a click switches workspac
 
 On its left, the xfspaces icon (four workspaces, the active one filled) shows the status: in the color of the panel's text when active, dimmed when paused. It can be hidden in *Properties → General*, except when you also hide the switcher: then the icon is the whole plugin.
 
-Its menu (right-click on the plugin; in the icons view, outside the icons) has **Properties**, **Workspace shortcuts** (see below) and **Workspace settings…**, which opens the XFCE settings to add, remove or rename workspaces.
+### The icon in the status tray
+
+The xfspaces icon can also go in the panel's status tray (the *Status Tray Plugin*, where the network and volume icons are), with or without the panel plugin. Turn it on in *Properties → General → Show the icon in the status tray* or with `xfspaces tray on`. A click opens the xfspaces menu and a middle click pauses or resumes xfspaces; the icon shows which (the active workspace filled, or four empty ones when paused). It is a small separate process (`xfspaces tray`) with its own Autostart entry, so it also starts with the session. It needs the package `gir1.2-ayatanaappindicator3-0.1`.
+
+Both icons are independent: *Show the icon next to the switcher* (the plugin's) and *Show the icon in the status tray*.
+
+The plugin's menu (right-click on the plugin; in the icons view, outside the icons) has **Properties**, **Workspace shortcuts** (see below) and **Workspace settings…**, which opens the XFCE settings to add, remove or rename workspaces.
 
 #### Views
 
@@ -118,7 +127,7 @@ If a name does not fit (on a vertical panel, with a fixed width, in a miniature)
 
 | Tab | What it has |
 |---|---|
-| **General** | xfspaces active or paused, and the switcher: showing it, the view and its options, the status icon |
+| **General** | xfspaces active or paused, and the switcher: showing it, the view and its options, the xfspaces icon next to the switcher and in the status tray |
 | **Style** | The switcher's colors and font |
 | **Applications** | Application workspaces and open where launched (see below) |
 | **Wallpapers** | Per-workspace wallpapers |
@@ -350,6 +359,7 @@ xfspaces status                          status of the daemon and each feature
 xfspaces start | stop | toggle           control the daemon in this session
 xfspaces daemon                          run the daemon in the foreground (useful for debugging)
 xfspaces menu                            open the xfspaces menu
+xfspaces tray on | off                   show / hide the icon in the panel's status tray
 xfspaces preferences                     open the options in a dialog
 xfspaces back                            go back to the previous workspace
 xfspaces back --bind                     give it a keyboard shortcut (the first free key)
@@ -435,9 +445,9 @@ It does not modify xfwm4, xfdesktop or any system file. The settings are in `~/.
   - `paths.py` (where each file is), `settings.py` (the settings files), `describe.py` (the state in words), `i18n.py`;
   - one module per feature that is not only the daemon: `wallpaper.py`, `icons.py`, `renumber.py` (removing and reordering workspaces), `saved.py`, `shortcuts.py`, `system.py` (what workspace actions change: do not disturb, keyboard, audio, players);
   - `x11.py` (libwnck and libX11), `xfconf.py`, `process.py` (the daemon process);
-  - [daemon/](xfspaces/daemon/): one class per feature, which connects its own signals; [commands/](xfspaces/commands/): the command line; [preferences/](xfspaces/preferences/): the Properties dialog, one module per tab; `menu.py`: the xfspaces menu.
+  - [daemon/](xfspaces/daemon/): one class per feature, which connects its own signals; [commands/](xfspaces/commands/): the command line; [preferences/](xfspaces/preferences/): the Properties dialog, one module per tab; `menu.py`: the xfspaces menu; `tray.py`: the icon in the status tray.
 - [panel-plugin/](panel-plugin/): the panel plugin (C). `xfspaces-plugin.h` has what the files share; each `.c` file starts by saying what it does, and [meson.build](meson.build) lists them.
-- [icons/](icons/): the xfspaces icon, in color and symbolic (the one in the panel).
+- [icons/](icons/): the xfspaces icon, in color and symbolic (the one in the panel), and the symbolic one for paused (status tray).
 
 ## Translations
 
@@ -459,6 +469,7 @@ In [tests/](tests/) (their messages are in Spanish):
 - `test-assign.py`: application workspaces and always visible applications, with an isolated daemon and its own windows (also that a window's menu does not change the list, and the `sticky.json` migration).
 - `test-icons.py`: per-workspace desktop icons on a fake desktop, with the class directly and with the full daemon (it does not touch your desktop).
 - `menu-test.py`: the xfspaces menu with simulated keyboard and mouse.
+- `test-tray.py`: the icon in the status tray, with an isolated configuration and daemon, through D-Bus as the tray sees it (icon, menu, clicks, turning it off). A second xfspaces icon appears in the tray during the test.
 - `test-launch.py`: open where launched, with an isolated daemon and its own windows, also launched from a `.desktop` as from a menu. **It switches workspaces** for a few seconds and at the end goes back to the original one.
 - `test-back.py`: `xfspaces back`, with an isolated daemon. **It switches workspaces** for a moment and at the end goes back to the original one.
 - `test-actions.py`: workspace actions, with an isolated daemon that touches nothing of yours: do not disturb goes to a test xfconf channel, the layout to a fake `setxkbmap`, the audio output to a fake `pactl` and `wpctl`, and the music to a fake player (your players are not paused). It also checks that, without those programs, their actions are not applied. **It switches workspaces** a few times and at the end goes back to the original one.

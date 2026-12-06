@@ -7,6 +7,9 @@ from gi.repository import Gtk
 from .. import APP, VERSION
 from ..i18n import _, ngettext
 from ..process import running_pid, start_daemon, stop_daemon
+from ..settings import load_features
+from ..tray import PACKAGE as TRAY_PACKAGE
+from ..tray import set_tray, tray_available
 from .pager import (BUTTON_WIDTH, ICONS_PADDING, LABEL_ANGLES, LONG_NAME, MIN_LINE_BUTTONS,
                     MIN_LINE_MINI, NAME_POSITIONS, PAGER_DEFAULTS, panel_get, panel_set,
                     plugin_panel)
@@ -33,6 +36,23 @@ def build(nb, base, names):
     switch_row(box, _("Active"), active, set_active)
     show_state(active)
     box.pack_start(state, False, False, 0)
+
+    # El ícono en la bandeja de estado: de xfspaces, no de un plugin, así que
+    # está también sin el plugin del panel.
+    tray_note = label("", dim=True, wrap=True)
+
+    def set_tray_icon(on):
+        error = set_tray(on)
+        tray_note.set_text(error or "")
+        tray_note.set_visible(bool(error))
+    tray = switch_row(box, _("Show the icon in the status tray"), load_features()["tray"],
+                      set_tray_icon)
+    box.pack_start(tray_note, False, False, 0)
+    tray_note.set_no_show_all(True)
+    if not tray_available():
+        tray.set_sensitive(tray.get_active())     # para poder apagarlo, si quedó encendido
+        tray_note.set_text(_("Needs the package {package}.").format(package=TRAY_PACKAGE))
+        tray_note.set_visible(True)
 
     if base is None:
         return
@@ -280,7 +300,7 @@ def build(nb, base, names):
             conf["show-status"] = w.get_active()
             panel_set(f"{base}/show-status", w.get_active())
     show_status.connect("notify::active", status_changed)
-    grid_row(_("Show the xfspaces status icon"), show_status)
+    grid_row(_("Show the icon next to the switcher"), show_status)
     status_label = grid.get_child_at(0, row - 1)
 
     def sync(*_args):
