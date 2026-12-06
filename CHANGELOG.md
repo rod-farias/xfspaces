@@ -4,6 +4,8 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+## [0.3] - 2026-12-06
+
 ### Changed
 
 - The code is organized in modules: the program is now `bin/xfspaces` and the `xfspaces/` package (one module per topic; the daemon, one class per feature; Properties, one module per tab), and the panel plugin is split into several files with a shared header. `install.sh` puts the package in `~/.local/lib/xfspaces/`. Nothing else changes for the user.
@@ -68,6 +70,7 @@ First version.
 - English interface translated with gettext; Spanish translation included.
 - `install.sh` installs the program, the translations, the Autostart entry and the panel plugin, and migrates `sticky-windows` installations.
 
-[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.2...HEAD
+[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.3...HEAD
+[0.3]: https://github.com/rod-farias/xfspaces/compare/v0.2...v0.3
 [0.2]: https://github.com/rod-farias/xfspaces/compare/v0.1...v0.2
 [0.1]: https://github.com/rod-farias/xfspaces/releases/tag/v0.1
