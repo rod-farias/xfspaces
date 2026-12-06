@@ -8,6 +8,10 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 - The code is organized in modules: the program is now `bin/xfspaces` and the `xfspaces/` package (one module per topic; the daemon, one class per feature; Properties, one module per tab), and the panel plugin is split into several files with a shared header. `install.sh` puts the package in `~/.local/lib/xfspaces/`. Nothing else changes for the user.
 
+### Removed
+
+- The Generic Monitor icon (`xfspaces genmon`), the indicator from before the panel plugin: the plugin's pin does the same. When updating, `install.sh` removes an xfspaces Generic Monitor from the panel (add the plugin with `./install.sh --panel`).
+
 ### Fixed
 
 - Panel plugin in a deskbar panel: only the pin was shown, as wide as the panel, and the switcher had no room. Now the workspaces go one below the other across the full width, as in a vertical panel, with horizontal text, and the pin is the size of an icon.

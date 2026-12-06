@@ -14,7 +14,6 @@ COMMANDS = {
     "stop": (".daemon", "cmd_stop", False),
     "status": (".daemon", "cmd_status", False),
     "toggle": (".daemon", "cmd_toggle", False),
-    "genmon": (".daemon", "cmd_genmon", False),
     "tooltip": (".daemon", "cmd_tooltip", False),
     "menu": ("..menu", "cmd_menu", False),
     "preferences": ("..preferences", "cmd_preferences", True),

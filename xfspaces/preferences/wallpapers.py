@@ -2,7 +2,6 @@
 from gi.repository import Gtk
 
 from ..i18n import _
-from ..panel import refresh_genmon
 from ..settings import load_features, load_wallpaper, save_wallpaper, set_wallpaper_mode, ws_label
 from .widgets import heading, indented, label, page
 
@@ -39,7 +38,6 @@ def build(nb, base, names):
                 chosen = chosen | {n} if w.get_active() else chosen - {n}
                 conf[key] = sorted(chosen)
                 save_wallpaper(conf)
-                refresh_genmon()
             check.connect("toggled", toggled)
             sub.add(check)
         return sub
@@ -54,7 +52,6 @@ def build(nb, base, names):
         if not w.get_active():
             return
         set_wallpaper_mode(mode)
-        refresh_genmon()
         current_mode[0] = mode
         update_sensitivity()
 

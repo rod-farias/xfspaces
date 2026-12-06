@@ -6,7 +6,6 @@ from gi.repository import Gtk
 
 from .. import APP, VERSION
 from ..i18n import _, ngettext
-from ..panel import refresh_genmon
 from ..process import running_pid, start_daemon, stop_daemon
 from .pager import (BUTTON_WIDTH, ICONS_PADDING, LABEL_ANGLES, LONG_NAME, MIN_LINE_BUTTONS,
                     MIN_LINE_MINI, NAME_POSITIONS, PAGER_DEFAULTS, panel_get, panel_set,
@@ -28,7 +27,6 @@ def build(nb, base, names):
     def set_active(on):
         if on != (running_pid() is not None):
             start_daemon() if on else stop_daemon()
-            refresh_genmon()
         show_state(running_pid() is not None)
 
     active = running_pid() is not None

@@ -124,7 +124,7 @@ xfspaces_status_update (Xfspaces *xs)
     return;
   xs->daemon_active = active;
 
-  /* en pausa, el mismo pin atenuado, como el ícono de Generic Monitor */
+  /* en pausa, el mismo pin atenuado (muchos temas no tienen un "unpin" distinto) */
   gtk_widget_set_opacity (xs->status_image, active ? 1.0 : STATUS_OPACITY_OFF);
   atk_object_set_name (gtk_widget_get_accessible (xs->status),
                        active ? _("xfspaces: active") : _("xfspaces: paused"));

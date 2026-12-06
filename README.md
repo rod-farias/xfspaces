@@ -31,11 +31,10 @@ The version is shown by `xfspaces --version` and the changes of each version are
 - XFCE in an **X11** session (it does not work on Wayland)
 - Python 3 with PyGObject and libwnck 3: packages `python3-gi` and `gir1.2-wnck-3.0`
 - For the translations: `gettext` (`msgfmt`)
-- Optional, for the Generic Monitor icon: `xfce4-genmon-plugin`
 - Optional, to build the panel plugin: `meson`, `ninja-build` and the `-dev` packages of xfce4-panel, libxfce4ui, xfconf, libwnck and GTK 3
 
 ```sh
-sudo apt install python3-gi gir1.2-wnck-3.0 gettext xfce4-genmon-plugin
+sudo apt install python3-gi gir1.2-wnck-3.0 gettext
 # panel plugin:
 sudo apt install build-essential meson ninja-build \
     libxfce4panel-2.0-dev libxfce4ui-2-dev libxfconf-0-dev libwnck-3-dev libgtk-3-dev
@@ -57,17 +56,17 @@ The installer:
 - creates the Autostart entry `~/.config/autostart/xfspaces.desktop`, respecting it if you had turned it off;
 - starts the daemon in the current session;
 - if the packages to build it are there, builds the panel plugin and installs it in `~/.local` (if some are missing, it says which ones and goes on with the rest);
-- with `--panel`, adds the plugin to the panel in place of the XFCE workspace switcher: in the same spot and with the same settings (if there is no switcher, it puts it at the start of the first panel). If you had the xfspaces *Generic Monitor* icon, it removes it too: the plugin replaces it. To do so it closes the panel for a moment and opens it again, and before that it saves a backup of its settings in `~/.config/xfspaces/panel-backup-*.txt`.
+- with `--panel`, adds the plugin to the panel in place of the XFCE workspace switcher: in the same spot and with the same settings (if there is no switcher, it puts it at the start of the first panel). To do so it closes the panel for a moment and opens it again, and before that it saves a backup of its settings in `~/.config/xfspaces/panel-backup-*.txt`.
 
-It can be run again safely: it updates the program and does not duplicate the plugin.
+It can be run again safely: it updates the program and does not duplicate the plugin. If you had the *Generic Monitor* icon of an earlier version (`xfspaces genmon`, which no longer exists), it removes it from the panel: the plugin replaces it.
 
-**If you had `sticky-windows` installed** (the project's former name), the installer migrates it: it keeps your list of sticky applications (they move to *Applications* as always visible), moves the panel backups and switches the panel icon to the new command.
+**If you had `sticky-windows` installed** (the project's former name), the installer migrates it: it keeps your list of sticky applications (they move to *Applications* as always visible), and moves the panel backups; its panel icon is removed, like the Generic Monitor one.
 
 ## Usage
 
 ### The xfspaces menu
 
-It opens with a click on the panel plugin's pin (or on the Generic Monitor icon, if you use it). From there you pause or resume xfspaces, turn each feature on or off, choose the wallpaper mode and forget applications. Hovering over the pin shows the status of each feature and each application's workspace. Every change takes effect right away, without restarting anything.
+It opens with a click on the panel plugin's pin. From there you pause or resume xfspaces, turn each feature on or off, choose the wallpaper mode and forget applications. Hovering over the pin shows the status of each feature and each application's workspace. Every change takes effect right away, without restarting anything.
 
 The same options, plus the switcher's, are in **Properties** (right-click on the plugin → *Properties*, or `xfspaces preferences`).
 
@@ -127,10 +126,6 @@ If a name does not fit (on a vertical panel, with a fixed width, in a miniature)
 | **Workspaces** | Automatic workspaces, the name on screen, full screen on its own workspace, and remembering the active window of each workspace (see below) |
 | **Actions** | What happens when you stay on each workspace (see below) |
 | **Shortcuts** | The workspace keyboard shortcuts, and giving them to xfspaces (see below) |
-
-### The Generic Monitor icon (optional)
-
-Before the plugin, xfspaces was handled with an icon in a *Generic Monitor*. It still works: add a Generic Monitor to the panel with the command `~/.local/bin/xfspaces genmon` and no label. It is the same pin as the plugin's: white when xfspaces is active, dimmed when paused; hovering shows the status, and a click opens the xfspaces menu.
 
 ### Application workspaces
 
@@ -439,7 +434,7 @@ It does not modify xfwm4, xfdesktop or any system file. The settings are in `~/.
 - [xfspaces/](xfspaces/): the package (Python), one module per topic:
   - `paths.py` (where each file is), `settings.py` (the settings files), `describe.py` (the state in words), `i18n.py`;
   - one module per feature that is not only the daemon: `wallpaper.py`, `icons.py`, `renumber.py` (removing and reordering workspaces), `saved.py`, `shortcuts.py`, `system.py` (what workspace actions change: do not disturb, keyboard, audio, players);
-  - `x11.py` (libwnck and libX11), `xfconf.py`, `process.py` (the daemon process), `panel.py` (Generic Monitor);
+  - `x11.py` (libwnck and libX11), `xfconf.py`, `process.py` (the daemon process);
   - [daemon/](xfspaces/daemon/): one class per feature, which connects its own signals; [commands/](xfspaces/commands/): the command line; [preferences/](xfspaces/preferences/): the Properties dialog, one module per tab; `menu.py`: the xfspaces menu.
 - [panel-plugin/](panel-plugin/): the panel plugin (C). `xfspaces-plugin.h` has what the files share; each `.c` file starts by saying what it does, and [meson.build](meson.build) lists them.
 

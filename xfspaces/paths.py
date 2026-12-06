@@ -75,8 +75,7 @@ def set_program(path):
 
 
 def program():
-    """La ruta del programa xfspaces, para volver a ejecutarlo (el daemon, el
-    menú de Generic Monitor)."""
+    """La ruta del programa xfspaces, para iniciar el daemon."""
     return _program or os.path.abspath(sys.argv[0])
 
 

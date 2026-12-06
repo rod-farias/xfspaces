@@ -1,12 +1,10 @@
-"""Comandos del daemon: start, stop, status, toggle y lo que muestran el
-plugin del panel y Generic Monitor."""
+"""Comandos del daemon: start, stop, status, toggle y el tooltip del pin del
+plugin del panel."""
 import sys
 
 from ..describe import (describe_actions, describe_auto, describe_icons, describe_wallpaper,
                         status_lines)
 from ..i18n import _, ngettext
-from ..panel import ICON, OPACITY_OFF, OPACITY_ON, refresh_genmon
-from ..paths import program
 from ..process import running_pid, start_daemon, stop_daemon
 from ..settings import load_assign, load_features
 
@@ -60,24 +58,10 @@ def cmd_status():
 
 def cmd_toggle():
     rc = cmd_stop() if running_pid() else cmd_start()
-    refresh_genmon()
     return rc
 
 
 def cmd_tooltip():
     """El tooltip del indicador de estado del plugin del panel, en texto plano."""
     print("\n".join(status_lines(running_pid() is not None)))
-    return 0
-
-
-def cmd_genmon():
-    from xml.sax.saxutils import escape
-
-    active = running_pid() is not None
-    lines = status_lines(active)
-    print(f"<icon>{ICON}</icon>")
-    print("<css>#genmon_imagebutton, .genmon_imagebutton, #genmon_image, .genmon_image "
-          f"{{ opacity: {OPACITY_ON if active else OPACITY_OFF}; }}</css>")
-    print(f"<iconclick>{escape(program())} menu</iconclick>")
-    print(f"<tool>{escape(chr(10).join(lines))}</tool>")
     return 0

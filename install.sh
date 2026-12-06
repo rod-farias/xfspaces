@@ -108,13 +108,15 @@ backup_panel() {
     $XQ -l -v > "$PANEL_BACKUP"
 }
 
-# Id del plugin genmon que ejecuta el comando dado ("<ruta> genmon"), si existe.
-genmon_plugin_id() {
-    $XQ -l -v 2>/dev/null | awk -v b="$1" '
-        $1 ~ /^\/plugins\/plugin-[0-9]+\/command$/ && index($0, b " genmon") {
-            split($1, p, "/"); sub("plugin-", "", p[3]); print p[3]; exit }'
+# Ids de los Generic Monitor que ejecutan "xfspaces genmon" (o "sticky-windows
+# genmon"): el indicador de antes del plugin del panel. El comando ya no
+# existe, así que el instalador los quita.
+genmon_ids() {
+    $XQ -l -v 2>/dev/null | awk '
+        $1 ~ /^\/plugins\/plugin-[0-9]+\/command$/ \
+            && $0 ~ /[ \/](xfspaces|sticky-windows) genmon *$/ {
+            split($1, p, "/"); sub("plugin-", "", p[3]); print p[3] }'
 }
-panel_plugin_id() { genmon_plugin_id "$BIN"; }
 
 # Nombres de los paneles (panel-1, panel-2...). /panels guarda solo los números.
 panel_names() { $XQ -p /panels 2>/dev/null | grep -E '^[0-9]+$' | sed 's/^/panel-/'; }
@@ -128,7 +130,7 @@ set_plugin_ids() {
     $XQ -p "/panels/$panel/plugin-ids" --force-array $args
 }
 
-# Ids de los plugins xfspaces (el del panel, no el genmon) agregados a algún panel.
+# Ids de los plugins xfspaces agregados a algún panel.
 xfspaces_plugin_ids() {
     $XQ -l -v 2>/dev/null | awk '$1 ~ /^\/plugins\/plugin-[0-9]+$/ && $2 == "xfspaces" {
         sub("/plugins/plugin-", "", $1); print $1 }'
@@ -158,7 +160,7 @@ remove_ids() {
 # mostraría un diálogo de error por cada uno.
 panel_remove() {
     local ids
-    ids="$(panel_plugin_id) $(xfspaces_plugin_ids)"
+    ids="$(genmon_ids) $(xfspaces_plugin_ids)"
     [ -n "${ids// /}" ] || return 0
     # shellcheck disable=SC2086
     with_panel_stopped edit_remove $ids
@@ -244,10 +246,10 @@ pager_plugin_id() {
 }
 
 # Agrega el plugin xfspaces al panel. Reemplaza al selector de XFCE (en su
-# mismo lugar y con su configuración) y al ícono de Generic Monitor de
-# xfspaces, si los hay; si no hay selector, lo pone al principio del panel-1.
+# mismo lugar y con su configuración), si lo hay; si no, lo pone al principio
+# del panel-1.
 panel_add() {
-    if [ -n "$(xfspaces_plugin_ids)" ] && [ -z "$(panel_plugin_id)" ]; then
+    if [ -n "$(xfspaces_plugin_ids)" ]; then
         echo "$(gettext "The plugin is already on the panel.")"
         return 0
     fi
@@ -256,16 +258,9 @@ panel_add() {
 }
 
 edit_add() {
-    local new pager genmon target panel ids newids key value
+    local new pager target panel ids newids key value
     backup_panel
     pager=$(pager_plugin_id)
-    genmon=$(panel_plugin_id)
-
-    if [ -n "$(xfspaces_plugin_ids)" ]; then
-        added="Plugin ya presente; quitado el ícono de Generic Monitor."
-        remove_ids "$genmon"
-        return 0
-    fi
 
     # Nuevo id: el mayor existente + 1.
     new=$($XQ -l | sed -n 's|^/plugins/plugin-\([0-9]*\)$|\1|p' | sort -n | tail -1)
@@ -302,14 +297,10 @@ edit_add() {
 
     # Ya no está en plugin-ids: solo falta borrar su configuración.
     if [ -n "$pager" ]; then $XQ -p "/plugins/plugin-$pager" -r -R; fi
-    if [ -n "$genmon" ]; then remove_ids "$genmon"; fi
 
     added=$(eval_gettext 'Plugin added to $target (plugin-$new).')
     if [ -n "$pager" ]; then
         added="$added $(eval_gettext 'It replaces the XFCE switcher (plugin-$pager).')"
-    fi
-    if [ -n "$genmon" ]; then
-        added="$added $(gettext "The Generic Monitor icon was removed.")"
     fi
 }
 
@@ -343,19 +334,15 @@ migrate_old() {
     rm -f "$OLD_BIN" "$OLD_AUTOSTART"
 }
 
-# El ícono del panel de sticky-windows pasa a ejecutar el comando nuevo.
-edit_migrate() {
-    local old
-    backup_panel
-    old=$(genmon_plugin_id "$OLD_BIN")
-    [ -n "$old" ] || return 0
-    $XQ -p "/plugins/plugin-$old/command" -s "$BIN genmon"
-}
-
-migrate_panel() {
-    [ -n "$(genmon_plugin_id "$OLD_BIN")" ] || return 0
-    with_panel_stopped edit_migrate
-    echo "  $(eval_gettext 'panel icon → $BIN genmon (backup: $PANEL_BACKUP)')"
+# Quita del panel el ícono de Generic Monitor de una versión anterior: su
+# comando (xfspaces genmon) ya no existe. Lo reemplaza el plugin del panel.
+genmon_remove() {
+    local ids
+    ids=$(genmon_ids)
+    [ -n "$ids" ] || return 0
+    # shellcheck disable=SC2086
+    with_panel_stopped edit_remove $ids
+    echo "$(eval_gettext 'The Generic Monitor icon of xfspaces was removed from the panel: the panel plugin replaces it (./install.sh --panel). Panel backup: $PANEL_BACKUP')"
 }
 
 if [ "${1:-}" = "--remove" ]; then
@@ -402,7 +389,7 @@ if [ "$HIDDEN" = yes ]; then echo "$(gettext "Autostart was turned off; I am lea
 in_session "$BIN" stop >/dev/null
 in_session "$BIN" start
 
-migrate_panel
+genmon_remove
 if plugin_install "${1:-}"; then
     if [ "${1:-}" = "--panel" ]; then panel_add; fi
 elif [ "${1:-}" = "--panel" ]; then

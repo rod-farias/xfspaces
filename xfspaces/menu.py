@@ -1,5 +1,4 @@
-"""El menú de xfspaces (clic en el pin del plugin del panel o en el ícono de
-Generic Monitor)."""
+"""El menú de xfspaces (clic en el pin del plugin del panel)."""
 from .commands.daemon import cmd_toggle
 from .commands.features import assign_forget
 from .commands.saved import cmd_save
@@ -7,7 +6,6 @@ from .commands.workspaces import cmd_new, cmd_remove
 from .describe import describe_saved
 from .i18n import _
 from .icons import desktop_dir, set_icons_feature, visible_entries
-from .panel import refresh_genmon
 from .process import running_pid
 from .saved import restore_saved
 from .settings import (WALLPAPER_MODES, load_assign, load_features, load_icons, load_saved,
@@ -72,7 +70,6 @@ def cmd_menu():
     def action(fn, *args):
         def run(*_):
             fn(*args)
-            refresh_genmon()
         return run
 
     add(title(_("xfspaces: active") if active else _("xfspaces: paused")))
@@ -84,10 +81,10 @@ def cmd_menu():
     add(title(_("Application workspaces")))
     assign = add(Gtk.CheckMenuItem(label=_("Enabled")))
     assign.set_active(f["assign"])
-    assign.connect("toggled", lambda w: (set_feature("assign", w.get_active()), refresh_genmon()))
+    assign.connect("toggled", lambda w: set_feature("assign", w.get_active()))
     launch = add(Gtk.CheckMenuItem(label=_("Open where launched")))
     launch.set_active(f["launch"])
-    launch.connect("toggled", lambda w: (set_feature("launch", w.get_active()), refresh_genmon()))
+    launch.connect("toggled", lambda w: set_feature("launch", w.get_active()))
     rules = load_assign()
     assigned = add(Gtk.MenuItem(label=_("Applications ({n})").format(n=len(rules))))
     sub = Gtk.Menu()
@@ -110,8 +107,7 @@ def cmd_menu():
         item = Gtk.RadioMenuItem(label=label, group=group)
         group = group or item
         item.set_active(mode == current)
-        item.connect("toggled", lambda w, m=mode: w.get_active()
-                     and (set_wallpaper_mode(m), refresh_genmon()))
+        item.connect("toggled", lambda w, m=mode: w.get_active() and set_wallpaper_mode(m))
         add(item)
 
     def workspace_checks(label, selected, key):
@@ -127,7 +123,6 @@ def cmd_menu():
                 chosen = chosen | {n} if w.get_active() else chosen - {n}
                 conf[key] = sorted(chosen)
                 save_wallpaper(conf)
-                refresh_genmon()
             item.connect("toggled", toggled)
         parent.set_submenu(sub)
         parent.set_sensitive(f["wallpaper"] and wp["mode"] == ("per-workspace" if key == "fixed"
@@ -147,7 +142,6 @@ def cmd_menu():
         warning = set_icons_feature(w.get_active(), wait=False)
         if warning:
             log(warning)
-        refresh_genmon()
     icons_on.connect("toggled", icons_toggled)
     common = add(Gtk.MenuItem(label=_("Shared by all workspaces")))
     sub = Gtk.Menu()
@@ -156,8 +150,7 @@ def cmd_menu():
     for name in entries[:40]:
         item = add(Gtk.CheckMenuItem(label=name), sub)
         item.set_active(name in shared)
-        item.connect("toggled", lambda w, n=name: (toggle_shared(n, w.get_active()),
-                                                   refresh_genmon()))
+        item.connect("toggled", lambda w, n=name: toggle_shared(n, w.get_active()))
     if not entries:
         add(Gtk.MenuItem(label=_("The desktop is empty")), sub).set_sensitive(False)
     common.set_submenu(sub)
@@ -168,7 +161,7 @@ def cmd_menu():
     add(title(_("Automatic workspaces")))
     auto_on = add(Gtk.CheckMenuItem(label=_("Enabled")))
     auto_on.set_active(f["auto"])
-    auto_on.connect("toggled", lambda w: (set_feature("auto", w.get_active()), refresh_genmon()))
+    auto_on.connect("toggled", lambda w: set_feature("auto", w.get_active()))
     new_item = add(Gtk.MenuItem(label=_("Go to an empty workspace")))
     new_item.connect("activate", lambda *_: cmd_new([]))
     add(Gtk.SeparatorMenuItem())

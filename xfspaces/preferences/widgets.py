@@ -1,8 +1,6 @@
 """Piezas comunes de las pestañas de Propiedades."""
 from gi.repository import GLib, Gtk
 
-from ..panel import refresh_genmon
-
 
 def label(text, dim=False, wrap=False):
     w = Gtk.Label(label=text, xalign=0)
@@ -46,11 +44,3 @@ def scrolled(child, height):
                             min_content_height=height, shadow_type=Gtk.ShadowType.IN)
     sc.add(child)
     return sc
-
-
-def after(fn):
-    """Aplica un cambio y actualiza el ícono de Generic Monitor, si lo hay."""
-    def run(*a):
-        fn(*a)
-        refresh_genmon()
-    return run

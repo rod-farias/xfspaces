@@ -80,7 +80,7 @@ def describe_saved(item):
 
 
 def status_lines(active):
-    """Estado de xfspaces para un tooltip (ícono de genmon y plugin del panel)."""
+    """Estado de xfspaces para un tooltip (el pin del plugin del panel)."""
     f = load_features()
     lines = [_("xfspaces: active") if active else _("xfspaces: paused"), ""]
     if f["assign"]:

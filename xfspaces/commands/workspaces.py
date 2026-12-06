@@ -4,7 +4,6 @@ import sys
 
 from ..describe import describe_action, describe_actions, describe_auto
 from ..i18n import _
-from ..panel import refresh_genmon
 from ..paths import PREVIOUS_FILE, RENUMBER_FILE
 from ..process import running_pid
 from ..renumber import remove_mapping, renumber_paused, renumber_resume, reorder_mapping
@@ -185,7 +184,6 @@ def cmd_remove(args):
     if renumber_paused(x, remove_mapping(count, k), {k}, count - 1):
         print(_("Removed «{name}»; its windows went to «{neighbor}».").format(
             name=name, neighbor=neighbor))
-    refresh_genmon()
     return 0
 
 
@@ -211,7 +209,6 @@ def cmd_reorder(args):
     name = ws.get_name()
     if renumber_paused(x, reorder_mapping(count, frm, to), set(), count):
         print(_("«{name}» is now workspace {n}.").format(name=name, n=to + 1))
-    refresh_genmon()
     return 0
 
 
@@ -227,14 +224,12 @@ def cmd_auto(args):
     else:
         return usage_error()
     print(_("Automatic workspaces: {state}").format(state=describe_auto()))
-    refresh_genmon()
     return 0
 
 
 def cmd_actions(args):
     if args in (["on"], ["off"]):
         set_feature("actions", args[0] == "on")
-        refresh_genmon()
     elif args:
         return usage_error()
     print(_("Workspace actions: {state}").format(state=describe_actions()))

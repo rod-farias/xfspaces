@@ -3,7 +3,6 @@ from gi.repository import Gtk
 
 from ..i18n import _
 from ..icons import IconsError, desktop_dir, set_icons_feature, visible_entries
-from ..panel import refresh_genmon
 from ..settings import load_features, load_icons, toggle_shared
 from .widgets import heading, label, page, scrolled, switch_row
 
@@ -24,7 +23,6 @@ def build(nb, base, names):
         if busy[0]:
             return
         message = set_icons_feature(on, wait=False)
-        refresh_genmon()
         if isinstance(message, IconsError):
             busy[0] = True
             sw.set_active(False)
@@ -42,8 +40,7 @@ def build(nb, base, names):
     entries = sorted(set(visible_entries(desktop_dir())) | shared, key=str.lower)
     for name in entries:
         check = Gtk.CheckButton(label=name, active=name in shared, margin_start=6)
-        check.connect("toggled", lambda w, n=name: (toggle_shared(n, w.get_active()),
-                                                    refresh_genmon()))
+        check.connect("toggled", lambda w, n=name: toggle_shared(n, w.get_active()))
         common.add(check)
     placeholder = label(_("The desktop is empty"), dim=True)
     placeholder.set_margin_start(6)

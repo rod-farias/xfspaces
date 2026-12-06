@@ -16,7 +16,7 @@
  * ocultar (show-pager); entonces el pin se muestra siempre.
  *
  * "Propiedades" abre "xfspaces preferences": las opciones de xfspaces (las
- * del menú del ícono de Generic Monitor) y las de este selector. El diálogo
+ * del menú del pin) y las de este selector. El diálogo
  * escribe en xfconf y el plugin se actualiza al ver el cambio.
  *
  * Solo X11, como xfspaces (usa libwnck).

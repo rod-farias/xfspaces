@@ -4,9 +4,8 @@ from gi.repository import Gtk
 
 from ..commands.features import assign_set
 from ..i18n import _
-from ..panel import refresh_genmon
 from ..settings import STICKY, load_assign, load_features, save_assign, set_feature, ws_label
-from .widgets import after, heading, indented, label, page, scrolled, switch_row
+from .widgets import heading, indented, label, page, scrolled, switch_row
 
 
 def open_apps():
@@ -38,7 +37,7 @@ def build(nb, base, names):
                            "view). Checking «Always on Visible Workspace» in a window's "
                            "menu applies only to that window."), dim=True, wrap=True),
                    False, False, 0)
-    switch_row(box, _("Enabled"), f["assign"], after(lambda on: set_feature("assign", on)))
+    switch_row(box, _("Enabled"), f["assign"], lambda on: set_feature("assign", on))
 
     # Solo la primera ventana: desmarcarlo lleva también las ventanas que abras
     # a propósito en otro workspace; se pide confirmar y queda una advertencia.
@@ -94,12 +93,11 @@ def build(nb, base, names):
                 reverting[0] = False
                 return
         set_feature("assign-first-only", w.get_active())
-        refresh_genmon()
         first_warning.set_visible(not w.get_active())
         first_desc.set_visible(w.get_active())
     first_only.connect("notify::active", first_only_changed)
     switch_row(box, _("Open where launched"), f["launch"],
-               after(lambda on: set_feature("launch", on)))
+               lambda on: set_feature("launch", on))
     box.pack_start(indented(label(
         _("If you launch an application and switch workspaces while it loads, its window "
           "opens on the workspace where you launched it (not the one you are viewing). "
@@ -138,15 +136,13 @@ def build(nb, base, names):
         line = Gtk.Box(spacing=12, border_width=4)
         line.pack_start(label(rule["name"]), True, True, 6)
         combo = workspace_combo(rule["workspace"])
-        combo.connect("changed", lambda w: (
-            assign_set(key, rule["name"], combo_target(w)), refresh_genmon()))
+        combo.connect("changed", lambda w: assign_set(key, rule["name"], combo_target(w)))
         button = Gtk.Button(label=_("Forget"))
 
         def forget(_b):
             rules = load_assign()
             rules.pop(key, None)
             save_assign(rules)
-            refresh_genmon()
             listbox.remove(row)
             rows.pop(key, None)
             fill_apps()

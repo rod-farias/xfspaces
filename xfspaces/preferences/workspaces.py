@@ -3,9 +3,8 @@ pantalla, la pantalla completa y la ventana activa."""
 from gi.repository import Gtk
 
 from ..i18n import _
-from ..panel import refresh_genmon
 from ..settings import load_auto, load_features, save_auto, set_feature
-from .widgets import after, heading, label, page, switch_row
+from .widgets import heading, label, page, switch_row
 
 
 def build(nb, base, names):
@@ -20,7 +19,6 @@ def build(nb, base, names):
 
     def set_on(on):
         set_feature("auto", on)
-        refresh_genmon()
         fixed_row.set_sensitive(on)
     switch_row(box, _("Enabled"), f["auto"], set_on)
 
@@ -31,7 +29,7 @@ def build(nb, base, names):
     fixed.set_value(current)
     fixed.set_valign(Gtk.Align.CENTER)
     fixed.connect("value-changed",
-                  lambda w: (save_auto({"fixed": int(w.get_value())}), refresh_genmon()))
+                  lambda w: save_auto({"fixed": int(w.get_value())}))
     fixed_row.pack_end(fixed, False, False, 0)
     fixed_row.set_sensitive(f["auto"])
     box.pack_start(fixed_row, False, False, 0)
@@ -49,11 +47,11 @@ def build(nb, base, names):
 
     box.pack_start(heading(_("When switching")), False, False, 6)
     switch_row(box, _("Show the workspace name on screen"), f["osd"],
-               after(lambda on: set_feature("osd", on)))
+               lambda on: set_feature("osd", on))
     box.pack_start(label(_("For a moment, in the middle of the screen, with a dot for each "
                            "workspace."), dim=True, wrap=True), False, False, 0)
     switch_row(box, _("Full screen windows go to their own workspace"), f["fullscreen"],
-               after(lambda on: set_feature("fullscreen", on)))
+               lambda on: set_feature("fullscreen", on))
     box.pack_start(label(_("Like on macOS: a window that goes full screen moves to an "
                            "empty workspace at the end, and you go with it; when it "
                            "leaves full screen, it comes back. If it was alone on its "
@@ -62,7 +60,7 @@ def build(nb, base, names):
 
     box.pack_start(heading(_("Active window")), False, False, 6)
     switch_row(box, _("Remember the active window of each workspace"), f["focus"],
-               after(lambda on: set_feature("focus", on)))
+               lambda on: set_feature("focus", on))
     box.pack_start(label(_("When you return to a workspace, the window you were using "
                            "there gets the focus back and comes to the front, even if "
                            "you activated an always visible window on another "

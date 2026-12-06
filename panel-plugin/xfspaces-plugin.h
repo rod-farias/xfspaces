@@ -116,7 +116,7 @@ enum { BG_IMAGE_NONE, BG_IMAGE_CENTERED, BG_IMAGE_TILED, BG_IMAGE_STRETCHED,
 enum { STYLE_ACTIVE, STYLE_INACTIVE, N_STYLE_STATES };
 enum { STYLE_BACKGROUND, STYLE_HOVER, STYLE_FONT, STYLE_COLOR, N_STYLE_ATTRS };
 
-/* El pin de estado, el mismo del ícono de Generic Monitor. */
+/* El pin de estado. */
 #define STATUS_ICON          "view-pin-symbolic"
 #define STATUS_DESKBAR_SIZE  24      /* el pin, en el modo escritorio (deskbar) */
 #define STATUS_OPACITY_OFF   0.35

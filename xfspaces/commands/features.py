@@ -5,7 +5,6 @@ import sys
 from ..describe import describe_icons, describe_wallpaper
 from ..i18n import _
 from ..icons import DesktopIcons, IconsError, desktop_dir, set_icons_feature, visible_entries
-from ..panel import refresh_genmon
 from ..process import running_pid
 from ..settings import (STICKY, WALLPAPER_MODES, load_assign, load_features, load_icons,
                         parse_workspaces, save_assign, save_icons, set_feature, set_wallpaper_mode,
@@ -18,7 +17,6 @@ def cmd_assign(args):
         set_feature("assign", args[0] == "on")
         print(_("Application workspaces: {state}.").format(
             state=_("on") if args[0] == "on" else _("off")))
-        refresh_genmon()
         return 0
     if args == ["list"]:
         rules = load_assign()
@@ -55,7 +53,6 @@ def assign_set(key, name, ws):
     rules = load_assign()
     rules[key] = {"name": rules.get(key, {}).get("name") or name, "workspace": ws}
     save_assign(rules)
-    refresh_genmon()
 
 
 def assign_forget(target):
@@ -69,7 +66,6 @@ def assign_forget(target):
     for k in matches:
         print(_("Forgotten: {app}").format(app=rules.pop(k)["name"]))
     save_assign(rules)
-    refresh_genmon()
     return 0
 
 
@@ -97,7 +93,6 @@ def cmd_wallpaper(args):
     print(_("Per-workspace wallpapers: {mode}").format(mode=describe_wallpaper()))
     if not running_pid():
         print(_("Warning: the daemon is not running (xfspaces start)."))
-    refresh_genmon()
     return 0
 
 
@@ -124,7 +119,6 @@ def cmd_icons(args):
         print(_("Per-workspace desktop icons: {state}").format(state=describe_icons()))
         if warning:
             print(warning)
-        refresh_genmon()
         return 0
     if len(args) == 2 and args[0] in ("share", "unshare"):
         name = args[1].rstrip("/")
@@ -143,7 +137,6 @@ def cmd_icons(args):
             conf["shared"].remove(name)
             print(_("'{name}' stays on the current workspace.").format(name=name))
         save_icons(conf)
-        refresh_genmon()
         return 0
     return usage_error()
 
@@ -154,5 +147,4 @@ def cmd_launch(args):
     set_feature("launch", args[0] == "on")
     print(_("Open where launched: {state}.").format(
         state=_("on") if args[0] == "on" else _("off")))
-    refresh_genmon()
     return 0

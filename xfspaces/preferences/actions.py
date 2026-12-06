@@ -2,7 +2,6 @@
 from gi.repository import Gdk, GLib, Gtk
 
 from ..i18n import _, ngettext
-from ..panel import refresh_genmon
 from ..settings import (actions_limit, load_actions, load_features, save_actions, set_feature,
                         ws_label)
 from ..system import action_support, audio_sinks, parse_layout, xkb_layouts
@@ -22,7 +21,6 @@ def build(nb, base, names):
 
     def set_on(on):
         set_feature("actions", on)
-        refresh_genmon()
         details.set_sensitive(on)
     switch_row(box, _("Enabled"), f["actions"], set_on)
 
@@ -74,7 +72,6 @@ def build(nb, base, names):
             all_conf.pop(editing[0], None)
         if all_conf != load_actions():
             save_actions(all_conf)
-            refresh_genmon()
         return False
 
     def save_later(*_):
