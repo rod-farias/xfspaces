@@ -11,9 +11,10 @@ Mejoras de workspaces para XFCE, sin modificar XFCE: un pequeño daemon que agre
 - **Volver al workspace anterior.** `xfspaces back`, en un atajo de teclado, te lleva al workspace en que estabas antes; si lo vuelves a apretar, de vuelta a donde estabas.
 - **Íconos por workspace.** XFCE muestra los mismos archivos en el escritorio de todos los workspaces. Con xfspaces, cada workspace tiene los suyos: lo que dejas en el escritorio de CASA no aparece en TRABAJO.
 - **Workspaces automáticos.** Siempre hay un workspace vacío al final, que el selector muestra como "+": cuando lo usas, aparece otro, y los vacíos que sobran se quitan. Tus primeros workspaces (CASA, TRABAJO…) quedan fijos.
+- **Acciones de los workspaces.** Al quedarte en un workspace: no molestar, una distribución del teclado, una salida de audio, pausar la música, o tus propios comandos al entrar y al salir. Todo salvo los comandos vuelve a como estaba al salir.
 - **La ventana activa de cada workspace.** Al volver a un workspace, la ventana que usabas ahí recupera el foco, aunque mientras tanto hayas activado en otro una ventana siempre visible (que si no quedaría encima, tapándola).
 
-Cada característica se activa por separado. El workspace de cada aplicación, abrir donde se lanzó y la ventana activa de cada workspace vienen activados; los fondos y los íconos por workspace, y los workspaces automáticos, desactivados.
+Cada característica se activa por separado. El workspace de cada aplicación, abrir donde se lanzó, la ventana activa de cada workspace y las acciones de los workspaces vienen activados (las acciones no hacen nada hasta que eliges alguna); los fondos y los íconos por workspace, y los workspaces automáticos, desactivados.
 
 La interfaz está escrita en inglés y traducida con gettext; sigue el idioma de tu escritorio (ver [Traducciones](#traducciones)).
 
@@ -115,6 +116,7 @@ Si un nombre no cabe (en un panel vertical, con ancho fijo, en una miniatura), s
 | **Fondos** | Los fondos por workspace |
 | **Íconos** | Los íconos del escritorio por workspace |
 | **Workspaces** | Los workspaces automáticos (ver abajo) y recordar la ventana activa de cada workspace |
+| **Acciones** | Lo que pasa al quedarte en cada workspace (ver abajo) |
 | **Atajos** | Los atajos de teclado de los workspaces (ver abajo) |
 
 ### El ícono de Generic Monitor (opcional)
@@ -247,6 +249,37 @@ X tiene un solo orden de apilamiento para todos los workspaces: una ventana siem
 
 Viene activado; para desactivarlo, *Propiedades → Workspaces → Recordar la ventana activa de cada workspace*.
 
+### Acciones de los workspaces
+
+En *Propiedades → Acciones*, elige un workspace y lo que pasa cuando te quedas en él:
+
+| Acción | Al entrar | Al salir |
+|--------|-----------|----------|
+| **No molestar** | Las notificaciones no se muestran (quedan en el registro de notificaciones) | Vuelve a como estaba |
+| **Pausar la música y los videos** | Los reproductores compatibles con MPRIS (Spotify, VLC, el navegador…) se pausan | Los que pausó xfspaces siguen, si no los tocaste |
+| **Distribución del teclado** | Su código, como `us`, `es` o `us(intl)` con una variante | Vuelve a como estaba |
+| **Salida de audio** | La que elijas (si está conectada: por ejemplo, unos audífonos) | Vuelve a como estaba |
+| **Tus propios comandos** | El comando *Al entrar* | El comando *Al salir* |
+
+Cada una necesita un programa; si falta, la acción aparece desactivada en Propiedades y dice qué hace falta:
+
+| Acción | Necesita |
+|--------|----------|
+| No molestar | xfce4-notifyd (las notificaciones de XFCE) |
+| Distribución del teclado | `setxkbmap` |
+| Salida de audio | `pactl` (PulseAudio, o PipeWire con pipewire-pulse) o `wpctl` (PipeWire con WirePlumber) |
+| Pausar la música, tus propios comandos | Nada más |
+
+Detalles:
+
+- **Se aplican cuando te quedas**: medio segundo después de llegar. Pasar por varios workspaces seguidos (con la rueda del mouse) no dispara nada en los que pasas.
+- **Lo que cambias tú se respeta.** Si, estando en el workspace, cambias a mano la distribución, la salida de audio o no molestar, xfspaces no lo deshace al salir.
+- Al pasar de un workspace con no molestar (o una distribución) a otro que también la tiene, se mantiene; lo de antes vuelve al llegar a uno sin ella.
+- **Al pausar xfspaces** (o desactivar las acciones) también vuelve todo a como estaba. Cómo estaba se guarda en `$XDG_RUNTIME_DIR/xfspaces-actions.json`, así que un daemon reiniciado todavía lo sabe.
+- Al iniciar sesión se aplican las del workspace en que empiezas (con su comando *Al entrar*).
+- **Tus propios comandos** se ejecutan con `sh`, desde tu carpeta personal, sin esperarlos. Reciben `XFSPACES_WORKSPACE` y `XFSPACES_WORKSPACE_NAME` (el workspace del comando), `XFSPACES_EVENT` (`enter` o `leave`), y `XFSPACES_FROM`, `XFSPACES_TO` con sus `_NAME` (números contando desde 1). Si uno falla, el registro de xfspaces lo dice. xfspaces no puede deshacer lo que hacen: eso va en *Al salir*. Por ejemplo, `nmcli connection up vpn-trabajo` al entrar y `nmcli connection down vpn-trabajo` al salir.
+- `xfspaces actions` las muestra; `xfspaces actions on|off` las activa o desactiva.
+
 ### Activar o desactivar xfspaces
 
 - **De forma permanente:** *Configuración → Sesión e inicio → Autoarranque de aplicaciones*, casilla **"xfspaces"**. El cambio rige desde el próximo inicio de sesión.
@@ -289,6 +322,9 @@ xfspaces auto on | off                   activa / desactiva los workspaces autom
 xfspaces auto fixed N                    los primeros N workspaces son fijos
 xfspaces new [--move]                    va a un workspace vacío (con --move, llevando la ventana activa)
 
+xfspaces actions                         muestra las acciones de cada workspace
+xfspaces actions on | off                activa / desactiva las acciones de los workspaces
+
 xfspaces shortcuts                       muestra los atajos de teclado de XFCE relacionados con los workspaces
 ```
 
@@ -297,13 +333,14 @@ xfspaces shortcuts                       muestra los atajos de teclado de XFCE r
 - **Workspace de cada aplicación:** el daemon usa libwnck para observar las ventanas. Cuando aparece una ventana normal de una aplicación de la lista (por su clase X11, `WM_CLASS`, guardada en `~/.config/xfspaces/assign.json`), la marca siempre visible o, si es la única de esa aplicación, la mueve a su workspace. Las ventanas fijas de versiones anteriores (`sticky.json`) pasan solas a esa lista como siempre visibles; queda un respaldo, `sticky.json.migrado`.
 - **Abrir donde se lanzó:** el daemon anota en qué workspace estabas en cada momento, y escucha los avisos de inicio que mandan el panel, los menús y los lanzadores al abrir una aplicación (`_NET_STARTUP_INFO`, con su identificador, su programa, su `.desktop` y a veces su workspace). Cuando aparece una ventana, averigua cuándo y desde dónde se lanzó su aplicación, por orden: por su identificador de inicio (`_NET_STARTUP_ID`), si llegó su aviso o trae la hora del lanzamiento; por un aviso reciente de su misma aplicación (su clase de ventana, la de su `.desktop` o su programa), aunque la ventana no traiga identificador; o por la hora en que arrancó su proceso (`_NET_WM_PID`). Si en ese momento estabas en otro workspace, o el aviso pedía otro, la lleva ahí.
 - **Volver al workspace anterior:** el daemon anota el último workspace distinto del actual en `$XDG_RUNTIME_DIR/xfspaces-previous.json`; `xfspaces back` lo lee y cambia a ese con libwnck.
+- **Acciones de los workspaces:** medio segundo después de un cambio de workspace (si sigue siendo el activo), el daemon ejecuta el comando *Al salir* del anterior, pone no molestar (`/do-not-disturb` en el canal xfconf `xfce4-notifyd`), la distribución (`setxkbmap`), la salida de audio (`pactl set-default-sink`, o `wpctl set-default` con el ID del nodo, buscado por su `node.name`) y pausa o reanuda los reproductores (MPRIS por D-Bus), y ejecuta el comando *Al entrar*. Antes de cambiar algo anota cómo estaba, y al restaurar solo lo hace si sigue como lo dejó xfspaces.
 - **Ventana activa de cada workspace:** el daemon anota, por workspace, la última ventana activa (`_NET_ACTIVE_WINDOW`, con libwnck). 60 ms después de un cambio de workspace, si la ventana activa es siempre visible o no hay ninguna, activa la anotada con la hora del servidor X, lo que la enfoca y la sube.
 - **Avisos de atención:** el plugin del panel le pregunta a libwnck qué ventanas piden atención (`_NET_WM_STATE_DEMANDS_ATTENTION` o la marca de urgencia de `WM_HINTS`) y se vuelve a dibujar cuando eso cambia.
 - **Workspaces automáticos:** el daemon observa las ventanas con libwnck y, cuando algo cambia, calcula cuántos workspaces debería haber (los fijos o hasta el último usado, más uno vacío) y cambia la cantidad con libwnck (`_NET_NUMBER_OF_DESKTOPS`), que xfwm4 obedece. Agrega al instante y quita con un retardo. Mientras están activos, escribe cuántos son fijos en `$XDG_RUNTIME_DIR/xfspaces-auto`, que el plugin del panel lee para mostrar el "+".
 - **Fondos:** el daemon escucha los cambios de xfconf (canal `xfce4-desktop`). Un cambio que toca un solo workspace es deliberado y se respeta. Un cambio que toca varios workspaces a la vez viene de un servicio externo: se aplica donde corresponde según el modo y se deshace en el resto, en milisegundos, antes de que XFCE alcance a dibujarlo.
 - **Íconos:** al cambiar de workspace, el daemon mueve los archivos del escritorio a la carpeta del workspace que dejas y trae los del que entras. Es un cambio de nombre dentro del mismo disco: no copia nada, tarda unos 40 ms y xfdesktop dibuja los íconos nuevos junto con el fondo nuevo, sin parpadeo. Antes de cada paso guarda en disco por dónde va, para terminar un cambio interrumpido (por ejemplo, si se apaga el equipo) la próxima vez que arranque.
 
-No modifica xfwm4, xfdesktop ni ningún archivo del sistema. La configuración está en `~/.config/xfspaces/` (`features.json`, `assign.json`, `wallpaper.json`, `icons.json`, `auto.json`).
+No modifica xfwm4, xfdesktop ni ningún archivo del sistema. La configuración está en `~/.config/xfspaces/` (`features.json`, `assign.json`, `wallpaper.json`, `icons.json`, `auto.json`, `actions.json`).
 
 ## Limitaciones
 
@@ -339,7 +376,8 @@ En [tests/](tests/):
 - `menu-test.py`: el menú de xfspaces con teclado y mouse simulados.
 - `test-launch.py`: abrir donde se lanzó, con un daemon aislado y ventanas propias, también lanzadas desde un `.desktop` como desde un menú. **Cambia de workspace** durante unos segundos y al final vuelve al de antes.
 - `test-back.py`: `xfspaces back`, con un daemon aislado. **Cambia de workspace** un momento y al final vuelve al de antes.
-- `test-focus.py`: la ventana activa de cada workspace, con un daemon aislado y dos ventanas de prueba (una normal y una siempre visible). **Cambia de workspace** unas veces y al final vuelve al de antes.
+- `test-actions.py`: las acciones de los workspaces, con un daemon aislado que no toca nada tuyo: no molestar va a un canal xfconf de prueba, la distribución a un `setxkbmap` falso, la salida de audio a un `pactl` y un `wpctl` falsos, y la música a un reproductor falso (tus reproductores no se pausan). También comprueba que, sin esos programas, sus acciones no se aplican. **Cambia de workspace** unas veces y al final vuelve al de antes.
+- `test-focus.py`: la ventana activa de cada workspace, con un daemon aislado y dos ventanas de prueba (una normal y una siempre visible). **Cambia de workspace** unas veces y al final vuelve al de antes. Tu daemon se pausa durante la prueba (también recuerda la ventana activa) y se vuelve a iniciar al final.
 - `test-auto.py`: los workspaces automáticos, con un daemon aislado y ventanas propias. **Agrega y quita workspaces al final** durante medio minuto y al terminar deja su cantidad, sus nombres y el workspace activo como estaban.
 - `test-attention.py`: los avisos de atención en tu panel real: una ventana de prueba en el workspace siguiente pide atención, y se captura cada panel antes, con el aviso y después. No cambia de workspace.
 - `visual-test.sh`: graba la pantalla mientras Variety cambia el fondo y busca destellos. **Cambia tu fondo real** durante la prueba y al final le pide a Variety que vuelva a poner la imagen original.

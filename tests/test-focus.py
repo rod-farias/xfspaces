@@ -5,11 +5,13 @@ Usa un daemon aislado (configuración, PID y carpetas propias, solo con esta
 característica) y dos ventanas de prueba identificadas por su XID: una normal
 en el workspace de partida y una siempre visible que se activa en otro. Al
 volver, la normal debe tener el foco y estar encima. Deja el workspace activo
-como estaba.
+como estaba. Tu daemon (si está corriendo) se pausa durante la prueba, porque
+también recuerda la ventana activa, y se vuelve a iniciar al final.
 Uso: test-focus.py carpeta-de-trabajo
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -146,10 +148,22 @@ if screen.get_workspace_count() < 2:
     sys.exit("hacen falta al menos 2 workspaces")
 start = screen.get_active_workspace().get_number()
 a, b = start, (start + 1) % screen.get_workspace_count()
-start_window = active_xid()
-run(True)
-run(False)
+real = [k for k in os.environ if k.startswith("XFSPACES_")] == [] and shutil.which("xfspaces")
+real_env = {k: v for k, v in os.environ.items() if not k.startswith("XFSPACES_")}
+was_running = real and subprocess.run([real, "status"], env=real_env,
+                                      capture_output=True).returncode == 0
+if was_running:
+    subprocess.run([real, "stop"], env=real_env, capture_output=True)
+try:
+    run(True)
+    run(False)
+finally:
+    if was_running:
+        subprocess.run([real, "start"], env=real_env, capture_output=True)
 pump(0.3)
+if was_running:
+    check("tu daemon volvió a iniciarse", subprocess.run(
+        [real, "status"], env=real_env, capture_output=True).returncode == 0)
 check("el workspace activo quedó como estaba",
       screen.get_active_workspace().get_number() == start)
 sys.exit(1 if fails else 0)
