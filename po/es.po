@@ -3,9 +3,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: xfspaces 0.7\n"
+"Project-Id-Version: xfspaces 0.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 17:43-0300\n"
+"POT-Creation-Date: 2026-12-06 18:12-0300\n"
 "PO-Revision-Date: 2026-12-05 16:00-0300\n"
 "Last-Translator: xfspaces\n"
 "Language-Team: Spanish\n"
@@ -27,7 +27,7 @@ msgstr "Inicio con la sesión: {state}"
 #: xfspaces/commands/features.py:190 xfspaces/daemon/core.py:120
 #: xfspaces/describe.py:32 xfspaces/describe.py:43 xfspaces/describe.py:95
 #: xfspaces/describe.py:100 xfspaces/describe.py:103 xfspaces/describe.py:105
-#: xfspaces/tray.py:210
+#: xfspaces/tray.py:235
 msgid "on"
 msgstr "activado"
 
@@ -39,7 +39,7 @@ msgstr "activado"
 #: xfspaces/describe.py:12 xfspaces/describe.py:29 xfspaces/describe.py:40
 #: xfspaces/describe.py:50 xfspaces/describe.py:93 xfspaces/describe.py:95
 #: xfspaces/describe.py:100 xfspaces/describe.py:103 xfspaces/describe.py:105
-#: xfspaces/tray.py:210
+#: xfspaces/tray.py:235
 msgid "off"
 msgstr "desactivado"
 
@@ -816,11 +816,11 @@ msgstr "al salir: {command}"
 msgid "{name} ({when}): {apps}"
 msgstr "{name} ({when}): {apps}"
 
-#: xfspaces/describe.py:85 xfspaces/menu.py:88 xfspaces/tray.py:142
+#: xfspaces/describe.py:85 xfspaces/menu.py:88 xfspaces/tray.py:165
 msgid "xfspaces: active"
 msgstr "xfspaces: activo"
 
-#: xfspaces/describe.py:85 xfspaces/menu.py:88 xfspaces/tray.py:142
+#: xfspaces/describe.py:85 xfspaces/menu.py:88 xfspaces/tray.py:165
 msgid "xfspaces: paused"
 msgstr "xfspaces: en pausa"
 
@@ -2096,24 +2096,24 @@ msgstr ""
 "Los atajos personalizados están desactivados en la configuración del teclado "
 "de XFCE."
 
-#: xfspaces/tray.py:59
+#: xfspaces/tray.py:61
 msgid "xfspaces status tray icon"
 msgstr "Ícono de xfspaces en la bandeja de estado"
 
-#: xfspaces/tray.py:60
+#: xfspaces/tray.py:62
 msgid "Shows whether xfspaces is active, and its menu"
 msgstr "Muestra si xfspaces está activo, y su menú"
 
-#: xfspaces/tray.py:94 xfspaces/tray.py:116
+#: xfspaces/tray.py:96 xfspaces/tray.py:118
 #, python-brace-format
 msgid "The status tray icon needs the package {package}."
 msgstr "El ícono en la bandeja de estado necesita el paquete {package}."
 
-#: xfspaces/tray.py:108
+#: xfspaces/tray.py:110
 msgid "the status tray icon is already running"
 msgstr "el ícono en la bandeja de estado ya está abierto"
 
-#: xfspaces/tray.py:209
+#: xfspaces/tray.py:234
 #, python-brace-format
 msgid "Status tray icon: {state}"
 msgstr "Ícono en la bandeja de estado: {state}"
@@ -2229,7 +2229,11 @@ msgid ""
 "one place, with their names, wallpapers, icons, applications and actions; "
 "its own name, wallpaper and actions are lost. Shortcuts like \"go to "
 "workspace 3\" then go to the one that is third."
-msgstr "Sus ventanas y sus íconos del escritorio pasan a «%s». Los workspaces que siguen suben un lugar, con sus nombres, fondos, íconos, aplicaciones y acciones; su propio nombre, fondo y acciones se pierden. Los atajos como \"ir al workspace 3\" llevan después al que quede tercero."
+msgstr ""
+"Sus ventanas y sus íconos del escritorio pasan a «%s». Los workspaces que "
+"siguen suben un lugar, con sus nombres, fondos, íconos, aplicaciones y "
+"acciones; su propio nombre, fondo y acciones se pierden. Los atajos como "
+"\"ir al workspace 3\" llevan después al que quede tercero."
 
 #: panel-plugin/menus.c:427
 #, c-format

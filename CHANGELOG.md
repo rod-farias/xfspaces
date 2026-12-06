@@ -4,6 +4,8 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+## [0.8] - 2026-12-06
+
 ### Added
 
 - Panel plugin: right-clicking a workspace in the switcher (any view; in the icons view, also on a window icon) offers *Add a workspace after «NAME»* and *Remove «NAME»…* (with confirmation), the same as `xfspaces insert` and `xfspaces remove`.
@@ -116,7 +118,8 @@ First version.
 - English interface translated with gettext; Spanish translation included.
 - `install.sh` installs the program, the translations, the Autostart entry and the panel plugin, and migrates `sticky-windows` installations.
 
-[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.7...HEAD
+[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.8...HEAD
+[0.8]: https://github.com/rod-farias/xfspaces/compare/v0.7...v0.8
 [0.7]: https://github.com/rod-farias/xfspaces/compare/v0.6...v0.7
 [0.6]: https://github.com/rod-farias/xfspaces/compare/v0.5...v0.6
 [0.5]: https://github.com/rod-farias/xfspaces/compare/v0.4...v0.5

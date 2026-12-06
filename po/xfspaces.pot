@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: xfspaces 0.7\n"
+"Project-Id-Version: xfspaces 0.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 17:44-0300\n"
+"POT-Creation-Date: 2026-12-06 18:12-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -30,7 +30,7 @@ msgstr ""
 #: xfspaces/commands/features.py:190 xfspaces/daemon/core.py:120
 #: xfspaces/describe.py:32 xfspaces/describe.py:43 xfspaces/describe.py:95
 #: xfspaces/describe.py:100 xfspaces/describe.py:103 xfspaces/describe.py:105
-#: xfspaces/tray.py:210
+#: xfspaces/tray.py:235
 msgid "on"
 msgstr ""
 
@@ -42,7 +42,7 @@ msgstr ""
 #: xfspaces/describe.py:12 xfspaces/describe.py:29 xfspaces/describe.py:40
 #: xfspaces/describe.py:50 xfspaces/describe.py:93 xfspaces/describe.py:95
 #: xfspaces/describe.py:100 xfspaces/describe.py:103 xfspaces/describe.py:105
-#: xfspaces/tray.py:210
+#: xfspaces/tray.py:235
 msgid "off"
 msgstr ""
 
@@ -637,11 +637,11 @@ msgstr ""
 msgid "{name} ({when}): {apps}"
 msgstr ""
 
-#: xfspaces/describe.py:85 xfspaces/menu.py:88 xfspaces/tray.py:142
+#: xfspaces/describe.py:85 xfspaces/menu.py:88 xfspaces/tray.py:165
 msgid "xfspaces: active"
 msgstr ""
 
-#: xfspaces/describe.py:85 xfspaces/menu.py:88 xfspaces/tray.py:142
+#: xfspaces/describe.py:85 xfspaces/menu.py:88 xfspaces/tray.py:165
 msgid "xfspaces: paused"
 msgstr ""
 
@@ -1799,24 +1799,24 @@ msgstr ""
 msgid "Custom shortcuts are turned off in XFCE's keyboard settings."
 msgstr ""
 
-#: xfspaces/tray.py:59
+#: xfspaces/tray.py:61
 msgid "xfspaces status tray icon"
 msgstr ""
 
-#: xfspaces/tray.py:60
+#: xfspaces/tray.py:62
 msgid "Shows whether xfspaces is active, and its menu"
 msgstr ""
 
-#: xfspaces/tray.py:94 xfspaces/tray.py:116
+#: xfspaces/tray.py:96 xfspaces/tray.py:118
 #, python-brace-format
 msgid "The status tray icon needs the package {package}."
 msgstr ""
 
-#: xfspaces/tray.py:108
+#: xfspaces/tray.py:110
 msgid "the status tray icon is already running"
 msgstr ""
 
-#: xfspaces/tray.py:209
+#: xfspaces/tray.py:234
 #, python-brace-format
 msgid "Status tray icon: {state}"
 msgstr ""
