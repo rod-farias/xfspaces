@@ -1,5 +1,5 @@
-"""Renumerar workspaces: quitar uno del medio o cambiar el orden, con todo lo
-suyo."""
+"""Renumerar workspaces: quitar uno del medio, agregar uno en medio o cambiar
+el orden, con todo lo suyo."""
 import os
 import re
 
@@ -18,7 +18,8 @@ from .xfconf import xfconf_call
 # escritorio, el workspace de cada aplicación, las acciones, los fondos fijos o
 # intercalados y la cantidad de fijos. Un mapa dice el número nuevo de cada
 # viejo; los quitados se juntan con otro (el mismo número nuevo) y pierden su
-# nombre, su fondo y sus acciones. Primero se calcula todo (el plan, guardado
+# nombre, su fondo y sus acciones; uno agregado (un número nuevo que no es de
+# ninguno viejo) empieza vacío, con su número por nombre. Primero se calcula todo (el plan, guardado
 # en RENUMBER_FILE) y después se aplica paso a paso: cada paso deja el
 # resultado final y se puede repetir, así que un cambio cortado se retoma.
 
@@ -41,7 +42,12 @@ def renumber_plan(screen, mapping, removed, new_count):
     active = screen.get_active_workspace()
     kept = [o for o in range(count) if o not in removed]
     plan = {"mapping": {str(k): v for k, v in mapping.items()}, "removed": sorted(removed),
-            "new_count": new_count, "done": [], "icons_phase": None}
+            "new_count": new_count, "done": [], "icons_phase": None,
+            # al agregar, primero la cantidad: las ventanas van a un workspace que
+            # todavía no existe
+            "steps": (["count"] + [s for s in RENUMBER_STEPS if s != "count"]
+                      if new_count > count else RENUMBER_STEPS)}
+    inserted = sorted(set(range(new_count)) - set(mapping.values()))
     # ventanas: su workspace nuevo (las siempre visibles, no)
     plan["windows"] = {str(w.get_xid()): mapping[w.get_workspace().get_number()]
                        for w in screen.get_windows()
@@ -54,6 +60,8 @@ def renumber_plan(screen, mapping, removed, new_count):
     new_names = [""] * new_count
     for o in kept:
         new_names[mapping[o]] = names[o]
+    for n in inserted:
+        new_names[n] = str(n + 1)
     bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
     # la lista de xfwm4 guarda también los nombres de workspaces ya quitados:
     # esos siguen después, corridos igual
@@ -101,7 +109,9 @@ def renumber_plan(screen, mapping, removed, new_count):
                                          for k in ("fixed", "interleave")})
     fixed = load_auto()["fixed"]
     if fixed is not None:
-        fixed = max(1, fixed - sum(1 for r in removed if r < fixed))
+        # quitar uno fijo baja la cantidad; agregar uno entre los fijos la sube
+        fixed = max(1, fixed - sum(1 for r in removed if r < fixed)
+                    + sum(1 for n in inserted if n < fixed))
     plan["fixed"] = fixed
     return plan
 
@@ -160,7 +170,7 @@ def renumber_run(plan, x):
     mapping = {int(k): v for k, v in plan["mapping"].items()}
     stop_after = os.environ.get("XFSPACES_RENUMBER_STOP_AFTER")   # solo para pruebas
     bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-    for step in RENUMBER_STEPS:
+    for step in plan.get("steps", RENUMBER_STEPS):
         if step in plan["done"]:
             continue
         if step == "wallpapers":
@@ -233,6 +243,12 @@ def remove_mapping(count, k):
     mapping = {o: (o if o < k else o - 1) for o in range(count) if o != k}
     mapping[k] = mapping[t]
     return mapping
+
+
+def insert_mapping(count, k):
+    """Agregar un workspace en el lugar k: los de k en adelante suben un
+    número."""
+    return {o: (o if o < k else o + 1) for o in range(count)}
 
 
 def renumber_paused(x, mapping, removed, new_count):

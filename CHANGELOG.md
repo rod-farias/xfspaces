@@ -4,6 +4,20 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+### Added
+
+- **Add a workspace in the middle:** `xfspaces insert [WS]` and *This workspace → Add a workspace after this one* in the xfspaces menu add an empty workspace after the current one (or WS); the following ones move down one place with their windows, names, wallpapers, desktop icons, assigned applications and actions, like when removing one.
+- *Properties → Shortcuts*: a switch (and `xfspaces shortcuts manage on|off`) turns the window manager's shortcuts "add a workspace next to the current one" and "remove the current one" into `xfspaces insert` and `xfspaces remove`, which keep what belongs to each workspace in order. It appears only if you have those shortcuts.
+
+### Fixed
+
+- `xfspaces actions`, `shortcuts` and `tooltip` failed without a display (for example over SSH) instead of showing the workspaces by number.
+
+### Development
+
+- Unit tests that need no desktop (`tests/unit/`), `po/update-pot.sh --check`, and continuous integration on GitHub (lint, the plugin built with warnings as errors, translations, unit tests).
+- `tests/menu-test.py` waits for the menu to appear instead of failing when the computer is busy.
+
 ## [0.6] - 2026-12-06
 
 ### Added

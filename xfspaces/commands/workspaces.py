@@ -6,7 +6,8 @@ from ..describe import describe_action, describe_actions, describe_auto
 from ..i18n import _
 from ..paths import PREVIOUS_FILE, RENUMBER_FILE
 from ..process import running_pid
-from ..renumber import remove_mapping, renumber_paused, renumber_resume, reorder_mapping
+from ..renumber import (insert_mapping, remove_mapping, renumber_paused, renumber_resume,
+                        reorder_mapping)
 from ..settings import (actions_limit, load_actions, load_features, save_auto, set_feature,
                         workspace_names, ws_label)
 from ..shortcuts import ShortcutError, accel_text, bind_command_shortcut
@@ -184,6 +185,28 @@ def cmd_remove(args):
     if renumber_paused(x, remove_mapping(count, k), {k}, count - 1):
         print(_("Removed «{name}»; its windows went to «{neighbor}».").format(
             name=name, neighbor=neighbor))
+    return 0
+
+
+def cmd_insert(args):
+    """Agrega un workspace después del actual (o de WS), como «Agregar un
+    workspace junto al actual» de xfwm4, pero con todo lo de los siguientes
+    en orden."""
+    if len(args) > 1:
+        return usage_error()
+    if read_json(RENUMBER_FILE).get("mapping"):
+        renumber_resume()
+    x = x11_session()
+    if x is None:
+        return 1
+    screen = x.screen
+    count = screen.get_workspace_count()
+    ws = target_workspace(screen, args[0]) if args else screen.get_active_workspace()
+    if ws is None:
+        return 1
+    k = ws.get_number() + 1
+    if renumber_paused(x, insert_mapping(count, k), set(), count + 1):
+        print(_("Added workspace {n} after «{name}».").format(n=k + 1, name=ws.get_name()))
     return 0
 
 

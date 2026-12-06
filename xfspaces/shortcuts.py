@@ -22,6 +22,13 @@ MOVE_COMMAND_RE = re.compile(r"\bxfspaces\s+move\s+(\d+|next|prev)(\s+--follow)?
 URGENT_COMMAND_RE = re.compile(r"\bxfspaces\s+urgent\s*$")
 NEW_ONLY_RE = re.compile(r"\bxfspaces\s+new\s*$")
 NEW_MOVE_RE = re.compile(r"\bxfspaces\s+new\s+--move\s*$")
+INSERT_COMMAND_RE = re.compile(r"\bxfspaces\s+insert\s*$")
+REMOVE_COMMAND_RE = re.compile(r"\bxfspaces\s+remove\s*$")
+# Las acciones de xfwm4 que agregan o quitan un workspace en medio (cambian la
+# numeración sin que xfspaces lo sepa) y el comando de xfspaces que hace lo
+# mismo con todo lo de cada workspace en orden.
+MANAGE_TAKEOVER = {"add_adjacent_workspace_key": ("insert", INSERT_COMMAND_RE),
+                   "del_active_workspace_key": ("remove", REMOVE_COMMAND_RE)}
 SHORTCUT_GROUPS = ["go", "move", "manage", "window", "command"]
 
 
@@ -113,6 +120,9 @@ def scan_shortcuts(names=None):
                     info = (info[0], info[1], _("{action} (again: back)").format(action=info[2]))
             elif URGENT_COMMAND_RE.search(value):
                 info = ("go", 108, _("Go to the window that needs attention"))
+            elif INSERT_COMMAND_RE.search(value) or REMOVE_COMMAND_RE.search(value):
+                action = next(a for a, (_c, r) in MANAGE_TAKEOVER.items() if r.search(value))
+                info = xfwm_shortcut(action, names)
             elif NEW_COMMAND_RE.search(value):
                 info = (("move", 106, _("Move the window to an empty workspace"))
                         if "--move" in value else ("go", 107, _("Go to an empty workspace")))
@@ -262,10 +272,12 @@ def bind_command_shortcut(which):
 
 
 def takeover_state(props=None):
-    """¿Los atajos de ir a un workspace y de mover la ventana son de xfspaces?
-    {"go": bool, "move": bool}: True si alguno lo es y ninguno sigue en xfwm4."""
+    """¿Los atajos de ir a un workspace, de mover la ventana y de agregar o
+    quitar uno en medio son de xfspaces? {"go", "move", "manage": bool}: True
+    si alguno lo es y ninguno sigue en xfwm4."""
     props = read_channel(SHORTCUTS_CHANNEL) if props is None else props
-    state = {}
+    xf, mine = manage_shortcuts(props)
+    state = {"manage": mine and not xf}
     for kind, xf_re, cmd_re in (
             ("go", r"workspace_\d+_key", GO_COMMAND_RE),
             ("move", r"move_window_(workspace_\d+|next_workspace|prev_workspace)_key",
@@ -278,22 +290,34 @@ def takeover_state(props=None):
     return state
 
 
-def takeover_shortcuts(kind, on):
-    """Pasa los atajos de xfwm4 de ir a un workspace (kind "go") o de mover la
-    ventana ("move") a comandos de xfspaces (go N, que con el workspace en que
-    estás vuelve al anterior; move N --follow, que va con la ventana), o los
-    devuelve a xfwm4. Las mismas teclas. None, o un ShortcutError."""
-    props = read_channel(SHORTCUTS_CHANNEL)
-    if not props:
-        return ShortcutError(_("Could not read the XFCE keyboard shortcuts."))
-    if on and (props.get("/xfwm4/custom/override", "true") != "true"
-               or props.get("/commands/custom/override", "true") != "true"):
-        return ShortcutError(_("Custom shortcuts are turned off in XFCE's keyboard settings."))
+def manage_shortcuts(props=None):
+    """¿Hay atajos de agregar o quitar un workspace en medio? (xfwm4, los que
+    tiene xfwm4 en uso; xfspaces, los pasados a xfspaces)."""
+    props = read_channel(SHORTCUTS_CHANNEL) if props is None else props
+    use = "custom" if props.get("/xfwm4/custom/override", "true") == "true" else "default"
+    xf = any(p.startswith(f"/xfwm4/{use}/") and v in MANAGE_TAKEOVER for p, v in props.items())
+    mine = any(p.startswith("/commands/custom/") and r.search(v)
+               for p, v in props.items() for _c, r in MANAGE_TAKEOVER.values())
+    return xf, mine
+
+
+def takeover_changes(props, kind, on):
+    """Lo que cambia takeover_shortcuts en los atajos props (como los da
+    read_channel): [(propiedad que se quita, propiedad nueva, valor)]."""
     changes = []        # (quitar, poner, valor)
     program = xfspaces_program()
     for prop, value in props.items():
         accel = prop.rsplit("/", 1)[-1]
-        if on and prop.startswith("/xfwm4/custom/") and prop != "/xfwm4/custom/override":
+        if kind == "manage":
+            if on and prop.startswith("/xfwm4/custom/") and value in MANAGE_TAKEOVER:
+                changes.append((prop, f"/commands/custom/{accel}",
+                                f"{program} {MANAGE_TAKEOVER[value][0]}"))
+            elif not on and prop.startswith("/commands/custom/"):
+                action = next((a for a, (_c, r) in MANAGE_TAKEOVER.items() if r.search(value)),
+                              None)
+                if action:
+                    changes.append((prop, f"/xfwm4/custom/{accel}", action))
+        elif on and prop.startswith("/xfwm4/custom/") and prop != "/xfwm4/custom/override":
             m = (re.fullmatch(r"workspace_(\d+)_key", value) if kind == "go" else
                  re.fullmatch(r"move_window_(?:workspace_(\d+)|(next|prev)_workspace)_key", value))
             if m:
@@ -310,6 +334,23 @@ def takeover_shortcuts(kind, on):
                 if kind == "move":
                     action = "move_window_" + action
                 changes.append((prop, f"/xfwm4/custom/{accel}", action))
+    return changes
+
+
+def takeover_shortcuts(kind, on):
+    """Pasa los atajos de xfwm4 de ir a un workspace (kind "go"), de mover la
+    ventana ("move") o de agregar o quitar uno en medio ("manage") a comandos
+    de xfspaces (go N, que con el workspace en que estás vuelve al anterior;
+    move N --follow, que va con la ventana; insert y remove, que dejan en
+    orden lo de cada workspace), o los devuelve a xfwm4. Las mismas teclas.
+    None, o un ShortcutError."""
+    props = read_channel(SHORTCUTS_CHANNEL)
+    if not props:
+        return ShortcutError(_("Could not read the XFCE keyboard shortcuts."))
+    if on and (props.get("/xfwm4/custom/override", "true") != "true"
+               or props.get("/commands/custom/override", "true") != "true"):
+        return ShortcutError(_("Custom shortcuts are turned off in XFCE's keyboard settings."))
+    changes = takeover_changes(props, kind, on)
     try:
         for old, new, value in changes:
             subprocess.run(["xfconf-query", "-c", SHORTCUTS_CHANNEL, "-p", new, "-n", "-t",

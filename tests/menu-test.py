@@ -91,17 +91,28 @@ def keyboard_grabbed():
 
 
 def open_menu():
+    """Abre el menú y espera a que esté en pantalla y tenga el teclado (con
+    el sistema ocupado tarda más): si no lo logra, no envía teclas, que
+    irían a otra ventana."""
     p = subprocess.Popen([sys.executable, os.path.join(ROOT, "bin", "xfspaces"), "menu"], env=env,
                          stderr=subprocess.DEVNULL)
-    time.sleep(1.5)
-    if not keyboard_grabbed():
-        p.kill()
-        print("  ABORTADO  el menú no tomó el teclado; no envío teclas a otras ventanas")
-        sys.exit(2)
-    return p
+    end = time.time() + 15
+    while time.time() < end and p.poll() is None and menu_rect(p) is None:
+        time.sleep(0.2)
+    # ya en pantalla: el teclado lo toma enseguida (no se prueba seguido, que
+    # tomarlo un momento para ver si está libre le haría fallar el suyo)
+    for _attempt in range(10):
+        time.sleep(0.4)
+        if p.poll() is None and menu_rect(p) is not None and keyboard_grabbed():
+            time.sleep(0.2)
+            return p
+    p.kill()
+    print("  ABORTADO  el menú no apareció o no tomó el teclado; no envío teclas a otras "
+          "ventanas")
+    sys.exit(2)
 
 
-def closed(p, timeout=2.0):
+def closed(p, timeout=6.0):
     try:
         p.wait(timeout)
         return True

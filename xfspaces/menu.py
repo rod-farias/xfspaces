@@ -3,7 +3,7 @@
 from .commands.daemon import cmd_toggle
 from .commands.features import assign_forget
 from .commands.saved import cmd_save
-from .commands.workspaces import cmd_new, cmd_remove
+from .commands.workspaces import cmd_insert, cmd_new, cmd_remove
 from .describe import describe_saved
 from .i18n import _
 from .icons import desktop_dir, set_icons_feature, visible_entries
@@ -48,11 +48,20 @@ def shortcuts_menu(Gtk):
     return sub
 
 
+def current_desktop():
+    """El número del workspace actual, o None."""
+    try:
+        from gi.repository import Gdk, GdkX11
+        return GdkX11.X11Screen.get_current_desktop(Gdk.Screen.get_default())
+    except (ValueError, ImportError, TypeError):
+        return None
+
+
 def build_menu(bold_titles=True):
     """El menú, armado con el estado de ahora. Devuelve el menú y su ítem
     Pausar/Reanudar. bold_titles: los títulos de cada sección en negrita (no
     en la bandeja de estado, que mostraría las etiquetas)."""
-    from gi.repository import Gdk, GLib, Gtk
+    from gi.repository import GLib, Gtk
 
     names = workspace_names()
     f = load_features()
@@ -198,15 +207,13 @@ def build_menu(bold_titles=True):
         entry.connect("activate", lambda _w, n=n: restore_saved(str(n)))
     restore_item.set_submenu(sub)
     restore_item.set_sensitive(bool(saved))
+    insert_item = add(Gtk.MenuItem(label=_("Add a workspace after this one")))
+    insert_item.connect("activate", lambda *_: cmd_insert([]))
     remove_item = add(Gtk.MenuItem(label=_("Remove this workspace…")))
 
     def remove_current(*_):
-        try:
-            from gi.repository import GdkX11
-            n = GdkX11.X11Screen.get_current_desktop(Gdk.Screen.get_default())
-        except (ValueError, ImportError, TypeError):
-            return
-        if not 0 <= n < len(names) or len(names) < 2:
+        n = current_desktop()
+        if n is None or not 0 <= n < len(names) or len(names) < 2:
             return
         neighbor = n - 1 if n > 0 else n + 1
         ask = Gtk.MessageDialog(

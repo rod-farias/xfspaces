@@ -23,6 +23,7 @@ COMMANDS = {
     "urgent": (".workspaces", "cmd_urgent", True),
     "new": (".workspaces", "cmd_new", True),
     "remove": (".workspaces", "cmd_remove", True),
+    "insert": (".workspaces", "cmd_insert", True),
     "reorder": (".workspaces", "cmd_reorder", True),
     "auto": (".workspaces", "cmd_auto", True),
     "actions": (".workspaces", "cmd_actions", True),

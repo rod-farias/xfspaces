@@ -131,7 +131,8 @@ def workspace_names():
         gi.require_version("Gdk", "3.0")
         gi.require_version("Wnck", "3.0")
         from gi.repository import Gdk, Wnck
-        Gdk.init([])
+        if not Gdk.init_check([])[0]:
+            return []               # sin pantalla (Gdk.init terminaría el programa)
         screen = Wnck.Screen.get_default()
         screen.force_update()
         return [w.get_name() for w in screen.get_workspaces()]

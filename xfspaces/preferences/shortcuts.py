@@ -4,9 +4,9 @@ from gi.repository import Gdk, GLib, Gtk
 
 from ..i18n import _, ngettext
 from ..paths import SHORTCUTS_CHANNEL
-from ..shortcuts import (accel_text, command_shortcut, open_shortcut_settings, scan_shortcuts,
-                         set_command_shortcut, shortcut_group_title, takeover_shortcuts,
-                         takeover_state, xfspaces_commands)
+from ..shortcuts import (accel_text, command_shortcut, manage_shortcuts, open_shortcut_settings,
+                         scan_shortcuts, set_command_shortcut, shortcut_group_title,
+                         takeover_shortcuts, takeover_state, xfspaces_commands)
 from ..xfconf import read_channel
 from .widgets import heading, label, page, scrolled, switch_row
 
@@ -131,6 +131,25 @@ def build(nb, base, names):
                                     "and xfspaces move: turning them off gives the "
                                     "shortcuts back to the window manager."),
                                   dim=True, wrap=True), False, False, 0)
+    # agregar o quitar uno en medio: solo si hay alguno de esos atajos, con un
+    # aviso mientras sean de xfwm4
+    manage_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+    takeover["manage"] = switch_row(
+        manage_box, _("Adding a workspace next to the current one or removing the current "
+                      "one keeps what belongs to each workspace in order"), False,
+        lambda on: None if loading_takeover[0] else set_takeover("manage", on))
+    manage_warning = Gtk.Box(spacing=6)
+    manage_warning.pack_start(Gtk.Image.new_from_icon_name(
+        "dialog-warning-symbolic", Gtk.IconSize.MENU), False, False, 0)
+    manage_warning.pack_start(label(
+        _("With the window manager's shortcuts, the wallpapers, desktop icons, "
+          "applications and actions of the following workspaces stay in their old place: "
+          "they end up on the wrong workspace."), dim=True, wrap=True), True, True, 0)
+    manage_box.pack_start(manage_warning, False, False, 0)
+    manage_box.set_no_show_all(True)
+    for child in manage_box.get_children():
+        child.show_all()
+    takeover_box.pack_start(manage_box, False, False, 0)
     takeover_box.pack_start(takeover_error, False, False, 0)
     loading_takeover = [False]
 
@@ -180,6 +199,9 @@ def build(nb, base, names):
         for kind, state in takeover_state(props).items():
             takeover[kind].set_active(state)
         loading_takeover[0] = False
+        xf, mine = manage_shortcuts(props)
+        manage_box.set_visible(xf or mine)
+        manage_warning.set_visible(xf)
 
     inner = Gtk.Box(border_width=6)
     inner.pack_start(grid, True, True, 0)

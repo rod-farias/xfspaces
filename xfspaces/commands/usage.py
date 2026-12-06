@@ -88,6 +88,8 @@ Usage:
     xfspaces remove [WS]                      remove a workspace (the current one),
                                               from anywhere in the list: its
                                               windows go to the one before it
+    xfspaces insert [WS]                      add a workspace after the current one
+                                              (or WS), with what is after it in order
     xfspaces reorder WS POSITION              move a workspace to another place
                                               (POSITION from 1), with all that is
                                               its own; also by dragging it in the
@@ -117,6 +119,10 @@ Usage:
     xfspaces shortcuts go | move on | off     give the shortcuts of going to a
                                               workspace / moving the window to
                                               xfspaces go / move --follow (or back)
+    xfspaces shortcuts manage on | off        give the shortcuts of adding a workspace
+                                              next to the current one / removing the
+                                              current one to xfspaces insert / remove
+                                              (or back)
     xfspaces --version                        show the version
 
 WS is a workspace name (e.g. HOME) or its number counting from 1.

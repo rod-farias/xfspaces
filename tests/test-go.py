@@ -151,6 +151,9 @@ try:
         "/xfwm4/custom/<Primary><Alt>KP_1": "move_window_workspace_1_key",
         "/xfwm4/custom/<Primary><Alt>End": "move_window_next_workspace_key",
         "/xfwm4/custom/<Primary><Alt>Left": "left_workspace_key",
+        "/xfwm4/custom/<Alt>Insert": "add_workspace_key",
+        "/xfwm4/custom/<Shift><Alt>Insert": "add_adjacent_workspace_key",
+        "/xfwm4/custom/<Shift><Alt>Delete": "del_active_workspace_key",
         "/commands/custom/<Super>e": "thunar"}
     for p, v in start_props.items():
         xf("-p", p, "-n", "-t", "bool" if v == "true" else "string", "-s", v)
@@ -173,8 +176,26 @@ try:
     r = run("shortcuts")
     check("la lista los reconoce", "(again: back)" in r.stdout and "and go with it" in r.stdout,
           r.stdout)
+    sys.path.insert(0, ROOT)
+    os.environ["XFSPACES_SHORTCUTS_CHANNEL"] = CHANNEL
+    from xfspaces import shortcuts as sc  # noqa: E402
+    check("agregar junto al actual y quitar el actual: de xfwm4, con aviso",
+          sc.manage_shortcuts() == (True, False) and not sc.takeover_state()["manage"])
+    run("shortcuts", "manage", "on")
+    got = props()
+    check("manage on: pasan a xfspaces insert y remove; agregar al final, no",
+          got.get("/commands/custom/<Shift><Alt>Insert", "").endswith("xfspaces insert")
+          and got.get("/commands/custom/<Shift><Alt>Delete", "").endswith("xfspaces remove")
+          and "/xfwm4/custom/<Shift><Alt>Insert" not in got
+          and got.get("/xfwm4/custom/<Alt>Insert") == "add_workspace_key", f"{got}")
+    check("…y quedan como de xfspaces", sc.manage_shortcuts() == (False, True)
+          and sc.takeover_state()["manage"])
+    r = run("shortcuts")
+    check("la lista los reconoce", "Add a workspace next to the current one" in r.stdout
+          and "Remove the current workspace" in r.stdout, r.stdout)
     run("shortcuts", "go", "off")
     run("shortcuts", "move", "off")
+    run("shortcuts", "manage", "off")
     check("al apagarlos todo vuelve a como estaba", props() == start_props, f"{props()}")
 finally:
     for w in windows:

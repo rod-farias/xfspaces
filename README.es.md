@@ -15,7 +15,7 @@ Mejoras de workspaces para XFCE, sin modificar XFCE: un pequeño daemon que agre
 - **Ir y mover, como en i3.** El atajo del workspace en que estás te devuelve al anterior; mover una ventana a otro workspace te lleva con ella; `xfspaces urgent` te lleva a la ventana que pide atención. Opcional: xfspaces se queda con los atajos del mismo XFCE, con las mismas teclas.
 - **El nombre del workspace en pantalla.** Al cambiar, el nombre del workspace al que llegas, un momento en el centro de la pantalla.
 - **Pantalla completa en su propio workspace.** Como en macOS: una ventana que pasa a pantalla completa se va a un workspace vacío, y vuelve al salir de pantalla completa.
-- **Quitar un workspace del medio.** XFCE solo puede quitar el último. xfspaces quita cualquiera: sus ventanas y sus íconos del escritorio pasan al anterior, y los que siguen suben un lugar con todo lo suyo (nombres, fondos, íconos, aplicaciones asignadas, acciones).
+- **Quitar un workspace del medio.** XFCE solo puede quitar el último. xfspaces quita cualquiera: sus ventanas y sus íconos del escritorio pasan al anterior, y los que siguen suben un lugar con todo lo suyo (nombres, fondos, íconos, aplicaciones asignadas, acciones). También **agrega uno en el medio**, después del actual, y los que siguen bajan un lugar con lo suyo.
 - **Reordenar workspaces arrastrándolos** en el selector, con todo lo suyo. XFCE no puede hacerlo.
 - **Guardar un workspace para después.** Como *Guardar escritorio para más tarde* de ChromeOS: se anotan sus aplicaciones y se cierran sus ventanas; después se vuelven a abrir en un workspace vacío.
 - **La ventana activa de cada workspace.** Al volver a un workspace, la ventana que usabas ahí recupera el foco, aunque mientras tanto hayas activado en otro una ventana siempre visible (que si no quedaría encima, tapándola).
@@ -193,7 +193,7 @@ Tres comandos para atajos de teclado:
 | `xfspaces move WS --follow` | Lleva la ventana activa a un workspace **y va con ella**. Sin `--follow`, te quedas, como en XFCE. |
 | `xfspaces urgent` | Va a la ventana que pide atención (la marcada con un punto en el selector); si son varias, la de más arriba. |
 
-Para usar los dos primeros con las teclas que ya tienes, **xfspaces puede quedarse con los atajos de XFCE**: en *Propiedades → Atajos*, *El atajo del workspace en que estás te devuelve al anterior* convierte cada atajo "ir al workspace N" del gestor de ventanas en `xfspaces go N`, y *Mover la ventana a otro workspace te lleva con ella* convierte "mover la ventana al workspace N" (y al siguiente o al anterior) en `xfspaces move N --follow`. Las mismas teclas; al desactivarlos vuelven al gestor de ventanas como estaban. También `xfspaces shortcuts go on|off` y `xfspaces shortcuts move on|off`. "Ir al workspace de la izquierda" y similares quedan en el gestor de ventanas.
+Para usar los dos primeros con las teclas que ya tienes, **xfspaces puede quedarse con los atajos de XFCE**: en *Propiedades → Atajos*, *El atajo del workspace en que estás te devuelve al anterior* convierte cada atajo "ir al workspace N" del gestor de ventanas en `xfspaces go N`, y *Mover la ventana a otro workspace te lleva con ella* convierte "mover la ventana al workspace N" (y al siguiente o al anterior) en `xfspaces move N --follow`. Las mismas teclas; al desactivarlos vuelven al gestor de ventanas como estaban. Si tienes los atajos del gestor de ventanas para agregar un workspace junto al actual o quitar el actual, un tercer interruptor, *Agregar un workspace junto al actual o quitar el actual deja en orden lo de cada workspace*, los convierte en `xfspaces insert` y `xfspaces remove` (con los del gestor de ventanas, los fondos, íconos del escritorio, aplicaciones y acciones de los workspaces siguientes quedan en su lugar antiguo). También `xfspaces shortcuts go on|off`, `xfspaces shortcuts move on|off` y `xfspaces shortcuts manage on|off`. "Ir al workspace de la izquierda" y similares quedan en el gestor de ventanas.
 
 Para `urgent`, *Propiedades → Atajos → Comandos de xfspaces → Cambiar…*, o `xfspaces urgent --bind` (la primera tecla libre de Super+U, Ctrl+Super+U y Alt+Super+U).
 
@@ -310,6 +310,8 @@ Desde el menú de xfspaces (*Este workspace → Quitar este workspace…*, que p
 - **Los atajos van por número:** "ir al workspace 3" lleva después al que quede tercero.
 - xfspaces se pausa un momento mientras lo hace (para que nada reaccione a los cambios a medias) y vuelve a arrancar. Si se corta a la mitad (se cierra la sesión, se apaga el computador), se termina la próxima vez que arranque xfspaces: el plan queda en `~/.local/state/xfspaces/renumber.json`.
 
+**Agregar un workspace en el medio** funciona igual: *Este workspace → Agregar un workspace después de este* en el menú de xfspaces, `xfspaces insert` (después del actual) o `xfspaces insert WS`. El workspace nuevo queda vacío y se llama con su número; los que siguen bajan un lugar con todo lo suyo. Con los workspaces automáticos, si se agrega entre los fijos, queda uno fijo más.
+
 ### Reordenar workspaces
 
 **Arrastra un workspace en el selector** hasta el lugar de otro: el botón (vista de botones), o la miniatura desde un lugar sin ventanas (vistas de miniaturas e íconos; arrastrar una ventana sigue moviendo la ventana). El workspace toma ese lugar y los de en medio se corren uno, cada uno con todo lo suyo: ventanas, nombre, fondo, íconos del escritorio, aplicaciones asignadas y acciones. Mientras arrastras un botón, se marca el lugar donde va a quedar; soltarlo en el "+" lo lleva al final. También `xfspaces reorder WS POSICIÓN` (POSICIÓN contando desde 1).
@@ -403,6 +405,7 @@ xfspaces saved forget NOMBRE             olvida uno
 xfspaces restore NOMBRE [--here] [--keep]  vuelve a abrir sus aplicaciones en un workspace vacío
 
 xfspaces remove [WS]                     quita un workspace (el actual) de cualquier lugar de la lista
+xfspaces insert [WS]                     agrega un workspace vacío después de uno (el actual)
 xfspaces reorder WS POSICIÓN             lleva un workspace a otro lugar (también arrastrándolo en el selector)
 
 xfspaces actions                         muestra las acciones de cada workspace
@@ -479,6 +482,7 @@ En [tests/](tests/):
 - `test-actions.py`: las acciones de los workspaces, con un daemon aislado que no toca nada tuyo: no molestar va a un canal xfconf de prueba, la distribución a un `setxkbmap` falso, la salida de audio a un `pactl` y un `wpctl` falsos, y la música a un reproductor falso (tus reproductores no se pausan). También comprueba que, sin esos programas, sus acciones no se aplican. **Cambia de workspace** unas veces y al final vuelve al de antes.
 - `test-go.py`: `xfspaces go`, `move` y `urgent` con un daemon aislado y ventanas propias, y quedarse con los atajos en un canal xfconf de prueba (tus atajos no se tocan). **Cambia de workspace** unos segundos y al final vuelve al de antes.
 - `test-remove.py`: quitar un workspace del medio. Agrega tres workspaces al final con ventanas de prueba, fondos en un canal xfconf de prueba, carpetas de íconos falsas y configuración aislada, y quita el del medio; el cambio se corta a propósito a la mitad y lo retoma el daemon aislado. Tus workspaces no se tocan; tu daemon se pausa durante la prueba y se vuelve a iniciar al final.
+- `test-insert.py`: agregar un workspace en el medio, igual que `test-remove.py` (tres workspaces agregados al final, uno nuevo insertado después del primero de ellos, cortado a la mitad y retomado). Tus workspaces no se tocan.
 - `test-reorder.py`: reordenar workspaces, igual que `test-remove.py` (tres workspaces agregados al final, el último llevado al lugar del primero). Tus workspaces no se tocan.
 - `test-shortcuts.py`: poner, cambiar y quitar los atajos de los comandos de xfspaces, desde el código y desde Propiedades (con eventos de teclado sintéticos de GTK), en un canal xfconf de prueba (tus atajos no se tocan).
 - `test-fullscreen.py`: la pantalla completa en su propio workspace, con un daemon aislado y ventanas propias. **Agrega y quita un workspace al final.** Tu daemon se pausa durante la prueba y se vuelve a iniciar al final, que deja la cantidad de workspaces, sus nombres y el activo como estaban.
@@ -488,6 +492,15 @@ En [tests/](tests/):
 - `test-attention.py`: los avisos de atención en tu panel real: una ventana de prueba en el workspace siguiente pide atención, y se captura cada panel antes, con el aviso y después. No cambia de workspace.
 - `visual-test.sh`: graba la pantalla mientras Variety cambia el fondo y busca destellos. **Cambia tu fondo real** durante la prueba y al final le pide a Variety que vuelva a poner la imagen original.
 - `visual-icons.sh`: graba la pantalla mientras cambia de workspace con íconos de prueba y mide cuánto tardan en cambiar. Tus archivos del escritorio no se mueven, pero **cambia de workspace y oculta tus ventanas** durante unos segundos.
+
+Las pruebas de [tests/unit/](tests/unit/) no necesitan escritorio: comprueban los planes de renumeración, la configuración, las reglas de las aplicaciones, quedarse con los atajos y que los comandos no fallen sin pantalla, todo en carpetas temporales.
+
+```sh
+python3 -m unittest discover -s tests/unit
+po/update-pot.sh --check     # cada texto del programa está traducido
+```
+
+En GitHub, la [integración continua](.github/workflows/ci.yml) las ejecuta en cada push, junto con el lint (pyflakes, pycodestyle, isort), la compilación del plugin del panel con las advertencias como errores y la revisión de las traducciones.
 
 ## Desinstalación
 

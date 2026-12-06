@@ -15,7 +15,7 @@ Workspace improvements for XFCE, without modifying XFCE: a small daemon that add
 - **Going and moving, like i3.** The shortcut of the workspace you are on takes you back to the previous one; moving a window to another workspace takes you with it; `xfspaces urgent` takes you to the window that asks for attention. Optional: xfspaces takes over XFCE's own shortcuts, with the same keys.
 - **The workspace name on screen.** When you switch, the name of the workspace you arrive at, for a moment in the middle of the screen.
 - **Full screen on its own workspace.** Like on macOS: a window that goes full screen moves to an empty workspace, and comes back when it leaves full screen.
-- **Remove a workspace from the middle.** XFCE can only remove the last one. xfspaces removes any: its windows and desktop icons go to the one before it, and the ones after it move up one place with everything that belongs to them (names, wallpapers, icons, assigned applications, actions).
+- **Remove a workspace from the middle.** XFCE can only remove the last one. xfspaces removes any: its windows and desktop icons go to the one before it, and the ones after it move up one place with everything that belongs to them (names, wallpapers, icons, assigned applications, actions). It also **adds one in the middle**, after the current one, moving the following ones down with what is theirs.
 - **Reorder workspaces by dragging them** in the switcher, with all that is theirs. XFCE cannot do it.
 - **Save a workspace for later.** Like ChromeOS's *Save desk for later*: its applications are noted and its windows closed; later they open again on an empty workspace.
 - **The active window of each workspace.** When you return to a workspace, the window you were using there gets the focus back, even if in the meantime you activated an always visible window on another one (which would otherwise stay on top, covering it).
@@ -194,7 +194,7 @@ Three commands for keyboard shortcuts:
 | `xfspaces move WS --follow` | Moves the active window to a workspace **and goes with it**. Without `--follow`, it stays, as in XFCE. |
 | `xfspaces urgent` | Goes to the window that asks for attention (the one marked with a dot in the switcher); if there are several, the one on top. |
 
-To use the first two with the keys you already have, **xfspaces can take over XFCE's shortcuts**: in *Properties → Shortcuts*, *The shortcut of the workspace you are on takes you back to the previous one* turns each "go to workspace N" shortcut of the window manager into `xfspaces go N`, and *Moving the window to another workspace takes you with it* turns "move the window to workspace N" (and to the next or previous one) into `xfspaces move N --follow`. Same keys; turning them off gives them back to the window manager as they were. Also `xfspaces shortcuts go on|off` and `xfspaces shortcuts move on|off`. "Go to the workspace on the left" and the like stay with the window manager.
+To use the first two with the keys you already have, **xfspaces can take over XFCE's shortcuts**: in *Properties → Shortcuts*, *The shortcut of the workspace you are on takes you back to the previous one* turns each "go to workspace N" shortcut of the window manager into `xfspaces go N`, and *Moving the window to another workspace takes you with it* turns "move the window to workspace N" (and to the next or previous one) into `xfspaces move N --follow`. Same keys; turning them off gives them back to the window manager as they were. If you have the window manager's shortcuts to add a workspace next to the current one or remove the current one, a third switch, *Adding a workspace next to the current one or removing the current one keeps what belongs to each workspace in order*, turns them into `xfspaces insert` and `xfspaces remove` (with the window manager's, the wallpapers, desktop icons, applications and actions of the following workspaces stay in their old place). Also `xfspaces shortcuts go on|off`, `xfspaces shortcuts move on|off` and `xfspaces shortcuts manage on|off`. "Go to the workspace on the left" and the like stay with the window manager.
 
 For `urgent`, *Properties → Shortcuts → xfspaces commands → Change…*, or `xfspaces urgent --bind` (the first free one of Super+U, Ctrl+Super+U and Alt+Super+U).
 
@@ -311,6 +311,8 @@ From the xfspaces menu (*This workspace → Remove this workspace…*, which ask
 - **Shortcuts are by number:** "go to workspace 3" then goes to the one that is third.
 - xfspaces pauses for a moment while doing it (so that nothing reacts to the halfway changes) and starts again. If it is cut off halfway (the session closes, the computer turns off), it is finished the next time xfspaces starts: the plan is kept in `~/.local/state/xfspaces/renumber.json`.
 
+**Adding a workspace in the middle** works the same way: *This workspace → Add a workspace after this one* in the xfspaces menu, `xfspaces insert` (after the current one) or `xfspaces insert WS`. The new workspace is empty and is named with its number; the ones after it move down one place with everything that is theirs. With automatic workspaces, if it is added among the fixed ones, there is one fixed more.
+
 ### Reorder workspaces
 
 **Drag a workspace in the switcher** to the place of another one: the button (buttons view), or the miniature from a spot without windows (miniatures and icons views; dragging a window still moves the window). The workspace takes that place and the ones in between move one place, each with all that is its own: windows, name, wallpaper, desktop icons, assigned applications and actions. While dragging a button, the one where it will go is highlighted; dropping it on the "+" takes it to the end. Also `xfspaces reorder WS POSITION` (POSITION counting from 1).
@@ -404,6 +406,7 @@ xfspaces saved forget NAME               forget one
 xfspaces restore NAME [--here] [--keep]  open its applications again on an empty workspace
 
 xfspaces remove [WS]                     remove a workspace (the current one) from anywhere in the list
+xfspaces insert [WS]                     add an empty workspace after one (the current one)
 xfspaces reorder WS POSITION             move a workspace to another place (also by dragging it in the switcher)
 
 xfspaces actions                         show the actions of each workspace
@@ -480,6 +483,7 @@ In [tests/](tests/) (their messages are in Spanish):
 - `test-actions.py`: workspace actions, with an isolated daemon that touches nothing of yours: do not disturb goes to a test xfconf channel, the layout to a fake `setxkbmap`, the audio output to a fake `pactl` and `wpctl`, and the music to a fake player (your players are not paused). It also checks that, without those programs, their actions are not applied. **It switches workspaces** a few times and at the end goes back to the original one.
 - `test-go.py`: `xfspaces go`, `move` and `urgent` with an isolated daemon and its own windows, and taking over the shortcuts on a test xfconf channel (your shortcuts are not touched). **It switches workspaces** for a few seconds and at the end goes back to the original one.
 - `test-remove.py`: removing a workspace from the middle. It adds three workspaces at the end with test windows, wallpapers on a test xfconf channel, fake icon folders and isolated settings, and removes the middle one; the change is cut off on purpose halfway and resumed by the isolated daemon. Your workspaces are not touched; your daemon is paused during the test and started again at the end.
+- `test-insert.py`: adding a workspace in the middle, the same way as `test-remove.py` (three workspaces added at the end, a new one inserted after the first of them, cut off halfway and resumed). Your workspaces are not touched.
 - `test-reorder.py`: reordering workspaces, the same way as `test-remove.py` (three workspaces added at the end, the last one moved to the place of the first). Your workspaces are not touched.
 - `test-shortcuts.py`: setting, changing and removing the shortcuts of xfspaces commands, from the code and from Properties (with synthetic GTK key events), on a test xfconf channel (your shortcuts are not touched).
 - `test-fullscreen.py`: full screen on its own workspace, with an isolated daemon and its own windows. **It adds and removes a workspace at the end.** Your daemon is paused during the test and started again at the end, which leaves the count of workspaces, their names and the active one as they were.
@@ -489,6 +493,15 @@ In [tests/](tests/) (their messages are in Spanish):
 - `test-attention.py`: the attention notices on your real panel: a test window on the next workspace asks for attention, and each panel is captured before, with and after the notice. It does not switch workspaces.
 - `visual-test.sh`: records the screen while Variety changes the wallpaper and looks for flashes. **It changes your real wallpaper** during the test and at the end asks Variety to put the original image back.
 - `visual-icons.sh`: records the screen while switching workspaces with test icons and measures how long they take to change. Your desktop files are not moved, but **it switches workspaces and hides your windows** for a few seconds.
+
+The tests in [tests/unit/](tests/unit/) need no desktop: they check the renumbering plans, the settings, the application rules, taking over the shortcuts and that the commands do not fail without a display, all on temporary folders.
+
+```sh
+python3 -m unittest discover -s tests/unit
+po/update-pot.sh --check     # every text of the program is translated
+```
+
+On GitHub, [continuous integration](.github/workflows/ci.yml) runs them on each push, together with the lint (pyflakes, pycodestyle, isort), the build of the panel plugin with warnings as errors and the translation check.
 
 ## Uninstalling
 

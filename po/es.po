@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.6\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 16:28-0300\n"
+"POT-Creation-Date: 2026-12-06 16:57-0300\n"
 "PO-Revision-Date: 2026-12-05 16:00-0300\n"
 "Last-Translator: xfspaces\n"
 "Language-Team: Spanish\n"
@@ -101,8 +101,8 @@ msgstr "Fondos por workspace: {mode}"
 msgid "Per-workspace desktop icons: {state}"
 msgstr "Íconos por workspace: {state}"
 
-#: xfspaces/commands/daemon.py:51 xfspaces/commands/workspaces.py:218
-#: xfspaces/commands/workspaces.py:226 xfspaces/describe.py:98
+#: xfspaces/commands/daemon.py:51 xfspaces/commands/workspaces.py:241
+#: xfspaces/commands/workspaces.py:249 xfspaces/describe.py:98
 #, python-brace-format
 msgid "Automatic workspaces: {state}"
 msgstr "Workspaces automáticos: {state}"
@@ -112,7 +112,7 @@ msgstr "Workspaces automáticos: {state}"
 msgid "Remember the active window: {state}"
 msgstr "Recordar la ventana activa: {state}"
 
-#: xfspaces/commands/daemon.py:54 xfspaces/commands/workspaces.py:235
+#: xfspaces/commands/daemon.py:54 xfspaces/commands/workspaces.py:258
 #: xfspaces/describe.py:101
 #, python-brace-format
 msgid "Workspace actions: {state}"
@@ -196,7 +196,7 @@ msgid "Shared by all: {list}"
 msgstr "Comunes a todos: {list}"
 
 #: xfspaces/commands/features.py:153 xfspaces/describe.py:19
-#: xfspaces/describe.py:91 xfspaces/settings.py:155
+#: xfspaces/describe.py:91 xfspaces/settings.py:156
 msgid "none"
 msgstr "ninguno"
 
@@ -245,7 +245,7 @@ msgid "There are no saved workspaces."
 msgstr "No hay workspaces guardados."
 
 #: xfspaces/commands/shortcuts.py:26 xfspaces/menu.py:41
-#: xfspaces/preferences/shortcuts.py:165
+#: xfspaces/preferences/shortcuts.py:184
 msgid "There are no workspace shortcuts."
 msgstr "No hay atajos de workspaces."
 
@@ -372,6 +372,10 @@ msgid ""
 "its\n"
 "                                              windows go to the one before "
 "it\n"
+"    xfspaces insert [WS]                      add a workspace after the "
+"current one\n"
+"                                              (or WS), with what is after it "
+"in order\n"
 "    xfspaces reorder WS POSITION              move a workspace to another "
 "place\n"
 "                                              (POSITION from 1), with all "
@@ -414,6 +418,13 @@ msgid ""
 "to\n"
 "                                              xfspaces go / move --follow "
 "(or back)\n"
+"    xfspaces shortcuts manage on | off        give the shortcuts of adding a "
+"workspace\n"
+"                                              next to the current one / "
+"removing the\n"
+"                                              current one to xfspaces "
+"insert / remove\n"
+"                                              (or back)\n"
 "    xfspaces --version                        show the version\n"
 "\n"
 "WS is a workspace name (e.g. HOME) or its number counting from 1.\n"
@@ -537,6 +548,10 @@ msgstr ""
 "                                              cualquier lugar de la lista: "
 "sus\n"
 "                                              ventanas van al anterior\n"
+"    xfspaces insert [WS]                      agrega un workspace después "
+"del actual\n"
+"                                              (o de WS), con lo de después "
+"en orden\n"
 "    xfspaces reorder WS POSICIÓN              lleva un workspace a otro "
 "lugar\n"
 "                                              (POSICIÓN desde 1), con todo "
@@ -581,66 +596,77 @@ msgstr ""
 "go /\n"
 "                                              move --follow (o los "
 "devuelve)\n"
+"    xfspaces shortcuts manage on | off        pasa los atajos de agregar un "
+"workspace\n"
+"                                              junto al actual / quitar el "
+"actual a\n"
+"                                              xfspaces insert / remove (o "
+"los devuelve)\n"
 "    xfspaces --version                        muestra la versión\n"
 "\n"
 "WS es el nombre de un workspace (p. ej. CASA) o su número contando desde 1.\n"
 
-#: xfspaces/commands/workspaces.py:39
+#: xfspaces/commands/workspaces.py:40
 #, python-brace-format
 msgid "xfspaces back: {keys}"
 msgstr "xfspaces back: {keys}"
 
-#: xfspaces/commands/workspaces.py:43
+#: xfspaces/commands/workspaces.py:44
 msgid "xfspaces is paused: the previous workspace is only known while it runs."
 msgstr ""
 "xfspaces está en pausa: el workspace anterior solo se conoce mientras "
 "funciona."
 
-#: xfspaces/commands/workspaces.py:48
+#: xfspaces/commands/workspaces.py:49
 msgid "There is no previous workspace yet."
 msgstr "Todavía no hay un workspace anterior."
 
-#: xfspaces/commands/workspaces.py:55
+#: xfspaces/commands/workspaces.py:56
 msgid "The previous workspace no longer exists."
 msgstr "El workspace anterior ya no existe."
 
-#: xfspaces/commands/workspaces.py:99
+#: xfspaces/commands/workspaces.py:100
 msgid "There is no active window."
 msgstr "No hay una ventana activa."
 
-#: xfspaces/commands/workspaces.py:115
+#: xfspaces/commands/workspaces.py:116
 #, python-brace-format
 msgid "xfspaces urgent: {keys}"
 msgstr "xfspaces urgent: {keys}"
 
-#: xfspaces/commands/workspaces.py:125
+#: xfspaces/commands/workspaces.py:126
 msgid "No window needs attention."
 msgstr "Ninguna ventana pide atención."
 
-#: xfspaces/commands/workspaces.py:152 xfspaces/saved.py:62
+#: xfspaces/commands/workspaces.py:153 xfspaces/saved.py:62
 msgid "Could not add a workspace."
 msgstr "No se pudo agregar un workspace."
 
-#: xfspaces/commands/workspaces.py:179
+#: xfspaces/commands/workspaces.py:180
 msgid "The only workspace cannot be removed."
 msgstr "No se puede quitar el único workspace."
 
-#: xfspaces/commands/workspaces.py:185
+#: xfspaces/commands/workspaces.py:186
 #, python-brace-format
 msgid "Removed «{name}»; its windows went to «{neighbor}»."
 msgstr "Se quitó «{name}»; sus ventanas pasaron a «{neighbor}»."
 
-#: xfspaces/commands/workspaces.py:204
+#: xfspaces/commands/workspaces.py:209
+#, python-brace-format
+msgid "Added workspace {n} after «{name}»."
+msgstr "Se agregó el workspace {n} después de «{name}»."
+
+#: xfspaces/commands/workspaces.py:227
 #, python-brace-format
 msgid "The position must be a number from 1 to {n}."
 msgstr "La posición tiene que ser un número de 1 a {n}."
 
-#: xfspaces/commands/workspaces.py:211
+#: xfspaces/commands/workspaces.py:234
 #, python-brace-format
 msgid "«{name}» is now workspace {n}."
 msgstr "«{name}» es ahora el workspace {n}."
 
-#: xfspaces/commands/workspaces.py:241
+#: xfspaces/commands/workspaces.py:264
 msgid "(inactive: not a fixed workspace)"
 msgstr "(inactivas: no es un workspace fijo)"
 
@@ -790,11 +816,11 @@ msgstr "al salir: {command}"
 msgid "{name} ({when}): {apps}"
 msgstr "{name} ({when}): {apps}"
 
-#: xfspaces/describe.py:85 xfspaces/menu.py:79 xfspaces/tray.py:142
+#: xfspaces/describe.py:85 xfspaces/menu.py:88 xfspaces/tray.py:142
 msgid "xfspaces: active"
 msgstr "xfspaces: activo"
 
-#: xfspaces/describe.py:85 xfspaces/menu.py:79 xfspaces/tray.py:142
+#: xfspaces/describe.py:85 xfspaces/menu.py:88 xfspaces/tray.py:142
 msgid "xfspaces: paused"
 msgstr "xfspaces: en pausa"
 
@@ -892,91 +918,91 @@ msgstr "Aviso: el daemon todavía no termina de juntar los íconos."
 msgid "Configure shortcuts…"
 msgstr "Configurar atajos…"
 
-#: xfspaces/menu.py:80
+#: xfspaces/menu.py:89
 msgid "Pause"
 msgstr "Pausar"
 
-#: xfspaces/menu.py:80
+#: xfspaces/menu.py:89
 msgid "Resume"
 msgstr "Reanudar"
 
-#: xfspaces/menu.py:85 xfspaces/preferences/applications.py:33
+#: xfspaces/menu.py:94 xfspaces/preferences/applications.py:33
 msgid "Application workspaces"
 msgstr "Workspace de cada aplicación"
 
-#: xfspaces/menu.py:86 xfspaces/menu.py:142 xfspaces/menu.py:166
+#: xfspaces/menu.py:95 xfspaces/menu.py:151 xfspaces/menu.py:175
 #: xfspaces/preferences/actions.py:25 xfspaces/preferences/applications.py:41
 #: xfspaces/preferences/icons.py:34 xfspaces/preferences/workspaces.py:23
 msgid "Enabled"
 msgstr "Activado"
 
-#: xfspaces/menu.py:89 xfspaces/preferences/applications.py:100
+#: xfspaces/menu.py:98 xfspaces/preferences/applications.py:100
 msgid "Open where launched"
 msgstr "Abrir donde se lanzó"
 
-#: xfspaces/menu.py:93
+#: xfspaces/menu.py:102
 #, python-brace-format
 msgid "Applications ({n})"
 msgstr "Aplicaciones ({n})"
 
-#: xfspaces/menu.py:97
+#: xfspaces/menu.py:106
 #, python-brace-format
 msgid "Forget {app} ({workspace})"
 msgstr "Olvidar {app} ({workspace})"
 
-#: xfspaces/menu.py:101 xfspaces/preferences/applications.py:114
+#: xfspaces/menu.py:110 xfspaces/preferences/applications.py:114
 msgid "None"
 msgstr "Ninguna"
 
-#: xfspaces/menu.py:106 xfspaces/preferences/wallpapers.py:14
+#: xfspaces/menu.py:115 xfspaces/preferences/wallpapers.py:14
 msgid "Per-workspace wallpapers"
 msgstr "Fondos por workspace"
 
-#: xfspaces/menu.py:109 xfspaces/preferences/wallpapers.py:19
+#: xfspaces/menu.py:118 xfspaces/preferences/wallpapers.py:19
 msgid "Off"
 msgstr "Desactivado"
 
-#: xfspaces/menu.py:135
+#: xfspaces/menu.py:144
 msgid "Fixed workspaces (per workspace)"
 msgstr "Workspaces fijos (por workspace)"
 
-#: xfspaces/menu.py:136
+#: xfspaces/menu.py:145
 msgid "Taking part (interleaved)"
 msgstr "Participan (intercalado)"
 
-#: xfspaces/menu.py:141 xfspaces/preferences/icons.py:14
+#: xfspaces/menu.py:150 xfspaces/preferences/icons.py:14
 msgid "Per-workspace desktop icons"
 msgstr "Íconos por workspace"
 
-#: xfspaces/menu.py:150 xfspaces/preferences/icons.py:38
+#: xfspaces/menu.py:159 xfspaces/preferences/icons.py:38
 msgid "Shared by all workspaces"
 msgstr "Comunes a todos los workspaces"
 
-#: xfspaces/menu.py:159 xfspaces/preferences/icons.py:45
+#: xfspaces/menu.py:168 xfspaces/preferences/icons.py:45
 msgid "The desktop is empty"
 msgstr "El escritorio está vacío"
 
-#: xfspaces/menu.py:165 xfspaces/preferences/workspaces.py:14
+#: xfspaces/menu.py:174 xfspaces/preferences/workspaces.py:14
 msgid "Automatic workspaces"
 msgstr "Workspaces automáticos"
 
-#: xfspaces/menu.py:169 xfspaces/shortcuts.py:118 xfspaces/shortcuts.py:158
+#: xfspaces/menu.py:178 xfspaces/shortcuts.py:128 xfspaces/shortcuts.py:168
 msgid "Go to an empty workspace"
 msgstr "Ir a un workspace vacío"
 
-#: xfspaces/menu.py:174
+#: xfspaces/menu.py:183
 msgid "This workspace"
 msgstr "Este workspace"
 
-#: xfspaces/menu.py:175
+#: xfspaces/menu.py:184
 msgid "Save this workspace and close its windows…"
 msgstr "Guardar este workspace y cerrar sus ventanas…"
 
-#: xfspaces/menu.py:180
+#: xfspaces/menu.py:189
 msgid "Save this workspace and close its windows?"
 msgstr "¿Guardar este workspace y cerrar sus ventanas?"
 
-#: xfspaces/menu.py:182
+#: xfspaces/menu.py:191
 msgid ""
 "Its applications are noted so you can open them again later, from this menu "
 "or with xfspaces restore. Only the applications are reopened: not their "
@@ -987,30 +1013,34 @@ msgstr ""
 "documentos ni sus pestañas, salvo que la aplicación los restaure por su "
 "cuenta."
 
-#: xfspaces/menu.py:185 xfspaces/menu.py:221
+#: xfspaces/menu.py:194 xfspaces/menu.py:228
 #: xfspaces/preferences/applications.py:86 xfspaces/preferences/shortcuts.py:23
 msgid "_Cancel"
 msgstr "_Cancelar"
 
-#: xfspaces/menu.py:186
+#: xfspaces/menu.py:195
 msgid "_Save and close"
 msgstr "_Guardar y cerrar"
 
-#: xfspaces/menu.py:194
+#: xfspaces/menu.py:203
 #, python-brace-format
 msgid "Restore ({n})"
 msgstr "Restaurar ({n})"
 
-#: xfspaces/menu.py:201
+#: xfspaces/menu.py:210
+msgid "Add a workspace after this one"
+msgstr "Agregar un workspace después de este"
+
+#: xfspaces/menu.py:212
 msgid "Remove this workspace…"
 msgstr "Quitar este workspace…"
 
-#: xfspaces/menu.py:214
+#: xfspaces/menu.py:221
 #, python-brace-format
 msgid "Remove «{name}»?"
 msgstr "¿Quitar «{name}»?"
 
-#: xfspaces/menu.py:216
+#: xfspaces/menu.py:223
 #, python-brace-format
 msgid ""
 "Its windows and desktop icons go to «{neighbor}». The workspaces after it "
@@ -1023,11 +1053,11 @@ msgstr ""
 "aplicaciones y acciones; su propio nombre, fondo y acciones se pierden. Los "
 "atajos como \"ir al workspace 3\" llevan después al que quede tercero."
 
-#: xfspaces/menu.py:222
+#: xfspaces/menu.py:229
 msgid "_Remove"
 msgstr "_Quitar"
 
-#: xfspaces/menu.py:233 xfspaces/preferences/shortcuts.py:79
+#: xfspaces/menu.py:240 xfspaces/preferences/shortcuts.py:79
 msgid "Workspace shortcuts"
 msgstr "Atajos de workspaces"
 
@@ -1253,7 +1283,12 @@ msgid ""
 "own title. Rules with a title come before the one of the whole application. "
 "The title is watched for a few seconds after the window opens, because it "
 "often changes while it loads."
-msgstr "Solo las ventanas cuyo título contiene este texto (da igual si en mayúsculas o minúsculas), por ejemplo una aplicación web que el navegador abre con su propio título. Las reglas con título van antes que la de toda la aplicación. El título se sigue mirando unos segundos después de abrirse la ventana, porque suele cambiar mientras carga."
+msgstr ""
+"Solo las ventanas cuyo título contiene este texto (da igual si en mayúsculas "
+"o minúsculas), por ejemplo una aplicación web que el navegador abre con su "
+"propio título. Las reglas con título van antes que la de toda la aplicación. "
+"El título se sigue mirando unos segundos después de abrirse la ventana, "
+"porque suele cambiar mientras carga."
 
 #: xfspaces/preferences/applications.py:176
 msgid "Open application:"
@@ -1638,26 +1673,39 @@ msgstr ""
 "Usan las mismas teclas, que pasan a ejecutar xfspaces go y xfspaces move: al "
 "desactivarlos, los atajos vuelven al gestor de ventanas."
 
-#: xfspaces/preferences/shortcuts.py:168
+#: xfspaces/preferences/shortcuts.py:138
+msgid ""
+"Adding a workspace next to the current one or removing the current one keeps "
+"what belongs to each workspace in order"
+msgstr "Agregar un workspace junto al actual o quitar el actual deja en orden lo de cada workspace"
+
+#: xfspaces/preferences/shortcuts.py:145
+msgid ""
+"With the window manager's shortcuts, the wallpapers, desktop icons, "
+"applications and actions of the following workspaces stay in their old "
+"place: they end up on the wrong workspace."
+msgstr "Con los atajos del gestor de ventanas, los fondos, íconos del escritorio, aplicaciones y acciones de los workspaces siguientes se quedan en su lugar antiguo: terminan en el workspace equivocado."
+
+#: xfspaces/preferences/shortcuts.py:187
 #, python-brace-format
 msgid "{n} more shortcut is for a workspace that does not exist."
 msgid_plural "{n} more shortcuts are for workspaces that do not exist."
 msgstr[0] "Hay {n} atajo más de un workspace que no existe."
 msgstr[1] "Hay {n} atajos más de workspaces que no existen."
 
-#: xfspaces/preferences/shortcuts.py:177
+#: xfspaces/preferences/shortcuts.py:196
 msgid "no shortcut"
 msgstr "sin atajo"
 
-#: xfspaces/preferences/shortcuts.py:188
+#: xfspaces/preferences/shortcuts.py:210
 msgid "xfspaces commands"
 msgstr "Comandos de xfspaces"
 
-#: xfspaces/preferences/shortcuts.py:195
+#: xfspaces/preferences/shortcuts.py:217
 msgid "Window manager shortcuts…"
 msgstr "Atajos del gestor de ventanas…"
 
-#: xfspaces/preferences/shortcuts.py:196
+#: xfspaces/preferences/shortcuts.py:218
 msgid "Application shortcuts…"
 msgstr "Atajos de aplicaciones…"
 
@@ -1846,7 +1894,7 @@ msgstr ""
 "al frente, aunque mientras tanto hayas activado una ventana siempre visible "
 "en otro workspace."
 
-#: xfspaces/renumber.py:224
+#: xfspaces/renumber.py:234
 msgid "resuming an interrupted workspace renumbering"
 msgstr "retomando un cambio de numeración de workspaces que quedó a medias"
 
@@ -1876,142 +1924,142 @@ msgstr "{app}, título «{title}»"
 msgid "always visible"
 msgstr "siempre visible"
 
-#: xfspaces/settings.py:143
+#: xfspaces/settings.py:144
 #, python-brace-format
 msgid "Workspace {n}"
 msgstr "Workspace {n}"
 
-#: xfspaces/settings.py:156
+#: xfspaces/settings.py:157
 #, python-brace-format
 msgid "Unknown workspace '{name}' (there are: {list})."
 msgstr "No conozco el workspace '{name}' (hay: {list})."
 
-#: xfspaces/shortcuts.py:29
+#: xfspaces/shortcuts.py:36
 msgid "Go to a workspace"
 msgstr "Ir a un workspace"
 
-#: xfspaces/shortcuts.py:29
+#: xfspaces/shortcuts.py:36
 msgid "Move the window"
 msgstr "Mover la ventana"
 
-#: xfspaces/shortcuts.py:30
+#: xfspaces/shortcuts.py:37
 msgid "Add and remove workspaces"
 msgstr "Agregar y quitar workspaces"
 
-#: xfspaces/shortcuts.py:30
+#: xfspaces/shortcuts.py:37
 msgid "Window"
 msgstr "Ventana"
 
-#: xfspaces/shortcuts.py:31
+#: xfspaces/shortcuts.py:38
 msgid "Commands"
 msgstr "Comandos"
 
-#: xfspaces/shortcuts.py:44
+#: xfspaces/shortcuts.py:51
 #, python-brace-format
 msgid "Move the window to workspace {n} ({name})"
 msgstr "Mover la ventana al workspace {n} ({name})"
 
-#: xfspaces/shortcuts.py:45
+#: xfspaces/shortcuts.py:52
 #, python-brace-format
 msgid "Go to workspace {n} ({name})"
 msgstr "Ir al workspace {n} ({name})"
 
-#: xfspaces/shortcuts.py:47
+#: xfspaces/shortcuts.py:54
 msgid "Next workspace"
 msgstr "Workspace siguiente"
 
-#: xfspaces/shortcuts.py:48
+#: xfspaces/shortcuts.py:55
 msgid "Previous workspace"
 msgstr "Workspace anterior"
 
-#: xfspaces/shortcuts.py:49
+#: xfspaces/shortcuts.py:56
 msgid "Workspace above"
 msgstr "Workspace de arriba"
 
-#: xfspaces/shortcuts.py:50
+#: xfspaces/shortcuts.py:57
 msgid "Workspace below"
 msgstr "Workspace de abajo"
 
-#: xfspaces/shortcuts.py:51
+#: xfspaces/shortcuts.py:58
 msgid "Workspace on the left"
 msgstr "Workspace de la izquierda"
 
-#: xfspaces/shortcuts.py:52
+#: xfspaces/shortcuts.py:59
 msgid "Workspace on the right"
 msgstr "Workspace de la derecha"
 
-#: xfspaces/shortcuts.py:53
+#: xfspaces/shortcuts.py:60
 msgid "Move the window to the next workspace"
 msgstr "Mover la ventana al workspace siguiente"
 
-#: xfspaces/shortcuts.py:55
+#: xfspaces/shortcuts.py:62
 msgid "Move the window to the previous workspace"
 msgstr "Mover la ventana al workspace anterior"
 
-#: xfspaces/shortcuts.py:56
+#: xfspaces/shortcuts.py:63
 msgid "Move the window to the workspace above"
 msgstr "Mover la ventana al workspace de arriba"
 
-#: xfspaces/shortcuts.py:58
+#: xfspaces/shortcuts.py:65
 msgid "Move the window to the workspace below"
 msgstr "Mover la ventana al workspace de abajo"
 
-#: xfspaces/shortcuts.py:60
+#: xfspaces/shortcuts.py:67
 msgid "Move the window to the workspace on the left"
 msgstr "Mover la ventana al workspace de la izquierda"
 
-#: xfspaces/shortcuts.py:62
+#: xfspaces/shortcuts.py:69
 msgid "Move the window to the workspace on the right"
 msgstr "Mover la ventana al workspace de la derecha"
 
-#: xfspaces/shortcuts.py:63
+#: xfspaces/shortcuts.py:70
 msgid "Add a workspace"
 msgstr "Agregar un workspace"
 
-#: xfspaces/shortcuts.py:64
+#: xfspaces/shortcuts.py:71
 msgid "Add a workspace next to the current one"
 msgstr "Agregar un workspace junto al actual"
 
-#: xfspaces/shortcuts.py:65
+#: xfspaces/shortcuts.py:72
 msgid "Remove the last workspace"
 msgstr "Quitar el último workspace"
 
-#: xfspaces/shortcuts.py:66
+#: xfspaces/shortcuts.py:73
 msgid "Remove the current workspace"
 msgstr "Quitar el workspace actual"
 
-#: xfspaces/shortcuts.py:67
+#: xfspaces/shortcuts.py:74
 msgid "Always on visible workspace (on / off)"
 msgstr "Siempre en el workspace visible (activar o desactivar)"
 
-#: xfspaces/shortcuts.py:99 xfspaces/shortcuts.py:156
+#: xfspaces/shortcuts.py:106 xfspaces/shortcuts.py:166
 msgid "Back to the previous workspace"
 msgstr "Volver al workspace anterior"
 
-#: xfspaces/shortcuts.py:111
+#: xfspaces/shortcuts.py:118
 #, python-brace-format
 msgid "{action}, and go with it"
 msgstr "{action}, y ir con ella"
 
-#: xfspaces/shortcuts.py:113
+#: xfspaces/shortcuts.py:120
 #, python-brace-format
 msgid "{action} (again: back)"
 msgstr "{action} (otra vez: volver)"
 
-#: xfspaces/shortcuts.py:115 xfspaces/shortcuts.py:157
+#: xfspaces/shortcuts.py:122 xfspaces/shortcuts.py:167
 msgid "Go to the window that needs attention"
 msgstr "Ir a la ventana que pide atención"
 
-#: xfspaces/shortcuts.py:117 xfspaces/shortcuts.py:160
+#: xfspaces/shortcuts.py:127 xfspaces/shortcuts.py:170
 msgid "Move the window to an empty workspace"
 msgstr "Mover la ventana a un workspace vacío"
 
-#: xfspaces/shortcuts.py:187 xfspaces/shortcuts.py:243
-#: xfspaces/shortcuts.py:288
+#: xfspaces/shortcuts.py:197 xfspaces/shortcuts.py:253
+#: xfspaces/shortcuts.py:349
 msgid "Could not read the XFCE keyboard shortcuts."
 msgstr "No se pudieron leer los atajos de teclado de XFCE."
 
-#: xfspaces/shortcuts.py:189 xfspaces/shortcuts.py:248
+#: xfspaces/shortcuts.py:199 xfspaces/shortcuts.py:258
 msgid ""
 "Custom application shortcuts are turned off: add it in Settings → Keyboard → "
 "Application Shortcuts."
@@ -2019,17 +2067,17 @@ msgstr ""
 "Los atajos de aplicaciones personalizados están desactivados: agrégalo en "
 "Configuración → Teclado → Atajos de aplicaciones."
 
-#: xfspaces/shortcuts.py:197
+#: xfspaces/shortcuts.py:207
 #, python-brace-format
 msgid "{keys} is already used by: {what}"
 msgstr "{keys} ya la usa: {what}"
 
-#: xfspaces/shortcuts.py:208 xfspaces/shortcuts.py:260
-#: xfspaces/shortcuts.py:320
+#: xfspaces/shortcuts.py:218 xfspaces/shortcuts.py:270
+#: xfspaces/shortcuts.py:361
 msgid "Could not save the shortcut."
 msgstr "No se pudo guardar el atajo."
 
-#: xfspaces/shortcuts.py:252
+#: xfspaces/shortcuts.py:262
 msgid ""
 "The proposed keys are all taken: add it in Settings → Keyboard → Application "
 "Shortcuts."
@@ -2037,7 +2085,7 @@ msgstr ""
 "Las teclas propuestas están todas ocupadas: agrégalo en Configuración → "
 "Teclado → Atajos de aplicaciones."
 
-#: xfspaces/shortcuts.py:291
+#: xfspaces/shortcuts.py:352
 msgid "Custom shortcuts are turned off in XFCE's keyboard settings."
 msgstr ""
 "Los atajos personalizados están desactivados en la configuración del teclado "

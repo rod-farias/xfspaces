@@ -14,7 +14,7 @@ def cmd_shortcuts(args):
             print("\t".join((s["kind"], shortcut_group_title(s["group"]), s["label"],
                              s["accel"])))
         return 0
-    if len(args) == 2 and args[0] in ("go", "move") and args[1] in ("on", "off"):
+    if len(args) == 2 and args[0] in ("go", "move", "manage") and args[1] in ("on", "off"):
         result = takeover_shortcuts(args[0], args[1] == "on")
         if isinstance(result, ShortcutError):
             print(result, file=sys.stderr)
