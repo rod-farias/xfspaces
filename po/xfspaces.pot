@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.5\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 16:15-0300\n"
+"POT-Creation-Date: 2026-12-06 16:28-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -26,8 +26,8 @@ msgstr ""
 #: xfspaces/autostart.py:85 xfspaces/commands/daemon.py:43
 #: xfspaces/commands/daemon.py:47 xfspaces/commands/daemon.py:48
 #: xfspaces/commands/daemon.py:53 xfspaces/commands/daemon.py:56
-#: xfspaces/commands/daemon.py:58 xfspaces/commands/features.py:19
-#: xfspaces/commands/features.py:149 xfspaces/daemon/core.py:120
+#: xfspaces/commands/daemon.py:58 xfspaces/commands/features.py:45
+#: xfspaces/commands/features.py:190 xfspaces/daemon/core.py:120
 #: xfspaces/describe.py:32 xfspaces/describe.py:43 xfspaces/describe.py:95
 #: xfspaces/describe.py:100 xfspaces/describe.py:103 xfspaces/describe.py:105
 #: xfspaces/tray.py:210
@@ -37,8 +37,8 @@ msgstr ""
 #: xfspaces/autostart.py:85 xfspaces/commands/daemon.py:43
 #: xfspaces/commands/daemon.py:47 xfspaces/commands/daemon.py:48
 #: xfspaces/commands/daemon.py:53 xfspaces/commands/daemon.py:56
-#: xfspaces/commands/daemon.py:58 xfspaces/commands/features.py:19
-#: xfspaces/commands/features.py:149 xfspaces/daemon/core.py:120
+#: xfspaces/commands/daemon.py:58 xfspaces/commands/features.py:45
+#: xfspaces/commands/features.py:190 xfspaces/daemon/core.py:120
 #: xfspaces/describe.py:12 xfspaces/describe.py:29 xfspaces/describe.py:40
 #: xfspaces/describe.py:50 xfspaces/describe.py:93 xfspaces/describe.py:95
 #: xfspaces/describe.py:100 xfspaces/describe.py:103 xfspaces/describe.py:105
@@ -92,14 +92,14 @@ msgstr[1] ""
 msgid "Open where launched: {state}"
 msgstr ""
 
-#: xfspaces/commands/daemon.py:49 xfspaces/commands/features.py:74
-#: xfspaces/commands/features.py:93 xfspaces/describe.py:96
+#: xfspaces/commands/daemon.py:49 xfspaces/commands/features.py:115
+#: xfspaces/commands/features.py:134 xfspaces/describe.py:96
 #, python-brace-format
 msgid "Per-workspace wallpapers: {mode}"
 msgstr ""
 
-#: xfspaces/commands/daemon.py:50 xfspaces/commands/features.py:102
-#: xfspaces/commands/features.py:119 xfspaces/describe.py:97
+#: xfspaces/commands/daemon.py:50 xfspaces/commands/features.py:143
+#: xfspaces/commands/features.py:160 xfspaces/describe.py:97
 #, python-brace-format
 msgid "Per-workspace desktop icons: {state}"
 msgstr ""
@@ -131,94 +131,98 @@ msgstr ""
 msgid "Full screen on its own workspace: {state}"
 msgstr ""
 
-#: xfspaces/commands/features.py:18
-#, python-brace-format
-msgid "Application workspaces: {state}."
-msgstr ""
-
-#: xfspaces/commands/features.py:24
-msgid "No application has a workspace."
+#: xfspaces/commands/features.py:30
+msgid "The title cannot be empty."
 msgstr ""
 
 #: xfspaces/commands/features.py:44
 #, python-brace-format
+msgid "Application workspaces: {state}."
+msgstr ""
+
+#: xfspaces/commands/features.py:50
+msgid "No application has a workspace."
+msgstr ""
+
+#: xfspaces/commands/features.py:71
+#, python-brace-format
 msgid "{app} opens always visible."
 msgstr ""
 
-#: xfspaces/commands/features.py:46
+#: xfspaces/commands/features.py:73
 #, python-brace-format
 msgid "{app} opens on {workspace}."
 msgstr ""
 
-#: xfspaces/commands/features.py:63
+#: xfspaces/commands/features.py:104
 #, python-brace-format
 msgid "'{app}' has no workspace. Use: xfspaces assign list"
 msgstr ""
 
-#: xfspaces/commands/features.py:67
+#: xfspaces/commands/features.py:108
 #, python-brace-format
 msgid "Forgotten: {app}"
 msgstr ""
 
-#: xfspaces/commands/features.py:78
+#: xfspaces/commands/features.py:119
 #, python-brace-format
 msgid "Unknown mode '{mode}'. Use: off, per-workspace, interleave or visible."
 msgstr ""
 
-#: xfspaces/commands/features.py:82
+#: xfspaces/commands/features.py:123
 #, python-brace-format
 msgid "'{mode}' takes no workspaces."
 msgstr ""
 
-#: xfspaces/commands/features.py:90
+#: xfspaces/commands/features.py:131
 msgid "Interleaving needs at least two workspaces."
 msgstr ""
 
-#: xfspaces/commands/features.py:95 xfspaces/icons.py:322
+#: xfspaces/commands/features.py:136 xfspaces/icons.py:322
 msgid "Warning: the daemon is not running (xfspaces start)."
 msgstr ""
 
-#: xfspaces/commands/features.py:103
+#: xfspaces/commands/features.py:144
 #, python-brace-format
 msgid "Desktop: {path}"
 msgstr ""
 
-#: xfspaces/commands/features.py:106
+#: xfspaces/commands/features.py:147
 #, python-brace-format
 msgid "Icons stored for the other workspaces: {path}"
 msgstr ""
 
-#: xfspaces/commands/features.py:111
+#: xfspaces/commands/features.py:152
 #, python-brace-format
 msgid "Shared by all: {list}"
 msgstr ""
 
-#: xfspaces/commands/features.py:112 xfspaces/describe.py:19
-#: xfspaces/describe.py:91 xfspaces/settings.py:126
+#: xfspaces/commands/features.py:153 xfspaces/describe.py:19
+#: xfspaces/describe.py:91 xfspaces/settings.py:155
 msgid "none"
 msgstr ""
 
-#: xfspaces/commands/features.py:128
+#: xfspaces/commands/features.py:169
 #, python-brace-format
 msgid "'{name}' is not on this workspace's desktop."
 msgstr ""
 
-#: xfspaces/commands/features.py:132
+#: xfspaces/commands/features.py:173
 #, python-brace-format
 msgid "'{name}' is shown on all workspaces."
 msgstr ""
 
-#: xfspaces/commands/features.py:135
+#: xfspaces/commands/features.py:176
 #, python-brace-format
 msgid "'{name}' is not shared by all."
 msgstr ""
 
-#: xfspaces/commands/features.py:138
+#: xfspaces/commands/features.py:179
 #, python-brace-format
 msgid "'{name}' stays on the current workspace."
 msgstr ""
 
-#: xfspaces/commands/features.py:148
+#: xfspaces/commands/features.py:189
 #, python-brace-format
 msgid "Open where launched: {state}."
 msgstr ""
@@ -326,6 +330,12 @@ msgid ""
 "                                              all workspaces)\n"
 "    xfspaces assign forget APP                APP opens where it is "
 "launched\n"
+"    xfspaces assign APP WS --title TEXT       only the windows of APP whose "
+"title\n"
+"                                              contains TEXT (before the rule "
+"of\n"
+"                                              APP); also with always\n"
+"    xfspaces assign forget APP --title TEXT   forget that rule\n"
 "\n"
 "    xfspaces launch on | off                  turn opening each application\n"
 "                                              where launched on / off\n"
@@ -481,12 +491,12 @@ msgstr ""
 msgid "leaving"
 msgstr ""
 
-#: xfspaces/daemon/assign.py:55
+#: xfspaces/daemon/assign.py:103
 #, python-brace-format
 msgid "{app}: opened always visible"
 msgstr ""
 
-#: xfspaces/daemon/assign.py:58
+#: xfspaces/daemon/assign.py:108
 #, python-brace-format
 msgid "{app}: opened on {workspace}"
 msgstr ""
@@ -721,17 +731,17 @@ msgstr ""
 msgid "Resume"
 msgstr ""
 
-#: xfspaces/menu.py:85 xfspaces/preferences/applications.py:32
+#: xfspaces/menu.py:85 xfspaces/preferences/applications.py:33
 msgid "Application workspaces"
 msgstr ""
 
 #: xfspaces/menu.py:86 xfspaces/menu.py:142 xfspaces/menu.py:166
-#: xfspaces/preferences/actions.py:25 xfspaces/preferences/applications.py:40
+#: xfspaces/preferences/actions.py:25 xfspaces/preferences/applications.py:41
 #: xfspaces/preferences/icons.py:34 xfspaces/preferences/workspaces.py:23
 msgid "Enabled"
 msgstr ""
 
-#: xfspaces/menu.py:89 xfspaces/preferences/applications.py:99
+#: xfspaces/menu.py:89 xfspaces/preferences/applications.py:100
 msgid "Open where launched"
 msgstr ""
 
@@ -745,7 +755,7 @@ msgstr ""
 msgid "Forget {app} ({workspace})"
 msgstr ""
 
-#: xfspaces/menu.py:101 xfspaces/preferences/applications.py:113
+#: xfspaces/menu.py:101 xfspaces/preferences/applications.py:114
 msgid "None"
 msgstr ""
 
@@ -805,7 +815,7 @@ msgid ""
 msgstr ""
 
 #: xfspaces/menu.py:185 xfspaces/menu.py:221
-#: xfspaces/preferences/applications.py:85 xfspaces/preferences/shortcuts.py:23
+#: xfspaces/preferences/applications.py:86 xfspaces/preferences/shortcuts.py:23
 msgid "_Cancel"
 msgstr ""
 
@@ -953,12 +963,12 @@ msgid ""
 "(numbers counting from 1). If one fails, the xfspaces log says so."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:31
-#: xfspaces/preferences/applications.py:111
+#: xfspaces/preferences/applications.py:32
+#: xfspaces/preferences/applications.py:112
 msgid "Applications"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:33
+#: xfspaces/preferences/applications.py:34
 msgid ""
 "Each application in the list opens on its workspace, even if you launch it "
 "from another one or it starts on its own at login, or always visible, on all "
@@ -967,66 +977,83 @@ msgid ""
 "window's menu applies only to that window."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:45
+#: xfspaces/preferences/applications.py:46
 msgid "Only the first window of each application"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:47
+#: xfspaces/preferences/applications.py:48
 msgid "Always visible applications are so with all their windows."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:54
+#: xfspaces/preferences/applications.py:55
 msgid "The application's next windows stay where you open them."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:63
+#: xfspaces/preferences/applications.py:64
 msgid ""
 "All windows of these applications go to their workspace, even those you open "
 "on another one on purpose: it may cause unwanted window behavior."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:80
+#: xfspaces/preferences/applications.py:81
 msgid "Unchecking this option may cause unwanted window behavior"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:82
+#: xfspaces/preferences/applications.py:83
 msgid ""
 "Each new window of the applications in the list will be moved to its "
 "workspace, even those you open on another one on purpose (for example, a "
 "second Firefox window)."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:86
+#: xfspaces/preferences/applications.py:87
 msgid "_Uncheck"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:102
+#: xfspaces/preferences/applications.py:103
 msgid ""
 "If you launch an application and switch workspaces while it loads, its "
 "window opens on the workspace where you launched it (not the one you are "
 "viewing). The applications in the list below go to their workspace."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:107
+#: xfspaces/preferences/applications.py:108
 msgid ""
 "It does not work with Flatpak applications, nor with a new window of an "
 "application that was already open if you request it from a terminal."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:124
+#: xfspaces/preferences/applications.py:125
 msgid "Always visible"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:140
+#: xfspaces/preferences/applications.py:142
 msgid "Forget"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:165
+#: xfspaces/preferences/applications.py:168
 msgid "Add"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:166
+#: xfspaces/preferences/applications.py:169
+msgid "Any title"
+msgstr ""
+
+#: xfspaces/preferences/applications.py:171
+msgid ""
+"Only the windows whose title contains this text (upper or lower case does "
+"not matter), for example a web application that the browser opens with its "
+"own title. Rules with a title come before the one of the whole application. "
+"The title is watched for a few seconds after the window opens, because it "
+"often changes while it loads."
+msgstr ""
+
+#: xfspaces/preferences/applications.py:176
 msgid "Open application:"
+msgstr ""
+
+#: xfspaces/preferences/applications.py:180
+msgid "With the title:"
 msgstr ""
 
 #: xfspaces/preferences/general.py:22
@@ -1569,16 +1596,21 @@ msgstr ""
 msgid "only the visible workspace"
 msgstr ""
 
-#: xfspaces/settings.py:86
+#: xfspaces/settings.py:109
+#, python-brace-format
+msgid "{app}, title «{title}»"
+msgstr ""
+
+#: xfspaces/settings.py:115
 msgid "always visible"
 msgstr ""
 
-#: xfspaces/settings.py:114
+#: xfspaces/settings.py:143
 #, python-brace-format
 msgid "Workspace {n}"
 msgstr ""
 
-#: xfspaces/settings.py:127
+#: xfspaces/settings.py:156
 #, python-brace-format
 msgid "Unknown workspace '{name}' (there are: {list})."
 msgstr ""

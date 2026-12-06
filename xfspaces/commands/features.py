@@ -6,13 +6,39 @@ from ..describe import describe_icons, describe_wallpaper
 from ..i18n import _
 from ..icons import DesktopIcons, IconsError, desktop_dir, set_icons_feature, visible_entries
 from ..process import running_pid
-from ..settings import (STICKY, WALLPAPER_MODES, load_assign, load_features, load_icons,
-                        parse_workspaces, save_assign, save_icons, set_feature, set_wallpaper_mode,
-                        target_label, workspace_names, ws_label)
+from ..settings import (STICKY, WALLPAPER_MODES, assign_key, load_assign, load_features, load_icons,
+                        parse_workspaces, rule_label, save_assign, save_icons, set_feature,
+                        set_wallpaper_mode, target_label, workspace_names, ws_label)
 from .usage import usage_error
 
 
+def take_title(args):
+    """Saca --title TEXTO (o --title=TEXTO) de los argumentos: (args, título)."""
+    rest, title = [], None
+    i = 0
+    while i < len(args):
+        if args[i] == "--title" and i + 1 < len(args):
+            title = args[i + 1]
+            i += 2
+            continue
+        if args[i].startswith("--title="):
+            title = args[i].split("=", 1)[1]
+        else:
+            rest.append(args[i])
+        i += 1
+    if title is not None and not title.strip():
+        raise ValueError(_("The title cannot be empty."))
+    return rest, title
+
+
 def cmd_assign(args):
+    try:
+        args, title = take_title(args)
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 2
+    if title is not None and len(args) != 2:
+        return usage_error()
     if args in (["on"], ["off"]):
         set_feature("assign", args[0] == "on")
         print(_("Application workspaces: {state}.").format(
@@ -24,12 +50,12 @@ def cmd_assign(args):
             print(_("No application has a workspace."))
             return 0
         names = workspace_names()
-        width = max(len(r["name"]) for r in rules.values())
-        for key, rule in sorted(rules.items(), key=lambda kv: kv[1]["name"].lower()):
-            print(f"{rule['name']:<{width}}  {target_label(rule['workspace'], names)}")
+        width = max(len(rule_label(r)) for r in rules.values())
+        for key, rule in sorted(rules.items(), key=lambda kv: rule_label(kv[1]).lower()):
+            print(f"{rule_label(rule):<{width}}  {target_label(rule['workspace'], names)}")
         return 0
     if len(args) == 2 and args[0] == "forget":
-        return assign_forget(args[1])
+        return assign_forget(args[1], title)
     if len(args) == 2:
         if args[1].lower() in ("always", "sticky", "all", "siempre", "todos"):
             ws = STICKY
@@ -39,32 +65,47 @@ def cmd_assign(args):
             except ValueError as e:
                 print(e, file=sys.stderr)
                 return 1
-        assign_set(args[0].lower(), args[0], ws)
+        assign_set(args[0], args[0], ws, title)
+        app = rule_label({"name": args[0], "title": title})
         if ws == STICKY:
-            print(_("{app} opens always visible.").format(app=args[0]))
+            print(_("{app} opens always visible.").format(app=app))
         else:
             print(_("{app} opens on {workspace}.").format(
-                app=args[0], workspace=ws_label(ws, workspace_names())))
+                app=app, workspace=ws_label(ws, workspace_names())))
         return 0
     return usage_error()
 
 
-def assign_set(key, name, ws):
+def assign_set(app, name, ws, title=None):
+    """La regla de la aplicación app (su clase), o de sus ventanas cuyo
+    título contiene title."""
     rules = load_assign()
-    rules[key] = {"name": rules.get(key, {}).get("name") or name, "workspace": ws}
+    key = assign_key(app, title)
+    rule = {"name": rules.get(key, {}).get("name") or name, "workspace": ws}
+    if title and title.strip():
+        rule.update({"class": app.lower(), "title": title.strip()})
+    rules[key] = rule
     save_assign(rules)
 
 
-def assign_forget(target):
+def assign_forget(target, title=None):
+    """Olvida una regla: por su clave, o la de la aplicación target (por su
+    clase o su nombre): la de toda la aplicación, o la de ese título."""
     rules = load_assign()
     t = target.lower()
-    matches = [k for k, r in rules.items() if t in (k, r["name"].lower())]
+    if title is None and target in rules:
+        matches = [target]
+    else:
+        want = title.strip().lower() if title else None
+        matches = [k for k, r in rules.items()
+                   if t in (r.get("class", k), r["name"].lower())
+                   and (r.get("title") or "").lower() == (want or "")]
     if not matches:
-        print(_("'{app}' has no workspace. Use: xfspaces assign list").format(app=target),
-              file=sys.stderr)
+        print(_("'{app}' has no workspace. Use: xfspaces assign list").format(
+            app=rule_label({"name": target, "title": title})), file=sys.stderr)
         return 1
     for k in matches:
-        print(_("Forgotten: {app}").format(app=rules.pop(k)["name"]))
+        print(_("Forgotten: {app}").format(app=rule_label(rules.pop(k))))
     save_assign(rules)
     return 0
 

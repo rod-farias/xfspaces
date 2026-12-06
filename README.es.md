@@ -145,12 +145,13 @@ Si un nombre no cabe (en un panel vertical, con ancho fijo, en una miniatura), s
 | Que una app se abra siempre visible (en todos los workspaces) | En la vista de íconos, clic derecho en su ícono → *Siempre visible (en todos los workspaces)* (también fija esa ventana); o en *Propiedades → Aplicaciones*, *Siempre visible* en vez de un workspace; o `xfspaces assign <app> siempre` |
 | Cambiarle el workspace | *Propiedades → Aplicaciones*, o el mismo clic derecho en el otro workspace |
 | Que vuelva a abrirse donde la lances | Desmarca esa opción, *Propiedades → Aplicaciones → Olvidar*, el menú de xfspaces, o `xfspaces assign forget <app>` |
-| Ver la lista | Pasa el mouse sobre el ícono de xfspaces, o `xfspaces assign list` |
+| Solo algunas ventanas de una aplicación, por su título (una app web, un documento) | *Propiedades → Aplicaciones*: la aplicación y *Con el título*; o `xfspaces assign <app> <workspace> --title <texto>` (se olvida con `xfspaces assign forget <app> --title <texto>`) |
 
 - **Siempre visible:** todas las ventanas nuevas de la aplicación se abren fijas.
 - **Un workspace:** solo se lleva la primera ventana de la aplicación; las siguientes quedan donde las abras (una segunda ventana de Firefox en otro workspace, por ejemplo). Se puede cambiar en *Propiedades → Aplicaciones → Solo la primera ventana de cada aplicación*: desmarcada, todas las ventanas nuevas de esas aplicaciones van a su workspace, también las que abras a propósito en otro. El diálogo pide confirmarlo y deja una advertencia.
 - **El menú de la ventana no cuenta:** marcar o desmarcar *"Siempre en el espacio de trabajo visible"* en el menú de una ventana vale solo para esa ventana. Lo que se recuerda es la lista de *Aplicaciones*.
 - **Al iniciar sesión:** si una aplicación se abrió antes que el daemon, igual se lleva a su workspace si su proceso arrancó hace menos de un minuto. Así, reiniciar el daemon no mueve las ventanas que ya tenías.
+- **Por título:** una regla con título vale para las ventanas de la aplicación cuyo título contiene ese texto (da igual si en mayúsculas o minúsculas), y va antes que la regla de toda la aplicación. El título suele cambiar después de abrirse la ventana (un navegador lo pone al cargar la página), así que se sigue mirando durante 15 segundos: si en ese rato pasa a cumplirla, la ventana va al workspace de esa regla. La aplicación también se puede dar por la instancia de su clase: las apps web de Chromium tienen una propia (`crx_…`).
 - El workspace que estás viendo no cambia.
 
 ### Abrir donde se lanzó
@@ -372,6 +373,7 @@ xfspaces assign list                     muestra las aplicaciones y su workspace
 xfspaces assign APP WS                   APP se abre siempre en WS
 xfspaces assign APP siempre              APP se abre siempre visible (en todos los workspaces)
 xfspaces assign forget APP               APP se abre donde se lance
+xfspaces assign APP WS --title TEXTO     solo las ventanas de APP cuyo título contiene TEXTO
 
 xfspaces launch on | off                 activa / desactiva abrir cada aplicación donde se lanzó
 
@@ -430,8 +432,8 @@ No modifica xfwm4, xfdesktop ni ningún archivo del sistema. La configuración e
 
 ## Limitaciones
 
-- **El workspace y "siempre visible" se eligen por aplicación, no por ventana.** Si Firefox está como siempre visible, todas sus ventanas nuevas se abren fijas.
-- **Las aplicaciones se reconocen por su clase X11.** Algunas comparten clase (por ejemplo, varias apps web de un mismo navegador) y van juntas.
+- **El workspace y "siempre visible" se eligen por aplicación, o por título de ventana.** Si Firefox está como siempre visible, todas sus ventanas nuevas se abren fijas, salvo las que cumplen una regla con título.
+- **Las aplicaciones se reconocen por su clase X11**, y las ventanas que la comparten (por ejemplo, varias apps web de un mismo navegador) se distinguen por su título. Un título que cambia más de 15 segundos después de abrirse la ventana no se ve.
 - **Abrir donde se lanzó necesita saber cuándo se lanzó la aplicación.** Si una aplicación que ya estaba abierta abre una ventana nueva sin identificador de inicio y no la lanzaste desde el panel, un menú o un lanzador (por ejemplo, desde una terminal), no se sabe y la ventana queda donde se abra. En Flatpak, el proceso que informa la ventana no es el real.
 - **Solo ventanas normales.** Los diálogos, el panel y el escritorio no se tocan.
 - **Un servicio que cambie el fondo de un solo workspace** se toma como un cambio deliberado y se respeta siempre.

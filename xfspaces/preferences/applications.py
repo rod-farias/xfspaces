@@ -4,7 +4,8 @@ from gi.repository import Gtk
 
 from ..commands.features import assign_set
 from ..i18n import _
-from ..settings import STICKY, load_assign, load_features, save_assign, set_feature, ws_label
+from ..settings import (STICKY, assign_key, load_assign, load_features, rule_class, rule_label,
+                        save_assign, set_feature, ws_label)
 from .widgets import heading, indented, label, page, scrolled, switch_row
 
 
@@ -134,9 +135,10 @@ def build(nb, base, names):
     def add_row(key, rule):
         row = Gtk.ListBoxRow()
         line = Gtk.Box(spacing=12, border_width=4)
-        line.pack_start(label(rule["name"]), True, True, 6)
+        line.pack_start(label(rule_label(rule)), True, True, 6)
         combo = workspace_combo(rule["workspace"])
-        combo.connect("changed", lambda w: assign_set(key, rule["name"], combo_target(w)))
+        combo.connect("changed", lambda w: assign_set(rule_class(key, rule), rule["name"],
+                                                      combo_target(w), rule.get("title")))
         button = Gtk.Button(label=_("Forget"))
 
         def forget(_b):
@@ -154,37 +156,49 @@ def build(nb, base, names):
         listbox.add(row)
         rows[key] = row
 
-    for key, rule in sorted(load_assign().items(), key=lambda kv: kv[1]["name"].lower()):
+    for key, rule in sorted(load_assign().items(), key=lambda kv: rule_label(kv[1]).lower()):
         add_row(key, rule)
     box.pack_start(scrolled(listbox, 160), True, True, 0)
 
-    # agregar una de las aplicaciones abiertas
-    adder = Gtk.Box(spacing=6)
-    apps_combo = Gtk.ComboBoxText()
+    # agregar una de las aplicaciones abiertas: toda la aplicación, o sus
+    # ventanas con cierto título
+    adder = Gtk.Grid(row_spacing=6, column_spacing=6)
+    apps_combo = Gtk.ComboBoxText(hexpand=True)
     ws_combo = workspace_combo(0)
     add_button = Gtk.Button(label=_("Add"))
-    adder.pack_start(label(_("Open application:")), False, False, 0)
-    adder.pack_start(apps_combo, True, True, 0)
-    adder.pack_start(ws_combo, False, False, 0)
-    adder.pack_start(add_button, False, False, 0)
+    title_entry = Gtk.Entry(hexpand=True, placeholder_text=_("Any title"))
+    title_entry.set_tooltip_text(
+        _("Only the windows whose title contains this text (upper or lower case does not "
+          "matter), for example a web application that the browser opens with its own "
+          "title. Rules with a title come before the one of the whole application. The "
+          "title is watched for a few seconds after the window opens, because it often "
+          "changes while it loads."))
+    adder.attach(label(_("Open application:")), 0, 0, 1, 1)
+    adder.attach(apps_combo, 1, 0, 1, 1)
+    adder.attach(ws_combo, 2, 0, 1, 1)
+    adder.attach(add_button, 3, 0, 1, 1)
+    adder.attach(indented(label(_("With the title:"))), 0, 1, 1, 1)
+    adder.attach(title_entry, 1, 1, 1, 1)
     box.pack_start(adder, False, False, 0)
     running = open_apps()
 
     def fill_apps():
         apps_combo.remove_all()
         for key, name in sorted(running.items(), key=lambda kv: kv[1].lower()):
-            if key not in rows:
-                apps_combo.append(key, name)
+            apps_combo.append(key, name)
         apps_combo.set_active(0)
         add_button.set_sensitive(apps_combo.get_active_id() is not None)
 
     def add_app(_b):
-        key = apps_combo.get_active_id()
-        if key is None:
+        app = apps_combo.get_active_id()
+        if app is None:
             return
-        rule = {"name": running[key], "workspace": combo_target(ws_combo)}
-        assign_set(key, rule["name"], rule["workspace"])
-        add_row(key, rule)
-        fill_apps()
+        title = title_entry.get_text().strip() or None
+        key = assign_key(app, title)
+        assign_set(app, running[app], combo_target(ws_combo), title)
+        if key in rows:                 # ya estaba: queda con el workspace nuevo
+            listbox.remove(rows.pop(key))
+        add_row(key, load_assign()[key])
+        title_entry.set_text("")
     add_button.connect("clicked", add_app)
     fill_apps()

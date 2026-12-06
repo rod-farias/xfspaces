@@ -10,7 +10,7 @@ from .icons import desktop_dir, set_icons_feature, visible_entries
 from .process import running_pid
 from .saved import restore_saved
 from .settings import (WALLPAPER_MODES, load_assign, load_features, load_icons, load_saved,
-                       load_wallpaper, save_wallpaper, set_feature, set_wallpaper_mode,
+                       load_wallpaper, rule_label, save_wallpaper, set_feature, set_wallpaper_mode,
                        target_label, toggle_shared, workspace_names, ws_label)
 from .shortcuts import open_shortcut_settings, scan_shortcuts, shortcut_group_title
 from .util import log
@@ -93,9 +93,9 @@ def build_menu(bold_titles=True):
     assigned = add(Gtk.MenuItem(label=_("Applications ({n})").format(n=len(rules))))
     sub = Gtk.Menu()
     if rules:
-        for key, rule in sorted(rules.items(), key=lambda kv: kv[1]["name"].lower()):
+        for key, rule in sorted(rules.items(), key=lambda kv: rule_label(kv[1]).lower()):
             item = add(Gtk.MenuItem(label=_("Forget {app} ({workspace})").format(
-                app=rule["name"], workspace=target_label(rule["workspace"], names))), sub)
+                app=rule_label(rule), workspace=target_label(rule["workspace"], names))), sub)
             item.connect("activate", action(assign_forget, key))
     else:
         add(Gtk.MenuItem(label=_("None")), sub).set_sensitive(False)

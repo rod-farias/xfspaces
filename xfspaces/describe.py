@@ -3,8 +3,8 @@ el tooltip del plugin del panel y el registro del daemon."""
 
 from .i18n import _, ngettext
 from .settings import (WALLPAPER_MODES, actions_limit, load_actions, load_assign, load_auto,
-                       load_features, load_icons, load_wallpaper, target_label, workspace_names,
-                       ws_label)
+                       load_features, load_icons, load_wallpaper, rule_label, target_label,
+                       workspace_names, ws_label)
 
 
 def describe_wallpaper(names=None):
@@ -85,9 +85,9 @@ def status_lines(active):
     lines = [_("xfspaces: active") if active else _("xfspaces: paused"), ""]
     if f["assign"]:
         names = workspace_names()
-        rules = sorted(load_assign().values(), key=lambda r: r["name"].lower())
+        rules = sorted(load_assign().values(), key=lambda r: rule_label(r).lower())
         lines.append(_("Application workspaces: {list}").format(list=", ".join(
-            f"{r['name']} → {target_label(r['workspace'], names)}" for r in rules)
+            f"{rule_label(r)} → {target_label(r['workspace'], names)}" for r in rules)
             or _("none")))
     else:
         lines.append(_("Application workspaces: {state}").format(state=_("off")))

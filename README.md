@@ -146,11 +146,13 @@ If a name does not fit (on a vertical panel, with a fixed width, in a miniature)
 | To change its workspace | *Properties → Applications*, or the same right-click on the other workspace |
 | It to open again where you launch it | Uncheck that option, *Properties → Applications → Forget*, the xfspaces menu, or `xfspaces assign forget <app>` |
 | To see the list | Hover over the xfspaces icon, or `xfspaces assign list` |
+| Only some windows of an app, by their title (a web app, a document) | *Properties → Applications*: the application and *With the title*; or `xfspaces assign <app> <workspace> --title <text>` (forget it with `xfspaces assign forget <app> --title <text>`) |
 
 - **Always visible:** all new windows of the application open stuck.
 - **A workspace:** only the application's first window is moved; the next ones stay where you open them (a second Firefox window on another workspace, for example). This can be changed in *Properties → Applications → Only the first window of each application*: unchecked, all new windows of those applications go to their workspace, even those you open on another one on purpose. The dialog asks for confirmation and leaves a warning.
 - **The window menu does not count:** checking or unchecking *"Always on Visible Workspace"* in a window's menu applies only to that window. What is remembered is the *Applications* list.
 - **At login:** if an application opened before the daemon, it is still moved to its workspace if its process started less than a minute ago. That way, restarting the daemon does not move the windows you already had.
+- **By title:** a rule with a title applies to the application's windows whose title contains that text (upper or lower case does not matter), and comes before the rule of the whole application. The title often changes after the window opens (a browser sets it when the page loads), so it is watched for 15 seconds: if it starts to match during that time, the window goes to that rule's workspace. The application can also be given by the instance of its class: Chromium web apps have their own (`crx_…`).
 - The workspace you are viewing does not change.
 
 ### Open where launched
@@ -372,6 +374,7 @@ xfspaces assign list                     show the applications and their workspa
 xfspaces assign APP WS                   APP always opens on WS
 xfspaces assign APP always               APP always opens visible (on all workspaces)
 xfspaces assign forget APP               APP opens where it is launched
+xfspaces assign APP WS --title TEXT      only the windows of APP whose title contains TEXT
 
 xfspaces launch on | off                 turn opening each application where launched on / off
 
@@ -430,8 +433,8 @@ It does not modify xfwm4, xfdesktop or any system file. The settings are in `~/.
 
 ## Limitations
 
-- **The workspace and "always visible" are chosen per application, not per window.** If Firefox is set as always visible, all its new windows open stuck.
-- **Applications are recognized by their X11 class.** Some share a class (for example, several web apps of the same browser) and go together.
+- **The workspace and "always visible" are chosen per application, or per window title.** If Firefox is set as always visible, all its new windows open stuck, except those that match a rule with a title.
+- **Applications are recognized by their X11 class**, and windows that share it (for example, several web apps of the same browser) are told apart by their title. A title that changes more than 15 seconds after the window opens is not seen.
 - **Open where launched needs to know when the application was launched.** If an application that was already open opens a new window without a startup ID and you did not launch it from the panel, a menu or a launcher (for example, from a terminal), it cannot be known and the window stays where it opens. In Flatpak, the process that reports the window is not the real one.
 - **Only normal windows.** Dialogs, the panel and the desktop are not touched.
 - **A service that changes the wallpaper of a single workspace** is taken as a deliberate change and always respected.

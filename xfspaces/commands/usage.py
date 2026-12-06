@@ -60,6 +60,10 @@ Usage:
     xfspaces assign APP always                APP always opens visible (on
                                               all workspaces)
     xfspaces assign forget APP                APP opens where it is launched
+    xfspaces assign APP WS --title TEXT       only the windows of APP whose title
+                                              contains TEXT (before the rule of
+                                              APP); also with always
+    xfspaces assign forget APP --title TEXT   forget that rule
 
     xfspaces launch on | off                  turn opening each application
                                               where launched on / off

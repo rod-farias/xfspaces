@@ -7,6 +7,7 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 ### Added
 
 - *Properties → General → Start xfspaces when logging in* and `xfspaces autostart [on|off]`: the same setting as the "xfspaces" checkbox in XFCE's *Session and Startup → Application Autostart*, at hand. `xfspaces status` shows it too.
+- **Application workspaces by window title:** a rule can apply only to the windows of an application whose title contains a text (for example, a web app that shares the browser's class), and it comes before the rule of the whole application. Since the title often changes while the window loads, it is watched for 15 seconds after the window opens. In *Properties → Applications* (*With the title*) and `xfspaces assign APP WS --title TEXT` / `xfspaces assign forget APP --title TEXT`. A rule can also name the instance of the window's class, such as the `crx_…` of Chromium web apps.
 
 ## [0.5] - 2026-12-06
 

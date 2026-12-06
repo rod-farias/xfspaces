@@ -69,16 +69,45 @@ def migrate_sticky():
 
 
 def load_assign():
-    """Workspace de cada aplicación: {clase: {"name": nombre, "workspace": n}}
-    (workspaces desde 0, o "sticky": siempre visible). Las entradas que no
-    sirven se ignoran."""
+    """Workspace de cada aplicación: {clave: {"name": nombre, "workspace": n}}
+    (workspaces desde 0, o "sticky": siempre visible). La clave es la clase de
+    la aplicación; una regla por título lleva además "class" y "title" (un
+    texto que el título de la ventana contiene), y su clave es assign_key().
+    Las entradas que no sirven se ignoran."""
     if os.path.exists(STICKY_FILE):
         migrate_sticky()
     rules = {}
     for key, rule in read_json(ASSIGN_FILE).items():
         if isinstance(rule, dict) and valid_target(rule.get("workspace")):
-            rules[key] = {"name": str(rule.get("name") or key), "workspace": rule["workspace"]}
+            clean = {"name": str(rule.get("name") or key), "workspace": rule["workspace"]}
+            title = rule.get("title")
+            if isinstance(title, str) and title.strip():
+                clean["class"] = str(rule.get("class") or key.split(TITLE_SEP)[0]).lower()
+                clean["title"] = title.strip()
+            rules[key] = clean
     return rules
+
+
+# Entre la clase y el título en la clave de una regla por título: no es parte
+# de una clase, así que la clave nunca es la de una aplicación.
+TITLE_SEP = "|"
+
+
+def assign_key(app, title=None):
+    """La clave de una regla: la clase, o la clase y el título."""
+    app = app.lower()
+    return f"{app}{TITLE_SEP}{title.strip().lower()}" if title and title.strip() else app
+
+
+def rule_class(key, rule):
+    return rule.get("class") or key
+
+
+def rule_label(rule):
+    """Cómo se muestra una regla: la aplicación, y su título si lo tiene."""
+    if rule.get("title"):
+        return _("{app}, title «{title}»").format(app=rule["name"], title=rule["title"])
+    return rule["name"]
 
 
 def target_label(ws, names):
