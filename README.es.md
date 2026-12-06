@@ -252,7 +252,8 @@ Detalles:
 
 - **Un workspace cuenta como usado** mientras tiene ventanas (también minimizadas; no las siempre visibles), íconos propios en el escritorio (con los íconos por workspace activados) o una aplicación lanzada desde él que todavía está cargando.
 - **Solo se quitan los vacíos del final.** Uno que queda vacío en medio se mantiene hasta que los que siguen también estén vacíos. Así ningún workspace cambia de número, y su fondo, sus íconos y sus aplicaciones asignadas quedan donde estaban.
-- **Los workspaces nuevos se llaman con su número** ("4", "5"…), no "Área de trabajo 4". En el selector el vacío es un "+" angosto; con el botón único, "+" mientras estás en él, y *+ Workspace vacío* en su lista.
+- **Los workspaces nuevos se llaman con su número** ("4", "5"…), no "Área de trabajo 4". En el selector el vacío es un "+" angosto; con el botón único, un "+" a su lado (y *+ Workspace vacío* en su lista).
+- **El vacío no cuenta al recorrer los workspaces:** la rueda del mouse, el clic del botón único y `xfspaces go next|prev` pasan del último workspace real al primero (o se detienen, sin "después del último, volver al primero"), como si no existiera. A él se llega con su "+". (Los atajos "siguiente workspace" del mismo XFCE sí se detienen en él.)
 - **Para agregar o quitar workspaces a mano** (en la configuración de workspaces de XFCE), desactívalos primero: si no, xfspaces vuelve a ajustarlos en unos segundos.
 - **Un workspace que se vuelve a crear conserva su fondo** de la última vez que existió, si tenía uno propio (xfdesktop lo guarda por número).
 - `xfspaces new` también funciona sin workspaces automáticos: va al último workspace si está vacío, o agrega uno.

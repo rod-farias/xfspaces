@@ -219,6 +219,7 @@ typedef struct
   gboolean         click_list;    /* su clic muestra la lista (si no, el siguiente) */
   GtkWidget       *single_button;
   GtkWidget       *single_stack;  /* un nombre por workspace: mide lo del más largo */
+  GtkWidget       *single_plus;   /* el "+" del vacío, junto al botón único */
   XfspacesNameForm label_form;    /* texto horizontal que no cabe en los botones: */
   gdouble          label_scale;   /* la forma y el tamaño de letra en que cabe */
   guint            fit_id;
@@ -465,7 +466,9 @@ xfspaces_scroll_event (GtkWidget      *widget,
    * siguiente, siguiendo el orden en que se ven. */
   n += ((direction == GDK_SCROLL_UP || direction == GDK_SCROLL_LEFT)
         != xfspaces_bottom_to_top (xs)) ? -1 : 1;
-  last = wnck_screen_get_workspace_count (xs->screen) - 1;
+  /* el vacío del final de los automáticos no cuenta: en rigor no existe
+   * todavía (se llega a él con su "+") */
+  last = xs->spare > 0 ? xs->spare - 1 : wnck_screen_get_workspace_count (xs->screen) - 1;
 
   if (xs->wrap)
     {
@@ -525,6 +528,13 @@ xfspaces_active_workspace_changed (WnckScreen    *screen,
       if (n == xs->spare)
         gtk_widget_set_opacity (gtk_bin_get_child (GTK_BIN (li->data)),
                                 n == n_active ? 1.0 : SPARE_ALPHA);
+    }
+
+  if (xs->single_plus != NULL)
+    {
+      gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (xs->single_plus), n_active == xs->spare);
+      gtk_widget_set_opacity (gtk_bin_get_child (GTK_BIN (xs->single_plus)),
+                              n_active == xs->spare ? 1.0 : SPARE_ALPHA);
     }
 
   if (xs->single_stack != NULL && active != NULL)
@@ -3464,8 +3474,11 @@ xfspaces_single_clicked (GtkButton *button,
 
   if (!xs->click_list)
     {
-      /* el siguiente; después del último, el primero (si no, el clic no haría nada) */
-      gint next = active != NULL ? (wnck_workspace_get_number (active) + 1) % MAX (count, 1) : 0;
+      /* el siguiente; después del último, el primero (si no, el clic no haría
+       * nada). El vacío del final de los automáticos no cuenta: tiene su "+". */
+      gint real = xs->spare > 0 ? xs->spare : count;
+      gint current = active != NULL ? wnck_workspace_get_number (active) : -1;
+      gint next = current >= 0 && current + 1 < real ? current + 1 : 0;
       WnckWorkspace *target = wnck_screen_get_workspace (xs->screen, next);
 
       if (target != NULL && target != active)
@@ -3582,6 +3595,30 @@ xfspaces_build_single (Xfspaces *xs)
       if (workspace == active)
         gtk_stack_set_visible_child (GTK_STACK (xs->single_stack), label);
       g_free (child);
+    }
+
+  /* el vacío de los automáticos: un "+" aparte, como en la vista de botones */
+  if (xs->spare >= 0)
+    {
+      WnckWorkspace *spare = wnck_screen_get_workspace (xs->screen, xs->spare);
+      GtkWidget *plus = xfce_panel_create_toggle_button ();
+      GtkWidget *label = gtk_label_new ("+");
+
+      g_object_set_data (G_OBJECT (plus), "xfspaces", xs);
+      gtk_widget_add_events (plus, GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
+      gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (plus), spare == active);
+      g_signal_connect (plus, "toggled", G_CALLBACK (xfspaces_button_toggled), spare);
+      g_signal_connect (plus, "button-press-event", G_CALLBACK (xfspaces_button_press_event), xs);
+      xfce_panel_plugin_add_action_widget (xs->plugin, plus);
+      if (spare != active)
+        gtk_widget_set_opacity (label, SPARE_ALPHA);
+      gtk_container_add (GTK_CONTAINER (plus), label);
+      gtk_widget_set_tooltip_text (plus, _("Empty workspace: go to it to start something new"));
+      if (orientation == GTK_ORIENTATION_HORIZONTAL)
+        gtk_grid_attach (GTK_GRID (xs->pager), plus, 1, 0, 1, 1);
+      else
+        gtk_grid_attach (GTK_GRID (xs->pager), plus, 0, 1, 1, 1);
+      xs->single_plus = plus;
     }
 
   xfspaces_attention_watch (xs);
@@ -3960,6 +3997,7 @@ xfspaces_rebuild (gpointer data)
   xs->pager = NULL;
   xs->single_button = NULL;
   xs->single_stack = NULL;
+  xs->single_plus = NULL;
   g_clear_pointer (&xs->buttons, g_slist_free);
 
   gtk_orientable_set_orientation (GTK_ORIENTABLE (xs->box), xfspaces_orientation (xs));

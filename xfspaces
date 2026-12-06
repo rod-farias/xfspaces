@@ -2413,13 +2413,27 @@ def _x11():
             lambda: Gdk.Display.get_default().flush(), Wnck)
 
 
+def _wnck():
+    from gi.repository import Wnck
+    return Wnck
+
+
 def _target(screen, token):
     """El workspace de "next", "prev", un número (desde 1) o un nombre, o None."""
     count = screen.get_workspace_count()
     active = screen.get_active_workspace()
     n = active.get_number() if active else 0
     if token in ("next", "prev"):
-        return screen.get_workspace((n + (1 if token == "next" else -1)) % count)
+        # el vacío del final de los automáticos no cuenta, como en el selector
+        real = count
+        fixed = load_auto()["fixed"] if load_features()["auto"] and running_pid() else None
+        last = screen.get_workspace(count - 1)
+        if (fixed is not None and fixed <= count - 1
+                and not any(window_on(w, last, _wnck()) for w in screen.get_windows())):
+            real = count - 1
+        if token == "next":
+            return screen.get_workspace(n + 1 if n + 1 < real else 0)
+        return screen.get_workspace(min(n, real) - 1 if n > 0 else real - 1)
     names = [screen.get_workspace(i).get_name() for i in range(count)]
     try:
         found = parse_workspaces([token], names)

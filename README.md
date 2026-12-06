@@ -252,7 +252,8 @@ Details:
 
 - **A workspace counts as used** while it has windows (minimized ones too; not those always visible), its own desktop icons (with per-workspace desktop icons on) or an application launched from it that is still loading.
 - **Only empty workspaces at the end are removed.** One left empty in between stays until the ones after it are empty too. That way no workspace changes its number, and its wallpaper, desktop icons and assigned applications stay where they were.
-- **New workspaces are named after their number** ("4", "5"…), not "Workspace 4". In the switcher the empty one is a narrow "+"; with a single button, "+" while you are on it, and *+ Empty workspace* in its list.
+- **New workspaces are named after their number** ("4", "5"…), not "Workspace 4". In the switcher the empty one is a narrow "+"; with a single button, a "+" next to it (and *+ Empty workspace* in its list).
+- **The empty one does not count when going through workspaces:** the mouse wheel, the single button's click and `xfspaces go next|prev` go from the last real workspace to the first (or stop, without "after the last one, back to the first"), as if it did not exist. You get to it with its "+". (XFCE's own "next workspace" shortcuts do stop at it.)
 - **To add or remove workspaces by hand** (in XFCE's workspace settings), turn this off first: otherwise xfspaces adjusts them again within seconds.
 - **A recreated workspace keeps its wallpaper** from the last time it existed, if it had one of its own (xfdesktop keeps it per number).
 - `xfspaces new` also works without automatic workspaces: it goes to the last workspace if it is empty, or adds one.
