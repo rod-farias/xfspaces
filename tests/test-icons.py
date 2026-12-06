@@ -7,8 +7,6 @@ Parte 2: el daemon completo, con el workspace activo simulado en un archivo.
 Uso: tests/test-icons.py [carpeta-de-trabajo]
 """
 import hashlib
-import importlib.machinery
-import importlib.util
 import json
 import os
 import subprocess
@@ -23,11 +21,9 @@ os.environ.update(XFSPACES_DESKTOP=DESK, XFSPACES_DESKTOPS=STORE, XFSPACES_CONFI
                   XFSPACES_STATE=os.path.join(WORK, "state"),
                   XFSPACES_PIDFILE=os.path.join(WORK, "xfspaces.pid"))
 
-loader = importlib.machinery.SourceFileLoader("xfspaces", os.path.join(ROOT, "xfspaces"))
-spec = importlib.util.spec_from_loader("xfspaces", loader)
-xf = importlib.util.module_from_spec(spec)
-loader.exec_module(xf)
-xf.log = lambda msg: LOG.append(msg)
+sys.path.insert(0, ROOT)
+from xfspaces import icons as xficons, settings, util  # noqa: E402
+xficons.log = lambda msg: LOG.append(msg)
 LOG = []
 fails = 0
 
@@ -82,7 +78,7 @@ write(os.path.join(DESK, "proyecto", "sub"), "dato.txt")
 os.symlink("/no/existe", os.path.join(DESK, "enlace-roto"))
 before = fingerprint(DESK)
 
-icons = xf.DesktopIcons()
+icons = xficons.DesktopIcons()
 check("Se puede activar sobre el escritorio falso", icons.problem() is None)
 icons.enable(0)
 check("Al activar en ws0, el escritorio no cambia",
@@ -140,19 +136,19 @@ check("Abierto en ws0 y cerrado estando en ws1: vuelve a ws0", "Socofin.desktop"
       and "Socofin.desktop" not in stored(2))
 
 # Comunes
-xf.save_icons({"shared": ["Socofin.desktop"]})
+settings.save_icons({"shared": ["Socofin.desktop"]})
 icons.switch(1)
 check("Un ícono común se ve en todos los workspaces", "Socofin.desktop" in desk())
-xf.save_icons({"shared": []})
+settings.save_icons({"shared": []})
 icons.switch(0)
 
 # Interrupción: el estado dice "a medias" (fase 1) con la mitad ya movida
 state = json.load(open(os.path.join(STORE, "state.json")))
 check("El estado se guarda en disco", state["owner"] == 0 and state["moving"] is None)
-xf.move_noreplace(os.path.join(DESK, "proyecto"), os.path.join(STORE, "1", "proyecto"))
+xficons.move_noreplace(os.path.join(DESK, "proyecto"), os.path.join(STORE, "1", "proyecto"))
 state["moving"] = {"from": 0, "to": 1, "phase": 1}
 json.dump(state, open(os.path.join(STORE, "state.json"), "w"))
-icons2 = xf.DesktopIcons()
+icons2 = xficons.DesktopIcons()
 icons2.enable(1)
 check("Un cambio interrumpido se completa al arrancar",
       "proyecto" in stored(1) and "solo-trabajo.txt" in desk() and "informe.odt" in stored(1))
@@ -169,7 +165,7 @@ os.remove(os.path.join(DESK, "huerfano.txt"))
 write(WORK, "a.txt", "A")
 write(WORK, "b.txt", "B")
 try:
-    xf.move_noreplace(os.path.join(WORK, "a.txt"), os.path.join(WORK, "b.txt"))
+    xficons.move_noreplace(os.path.join(WORK, "a.txt"), os.path.join(WORK, "b.txt"))
     pisado = True
 except FileExistsError:
     pisado = False
@@ -186,18 +182,18 @@ check("…sin perder ningún archivo", fingerprint(DESK) == sorted(
     before + [hashlib.sha1(b"versi\xc3\xb3n de TRABAJO").hexdigest(),
               hashlib.sha1(b"solo-trabajo.txt").hexdigest()]))
 check("…y las carpetas de los workspaces se borran", stored(1) == [] and stored(2) == [])
-check("…y el estado queda limpio", not xf.DesktopIcons().in_use())
+check("…y el estado queda limpio", not xficons.DesktopIcons().in_use())
 
 # Protecciones
-home_icons = xf.DesktopIcons(desktop=os.path.expanduser("~"))
+home_icons = xficons.DesktopIcons(desktop=os.path.expanduser("~"))
 check("Se niega si el escritorio es la carpeta personal", home_icons.problem() is not None)
 check("Se niega si el escritorio no existe",
-      xf.DesktopIcons(desktop=os.path.join(WORK, "no-existe")).problem() is not None)
-inside = xf.DesktopIcons(store=os.path.join(DESK, "guardados"))
+      xficons.DesktopIcons(desktop=os.path.join(WORK, "no-existe")).problem() is not None)
+inside = xficons.DesktopIcons(store=os.path.join(DESK, "guardados"))
 check("Se niega si la carpeta de guardado está dentro del escritorio",
       inside.problem() is not None)
 if os.path.isdir("/dev/shm") and os.stat("/dev/shm").st_dev != os.stat(WORK).st_dev:
-    other = xf.DesktopIcons(store=tempfile.mkdtemp(dir="/dev/shm"))
+    other = xficons.DesktopIcons(store=tempfile.mkdtemp(dir="/dev/shm"))
     check("Se niega si la carpeta de guardado está en otro disco", other.problem() is not None)
     os.rmdir(other.store)
 
@@ -209,8 +205,8 @@ ACTIVE = os.path.join(WORK, "active")
 with open(ACTIVE, "w") as f:
     f.write("0")
 env = dict(os.environ, XFSPACES_FAKE_ACTIVE=ACTIVE)
-BIN = [sys.executable, os.path.join(ROOT, "xfspaces")]
-xf.write_json(os.path.join(CFG, "features.json"),
+BIN = [sys.executable, os.path.join(ROOT, "bin", "xfspaces")]
+util.write_json(os.path.join(CFG, "features.json"),
               {"assign": False, "launch": False, "wallpaper": False, "icons": False})
 daemon = subprocess.Popen(BIN + ["daemon"], env=env,
                           stderr=open(os.path.join(WORK, "daemon.log"), "w"))
@@ -234,7 +230,7 @@ try:
     set_active(0)
     run("icons", "on")
     time.sleep(0.6)
-    check("'xfspaces icons on' lo activa en vivo", xf.DesktopIcons().in_use())
+    check("'xfspaces icons on' lo activa en vivo", xficons.DesktopIcons().in_use())
     set_active(1)
     check("Con el daemon, cambiar a ws1 guarda los íconos de ws0",
           desk() == [] and stored(1) == ["casa.txt"])
@@ -251,7 +247,7 @@ try:
     r = run("icons", "off")
     check("'xfspaces icons off' junta todo en el escritorio (con el daemon)",
           r.returncode == 0 and desk() == ["casa.txt", "trabajo.txt"]
-          and not xf.DesktopIcons().in_use())
+          and not xficons.DesktopIcons().in_use())
     run("icons", "on")
     time.sleep(0.6)
     set_active(0)

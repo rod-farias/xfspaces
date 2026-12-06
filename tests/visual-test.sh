@@ -25,7 +25,7 @@ GEOM=$(S xrandr --query | sed -n 's/.* connected \(primary \)\?\([0-9]*x[0-9]*\)
 
 # Dos daemons con los fondos activados se pelearían entre sí.
 if (cd "$HOME" && env -u XFSPACES_CONFIG -u XFSPACES_PIDFILE -u XFSPACES_STATE -u XFSPACES_DATA \
-        "$ROOT/xfspaces" status 2>/dev/null | grep -q "^Daemon: activo") &&
+        "$ROOT/bin/xfspaces" status 2>/dev/null | grep -q "^Daemon: activo") &&
    grep -q '"wallpaper": true' "${XDG_CONFIG_HOME:-$HOME/.config}/xfspaces/features.json" 2>/dev/null; then
     echo "Tu daemon de xfspaces tiene los fondos activados; desactívalos para la prueba." >&2; exit 1
 fi
@@ -89,7 +89,7 @@ start_guard() {
     # Sin pasar por la función S: un "función &" crea otra subshell y $! no sería el guardián.
     (cd "$HOME" && exec env -i "${SESSION_ENV[@]}" XFSPACES_CONFIG="$XFSPACES_CONFIG" \
         XFSPACES_STATE="$XFSPACES_STATE" XFSPACES_DATA="$XFSPACES_DATA" \
-        XFSPACES_PIDFILE="$XFSPACES_PIDFILE" python3 "$ROOT/xfspaces" daemon \
+        XFSPACES_PIDFILE="$XFSPACES_PIDFILE" python3 "$ROOT/bin/xfspaces" daemon \
         >/dev/null 2>> "$WORK/guard.log") & GUARD=$!
     sleep 1
 }

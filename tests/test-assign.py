@@ -32,7 +32,7 @@ env = dict(os.environ, XFSPACES_CONFIG=CFG, XFSPACES_STATE=os.path.join(WORK, "s
            XFSPACES_DESKTOP=os.path.join(WORK, "Escritorio"),
            XFSPACES_DESKTOPS=os.path.join(WORK, "desktops"),
            XFSPACES_DATA=os.path.join(WORK, "data"))
-XFSPACES = [sys.executable, os.path.join(ROOT, "xfspaces")]
+XFSPACES = [sys.executable, os.path.join(ROOT, "bin", "xfspaces")]
 
 
 def pump(seconds):

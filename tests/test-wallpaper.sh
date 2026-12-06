@@ -60,7 +60,7 @@ expect() {
     else echo "  FAIL  $desc:$bad"; FAIL=$((FAIL + 1)); fi
 }
 
-start_guard() { python3 "$ROOT/xfspaces" daemon 2>> "$WORK/guard.log" & GUARD=$!; sleep 1.5; }
+start_guard() { python3 "$ROOT/bin/xfspaces" daemon 2>> "$WORK/guard.log" & GUARD=$!; sleep 1.5; }
 stop_guard() { kill $GUARD; wait $GUARD 2>/dev/null; }
 mode() { echo "$1" > "$XFSPACES_CONFIG/wallpaper.json"; rm -rf "$XFSPACES_STATE"; echo "== $2"; }
 

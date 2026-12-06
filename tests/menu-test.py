@@ -56,7 +56,7 @@ def keyboard_grabbed():
 
 
 def open_menu():
-    p = subprocess.Popen([sys.executable, os.path.join(ROOT, "xfspaces"), "menu"], env=env,
+    p = subprocess.Popen([sys.executable, os.path.join(ROOT, "bin", "xfspaces"), "menu"], env=env,
                          stderr=subprocess.DEVNULL)
     time.sleep(1.5)
     if not keyboard_grabbed():

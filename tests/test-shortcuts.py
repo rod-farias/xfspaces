@@ -6,15 +6,13 @@ sintéticos de GTK: no se presiona ninguna tecla de verdad).
 Todo en un canal xfconf de prueba y una configuración aislada: tus atajos no
 se tocan. Uso: test-shortcuts.py carpeta-de-trabajo
 """
-import importlib.machinery
-import importlib.util
 import os
 import runpy
 import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PROG = os.path.join(ROOT, "xfspaces")
+PROG = os.path.join(ROOT, "bin", "xfspaces")
 WORK = os.path.abspath(sys.argv[1])
 CHANNEL = "xfspaces-test-shortcuts"
 os.environ.update(XFSPACES_CONFIG=os.path.join(WORK, "cfg"),
@@ -22,10 +20,8 @@ os.environ.update(XFSPACES_CONFIG=os.path.join(WORK, "cfg"),
                   XFSPACES_PIDFILE=os.path.join(WORK, "x.pid"), LANGUAGE="en",
                   XFSPACES_SHORTCUTS_CHANNEL=CHANNEL)
 os.makedirs(os.environ["XFSPACES_CONFIG"], exist_ok=True)
-loader = importlib.machinery.SourceFileLoader("xfspaces_mod", PROG)
-spec = importlib.util.spec_from_loader("xfspaces_mod", loader)
-xf = importlib.util.module_from_spec(spec)
-loader.exec_module(xf)
+sys.path.insert(0, ROOT)
+from xfspaces import shortcuts as xf  # noqa: E402
 
 import gi  # noqa: E402
 gi.require_version("Gtk", "3.0")

@@ -10,8 +10,6 @@ deja la cantidad de workspaces, sus nombres y el workspace activo como
 estaban.
 Uso: test-reorder.py carpeta-de-trabajo
 """
-import importlib.machinery
-import importlib.util
 import json
 import os
 import shutil
@@ -28,7 +26,7 @@ gi.require_version("Wnck", "3.0")
 from gi.repository import GdkX11, Gtk, Wnck  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PROG = os.path.join(ROOT, "xfspaces")
+PROG = os.path.join(ROOT, "bin", "xfspaces")
 WORK = os.path.abspath(sys.argv[1])
 CFG = os.path.join(WORK, "cfg")
 STORE = os.path.join(WORK, "desktops")
@@ -119,10 +117,8 @@ def read(path):
 
 
 # la función del mapa, directamente
-loader = importlib.machinery.SourceFileLoader("xfspaces_mod", PROG)
-spec = importlib.util.spec_from_loader("xfspaces_mod", loader)
-mod = importlib.util.module_from_spec(spec)
-loader.exec_module(mod)
+sys.path.insert(0, ROOT)
+from xfspaces import renumber as mod  # noqa: E402
 check("llevar uno hacia adelante: los de en medio bajan",
       mod.reorder_mapping(4, 3, 1) == {0: 0, 1: 2, 2: 3, 3: 1}, f"{mod.reorder_mapping(4, 3, 1)}")
 check("llevar uno hacia atrás: los de en medio suben",

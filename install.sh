@@ -11,6 +11,8 @@ set -eu
 
 SRC_DIR=$(cd "$(dirname "$0")" && pwd)
 BIN="$HOME/.local/bin/xfspaces"
+# El paquete de Python (xfspaces/): bin/xfspaces lo busca en ../lib/xfspaces.
+LIB_DIR="$HOME/.local/lib/xfspaces"
 CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 APP_CONF="$CONF_DIR/xfspaces"
 AUTOSTART="$CONF_DIR/autostart/xfspaces.desktop"
@@ -46,6 +48,19 @@ else
     gettext() { printf '%s' "$1"; }
     eval_gettext() { eval "printf '%s' \"$1\""; }
 fi
+
+# Instala el programa: el paquete (en una carpeta nueva que después reemplaza a
+# la anterior, sin mezclar archivos de dos versiones) y el lanzador.
+program_install() {
+    local f
+    rm -rf "$LIB_DIR.new"
+    (cd "$SRC_DIR" && find xfspaces -name '*.py') | while read -r f; do
+        install -D -m 644 "$SRC_DIR/$f" "$LIB_DIR.new/$f"
+    done
+    rm -rf "$LIB_DIR"
+    mv "$LIB_DIR.new" "$LIB_DIR"
+    install -m 755 "$SRC_DIR/bin/xfspaces" "$BIN"
+}
 
 # Ejecuta un comando con el entorno real de la sesión XFCE. Evita heredar
 # variables ajenas (p. ej. las de un VS Code instalado como snap), que pueden
@@ -354,6 +369,7 @@ if [ "${1:-}" = "--remove" ]; then
         in_session "$BIN" stop || true
     fi
     rm -f "$BIN" "$AUTOSTART"
+    rm -rf "$LIB_DIR"
     plugin_uninstall
     locale_uninstall
     echo "$(eval_gettext 'Uninstalled. The settings are still in $APP_CONF')"
@@ -364,7 +380,7 @@ HIDDEN=no
 if autostart_hidden; then HIDDEN=yes; fi
 
 mkdir -p "$(dirname "$BIN")" "$(dirname "$AUTOSTART")"
-install -m 755 "$SRC_DIR/xfspaces" "$BIN"
+program_install
 locale_install
 migrate_old
 

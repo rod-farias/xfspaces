@@ -36,7 +36,7 @@ if sys.argv[1] == "--window":            # el programa auxiliar: una ventana
     sys.exit(0)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PROG = os.path.join(ROOT, "xfspaces")
+PROG = os.path.join(ROOT, "bin", "xfspaces")
 WORK = os.path.abspath(sys.argv[1])
 CFG = os.path.join(WORK, "cfg")
 APPS = os.path.join(WORK, "share", "applications")

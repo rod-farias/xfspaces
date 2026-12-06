@@ -11,8 +11,6 @@ prueba y se vuelve a iniciar al final, que deja la cantidad de workspaces,
 sus nombres y el workspace activo como estaban.
 Uso: test-remove.py carpeta-de-trabajo
 """
-import importlib.machinery
-import importlib.util
 import json
 import os
 import shutil
@@ -29,7 +27,7 @@ gi.require_version("Wnck", "3.0")
 from gi.repository import GdkX11, Gtk, Wnck  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PROG = os.path.join(ROOT, "xfspaces")
+PROG = os.path.join(ROOT, "bin", "xfspaces")
 WORK = os.path.abspath(sys.argv[1])
 CFG = os.path.join(WORK, "cfg")
 STORE = os.path.join(WORK, "desktops")
@@ -120,10 +118,8 @@ def read(path):
 
 
 # la función del mapa, directamente
-loader = importlib.machinery.SourceFileLoader("xfspaces_mod", PROG)
-spec = importlib.util.spec_from_loader("xfspaces_mod", loader)
-mod = importlib.util.module_from_spec(spec)
-loader.exec_module(mod)
+sys.path.insert(0, ROOT)
+from xfspaces import renumber as mod  # noqa: E402
 check("quitar el primero: sus cosas van al de la derecha",
       mod.remove_mapping(4, 0) == {0: 0, 1: 0, 2: 1, 3: 2}, f"{mod.remove_mapping(4, 0)}")
 check("quitar uno del medio: al de la izquierda, y los de después bajan",

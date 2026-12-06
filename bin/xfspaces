@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""xfspaces: workspace improvements for XFCE.
+
+Lanza el programa del paquete xfspaces: el instalado (~/.local/lib/xfspaces,
+junto a ~/.local/bin) o el del código fuente (la carpeta de arriba de bin/).
+"""
+import os
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+for lib in (os.path.join(here, "..", "lib", "xfspaces"), os.path.join(here, "..")):
+    if os.path.isfile(os.path.join(lib, "xfspaces", "__init__.py")):
+        sys.path.insert(0, os.path.abspath(lib))
+        break
+
+from xfspaces import paths  # noqa: E402
+from xfspaces.commands import main  # noqa: E402
+
+if __name__ == "__main__":
+    paths.set_program(__file__)
+    sys.exit(main(sys.argv))

@@ -27,7 +27,7 @@ gi.require_version("Wnck", "3.0")
 from gi.repository import GdkX11, Gtk, Wnck  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PROG = os.path.join(ROOT, "xfspaces")
+PROG = os.path.join(ROOT, "bin", "xfspaces")
 WORK = os.path.abspath(sys.argv[1])
 CFG = os.path.join(WORK, "cfg")
 os.makedirs(CFG, exist_ok=True)

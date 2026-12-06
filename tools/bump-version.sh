@@ -1,6 +1,7 @@
 #!/bin/sh
 # Sube la versión de xfspaces en todos los lugares donde figura:
-#   VERSION (lo lee meson), la constante VERSION del programa, el catálogo de
+#   VERSION (lo lee meson), la constante VERSION del programa
+#   (xfspaces/__init__.py), el catálogo de
 #   traducciones (po/) y CHANGELOG.md, donde lo que estaba en [Unreleased] pasa
 #   a la versión nueva, con la fecha de hoy.
 # Uso: tools/bump-version.sh 0.2
@@ -20,8 +21,9 @@ if [ "$new" = "$old" ]; then
 fi
 
 printf '%s\n' "$new" > VERSION
-sed -i "s/^VERSION = \"[^\"]*\"/VERSION = \"$new\"/" xfspaces
-grep -q "^VERSION = \"$new\"" xfspaces || { echo "No encontré la constante VERSION en xfspaces." >&2; exit 1; }
+sed -i "s/^VERSION = \"[^\"]*\"/VERSION = \"$new\"/" xfspaces/__init__.py
+grep -q "^VERSION = \"$new\"" xfspaces/__init__.py ||
+    { echo "No encontré la constante VERSION en xfspaces/__init__.py." >&2; exit 1; }
 
 python3 - "$old" "$new" <<'EOF'
 import datetime, re, sys

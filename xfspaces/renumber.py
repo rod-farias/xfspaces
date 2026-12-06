@@ -1,0 +1,265 @@
+"""Renumerar workspaces: quitar uno del medio o cambiar el orden, con todo lo
+suyo."""
+import os
+import re
+
+from .i18n import _
+from .icons import DesktopIcons
+from .paths import ACTIONS_FILE, DESKTOP_CHANNEL, PREVIOUS_FILE, RENUMBER_FILE, WALLPAPER_FILE
+from .process import start_daemon, stop_daemon
+from .settings import (load_actions, load_assign, load_auto, load_wallpaper, save_assign, save_auto,
+                       save_wallpaper)
+from .util import log, read_json, remove_file, write_json
+from .x11 import wait_for_count, x11_session
+from .xfconf import xfconf_call
+
+# Todo lo que se guarda por número de workspace se lleva a su número nuevo:
+# las ventanas, los nombres (xfwm4), los fondos (xfdesktop), los íconos del
+# escritorio, el workspace de cada aplicación, las acciones, los fondos fijos o
+# intercalados y la cantidad de fijos. Un mapa dice el número nuevo de cada
+# viejo; los quitados se juntan con otro (el mismo número nuevo) y pierden su
+# nombre, su fondo y sus acciones. Primero se calcula todo (el plan, guardado
+# en RENUMBER_FILE) y después se aplica paso a paso: cada paso deja el
+# resultado final y se puede repetir, así que un cambio cortado se retoma.
+
+RENUMBER_STEPS = ["wallpapers", "windows", "count", "names", "icons", "files"]
+WS_PROP_RE = re.compile(r"^(/backdrop/.*/workspace)(\d+)(/.*)$")
+
+
+def _remap(value, mapping):
+    """El número nuevo de un workspace (los que no están en el mapa, igual)."""
+    return mapping.get(value, value) if isinstance(value, int) and not isinstance(value, bool) \
+        else value
+
+
+def renumber_plan(screen, mapping, removed, new_count):
+    """El plan para pasar del número viejo de cada workspace al nuevo
+    (mapping: {viejo: nuevo}, todos los que hay). removed: los que se juntan
+    con otro y desaparecen."""
+    from gi.repository import Gio, GLib, Wnck
+    count = screen.get_workspace_count()
+    active = screen.get_active_workspace()
+    kept = [o for o in range(count) if o not in removed]
+    plan = {"mapping": {str(k): v for k, v in mapping.items()}, "removed": sorted(removed),
+            "new_count": new_count, "done": [], "icons_phase": None}
+    # ventanas: su workspace nuevo (las siempre visibles, no)
+    plan["windows"] = {str(w.get_xid()): mapping[w.get_workspace().get_number()]
+                       for w in screen.get_windows()
+                       if w.get_workspace() is not None and not w.is_pinned()
+                       and w.get_window_type() not in (Wnck.WindowType.DESKTOP,
+                                                       Wnck.WindowType.DOCK)}
+    plan["active"] = mapping[active.get_number()] if active else 0
+    # nombres: los de los que quedan, en su lugar nuevo
+    names = [screen.get_workspace(i).get_name() for i in range(count)]
+    new_names = [""] * new_count
+    for o in kept:
+        new_names[mapping[o]] = names[o]
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    # la lista de xfwm4 guarda también los nombres de workspaces ya quitados:
+    # esos siguen después, corridos igual
+    try:
+        stored = [str(x) for x in (xfconf_call(
+            bus, "GetProperty", GLib.Variant("(ss)", ("xfwm4", "/general/workspace_names")),
+            "(v)").unpack()[0] or [])]
+    except GLib.Error:
+        stored = []
+    plan["names"] = new_names + stored[count:]
+    # fondos: las propiedades de cada workspace en su número nuevo
+    reset, new_props = set(), {}
+    try:
+        raw = xfconf_call(bus, "GetAllProperties",
+                          GLib.Variant("(ss)", (DESKTOP_CHANNEL, "/backdrop")),
+                          "(a{sv})").get_child_value(0)
+    except GLib.Error:
+        raw = None
+    for i in range(raw.n_children() if raw is not None else 0):
+        entry = raw.get_child_value(i)
+        prop = entry.get_child_value(0).get_string()
+        value = entry.get_child_value(1).get_variant()
+        m = WS_PROP_RE.match(prop)
+        if not m:
+            continue
+        old = int(m.group(2))
+        if old >= count or (mapping.get(old, old) == old and old not in removed):
+            continue
+        reset.add(f"{m.group(1)}{old}")
+        if old not in removed:
+            new_props[f"{m.group(1)}{mapping[old]}{m.group(3)}"] = value.print_(True)
+    plan["wallpaper_reset"] = sorted(reset)
+    plan["wallpaper_set"] = new_props
+    # archivos de xfspaces
+    rules = load_assign()
+    for rule in rules.values():
+        rule["workspace"] = _remap(rule["workspace"], mapping)
+    plan["assign"] = rules
+    actions = load_actions()
+    plan["actions"] = {str(mapping[n]): c for n, c in actions.items()
+                       if n in mapping and n not in removed}
+    wp = load_wallpaper()
+    plan["wallpaper_conf"] = dict(wp, **{k: sorted({mapping[n] for n in wp[k]
+                                                    if n in mapping and n not in removed})
+                                         for k in ("fixed", "interleave")})
+    fixed = load_auto()["fixed"]
+    if fixed is not None:
+        fixed = max(1, fixed - sum(1 for r in removed if r < fixed))
+    plan["fixed"] = fixed
+    return plan
+
+
+def _renumber_icons(plan, mapping):
+    """Las carpetas de íconos (desktops/N) a su número nuevo; las de un
+    workspace quitado se juntan con las del que lo recibe. Primero todas las
+    que cambian pasan a un nombre temporal (fase A) y después a su lugar
+    (fase B): así un cambio cortado se retoma sin mezclar nada."""
+    icons = DesktopIcons()
+    if not os.path.isdir(icons.store):
+        return
+    if icons.state.get("moving"):
+        icons._recover()                        # un cambio de workspace a medias
+    owner = icons.state.get("owner")
+    owner_new = mapping.get(owner, owner) if owner is not None else None
+    changed = [o for o, n in mapping.items() if n != o]
+
+    def tmp(o):
+        return os.path.join(icons.store, f".renumber-{o}")
+
+    if plan["icons_phase"] is None:
+        for o in changed:
+            if os.path.isdir(icons.ws_dir(o)) and not os.path.exists(tmp(o)):
+                os.rename(icons.ws_dir(o), tmp(o))
+        plan["icons_phase"] = "A"
+        write_json(RENUMBER_FILE, plan)
+    for o in changed:
+        if not os.path.isdir(tmp(o)):
+            continue
+        # al workspace que queda con el escritorio, al escritorio; si no, a su carpeta
+        dest = icons.desktop if owner_new is not None and mapping[o] == owner_new \
+            else icons.ws_dir(mapping[o])
+        for name in os.listdir(tmp(o)):
+            icons._move(tmp(o), name, dest)
+        try:
+            os.rmdir(tmp(o))
+        except OSError:
+            pass
+    # el escritorio de un workspace quitado: es del que lo recibe, y a la vez
+    # lo guardado de ese otro va al escritorio
+    if owner is not None and owner in plan["removed"] and os.path.isdir(icons.ws_dir(owner_new)) \
+            and not os.path.exists(tmp(owner_new)):
+        for name in os.listdir(icons.ws_dir(owner_new)):
+            icons._move(icons.ws_dir(owner_new), name, icons.desktop)
+    icons.state["owner"] = owner_new
+    icons.state["held"] = {k: mapping.get(v, v) for k, v in icons.state["held"].items()}
+    icons._save()
+
+
+def renumber_run(plan, x):
+    """Aplica los pasos del plan que faltan, guardando el avance (x: un
+    X11)."""
+    from gi.repository import Gio, GLib, Gtk, Wnck
+    screen = x.screen
+    mapping = {int(k): v for k, v in plan["mapping"].items()}
+    stop_after = os.environ.get("XFSPACES_RENUMBER_STOP_AFTER")   # solo para pruebas
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    for step in RENUMBER_STEPS:
+        if step in plan["done"]:
+            continue
+        if step == "wallpapers":
+            for prefix in plan["wallpaper_reset"]:
+                try:
+                    xfconf_call(bus, "ResetProperty",
+                                GLib.Variant("(ssb)", (DESKTOP_CHANNEL, prefix, True)))
+                except GLib.Error:
+                    pass
+            for prop, text in sorted(plan["wallpaper_set"].items()):
+                xfconf_call(bus, "SetProperty", GLib.Variant(
+                    "(ssv)", (DESKTOP_CHANNEL, prop, GLib.Variant.parse(None, text, None, None))))
+        elif step == "windows":
+            for xid, target in plan["windows"].items():
+                win = Wnck.Window.get(int(xid))
+                ws = screen.get_workspace(target)
+                if win is not None and ws is not None and win.get_workspace() != ws \
+                        and not win.is_pinned():
+                    win.move_to_workspace(ws)
+            ws = screen.get_workspace(plan["active"])
+            if ws is not None:
+                ws.activate(x.time())
+            while Gtk.events_pending():
+                Gtk.main_iteration()
+        elif step == "count":
+            if screen.get_workspace_count() != plan["new_count"]:
+                screen.change_workspace_count(plan["new_count"])
+                wait_for_count(screen, lambda n: n == plan["new_count"], 60)
+        elif step == "names":
+            xfconf_call(bus, "SetProperty", GLib.Variant("(ssv)", (
+                "xfwm4", "/general/workspace_names",
+                GLib.Variant("av", [GLib.Variant("s", n) for n in plan["names"]]))))
+        elif step == "icons":
+            _renumber_icons(plan, mapping)
+        elif step == "files":
+            save_assign(plan["assign"])
+            if os.path.exists(ACTIONS_FILE) or plan["actions"]:
+                write_json(ACTIONS_FILE, {"workspaces": plan["actions"]})
+            if os.path.exists(WALLPAPER_FILE):
+                save_wallpaper(plan["wallpaper_conf"])
+            if plan["fixed"] is not None:
+                save_auto({"fixed": plan["fixed"]})
+            remove_file(PREVIOUS_FILE)
+        plan["done"].append(step)
+        write_json(RENUMBER_FILE, plan)
+        if stop_after == step:
+            return False
+    os.remove(RENUMBER_FILE)
+    return True
+
+
+def renumber_resume(x=None):
+    """Termina un cambio de numeración que quedó a medias (x: un X11, o
+    None para abrir uno). ¿Había uno?"""
+    plan = read_json(RENUMBER_FILE)
+    if not plan.get("mapping"):
+        return False
+    x = x or x11_session()
+    if x is None:
+        return False
+    log(_("resuming an interrupted workspace renumbering"))
+    renumber_run(plan, x)
+    return True
+
+
+def remove_mapping(count, k):
+    """Quitar el workspace k: sus ventanas y sus íconos van al de la izquierda
+    (al de la derecha si es el primero), y los de después bajan un número."""
+    t = k - 1 if k > 0 else k + 1
+    mapping = {o: (o if o < k else o - 1) for o in range(count) if o != k}
+    mapping[k] = mapping[t]
+    return mapping
+
+
+def renumber_paused(x, mapping, removed, new_count):
+    """Planea y aplica una renumeración con el daemon en pausa (que nada
+    reaccione a los cambios intermedios), y lo vuelve a iniciar. ¿Terminó?"""
+    was_running = stop_daemon(tries=50)
+    try:
+        plan = renumber_plan(x.screen, mapping, removed, new_count)
+        write_json(RENUMBER_FILE, plan)
+        done = renumber_run(plan, x)
+        x.flush()
+    finally:
+        if was_running:
+            start_daemon()
+    return done
+
+
+def reorder_mapping(count, frm, to):
+    """Llevar el workspace frm al lugar to: los de en medio se corren uno."""
+    mapping = {}
+    for o in range(count):
+        if o == frm:
+            mapping[o] = to
+        elif frm < to and frm < o <= to:
+            mapping[o] = o - 1
+        elif to < frm and to <= o < frm:
+            mapping[o] = o + 1
+        else:
+            mapping[o] = o
+    return mapping

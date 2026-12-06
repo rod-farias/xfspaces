@@ -165,7 +165,7 @@ def menu_case(desc, switch, desktop=None):
 
 start = screen.get_active_workspace()
 before = where()
-daemon = subprocess.Popen([sys.executable, os.path.join(ROOT, "xfspaces"), "daemon"], env=env,
+daemon = subprocess.Popen([sys.executable, os.path.join(ROOT, "bin", "xfspaces"), "daemon"], env=env,
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 try:
     pump(2.0)

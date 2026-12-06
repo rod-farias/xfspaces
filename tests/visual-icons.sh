@@ -12,9 +12,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(dirname "$HERE")
 WORK=${1:-$(mktemp -d)}
 mkdir -p "$WORK/frames"
-DESK=$(python3 -c "
-import importlib.machinery as m
-print(m.SourceFileLoader('x', '$ROOT/xfspaces').load_module().desktop_dir())")
+DESK=$(PYTHONPATH="$ROOT" python3 -c "from xfspaces.icons import desktop_dir; print(desktop_dir())")
 
 if grep -q '"icons": true' "${XDG_CONFIG_HOME:-$HOME/.config}/xfspaces/features.json" 2>/dev/null; then
     echo "Tu xfspaces tiene los íconos por workspace activados; desactívalos para la prueba." >&2
@@ -63,7 +61,7 @@ OTHER=$(( ORIG == 0 ? 1 : 0 ))
 DAEMON=
 cleanup() {
     [ -n "$DAEMON" ] && kill "$DAEMON" 2>/dev/null && wait "$DAEMON" 2>/dev/null
-    python3 "$ROOT/xfspaces" icons off >/dev/null      # junta todo en el escritorio
+    python3 "$ROOT/bin/xfspaces" icons off >/dev/null      # junta todo en el escritorio
     rm -f "$DESK"/xfspaces-prueba-*.desktop
     rm -rf "$XFSPACES_DESKTOPS"
     WS "$ORIG"; WS show off
@@ -71,7 +69,7 @@ cleanup() {
 trap cleanup EXIT
 
 for i in 1 2 3; do launcher "xfspaces-prueba-A$i" face-smile; done
-(exec python3 "$ROOT/xfspaces" daemon 2> "$WORK/daemon.log") & DAEMON=$!
+(exec python3 "$ROOT/bin/xfspaces" daemon 2> "$WORK/daemon.log") & DAEMON=$!
 sleep 1.5
 WS show on
 WS "$OTHER"; sleep 0.8

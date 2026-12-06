@@ -1,0 +1,52 @@
+"""xfconf, la configuración de XFCE: por D-Bus o con xfconf-query."""
+import subprocess
+
+from .util import log
+
+XF_NAME, XF_PATH, XF_IFACE = "org.xfce.Xfconf", "/org/xfce/Xfconf", "org.xfce.Xfconf"
+
+
+def xfconf_call(bus, method, args, reply=None, timeout=3000):
+    """Llama a un método de xfconf por D-Bus (reply: el tipo de la respuesta)."""
+    from gi.repository import Gio, GLib
+    return bus.call_sync(XF_NAME, XF_PATH, XF_IFACE, method, args,
+                         GLib.VariantType(reply) if reply else None,
+                         Gio.DBusCallFlags.NONE, timeout, None)
+
+
+def set_workspace_name(n, name):
+    """Cambia el nombre del workspace n en la lista de xfwm4 (xfconf), si no
+    lo tiene ya. Los demás nombres quedan como están."""
+    from gi.repository import Gio, GLib
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    args = ("xfwm4", "/general/workspace_names")
+    try:
+        names = xfconf_call(bus, "GetProperty", GLib.Variant("(ss)", args), "(v)",
+                            timeout=2000).unpack()[0]
+    except GLib.Error:
+        names = []
+    names = [str(x) for x in names] if isinstance(names, list) else []
+    if n < len(names) and names[n] == name:
+        return
+    names += [""] * (n + 1 - len(names))
+    names[n] = name
+    try:
+        xfconf_call(bus, "SetProperty", GLib.Variant("(ssv)", (*args, GLib.Variant(
+            "av", [GLib.Variant("s", x) for x in names]))), timeout=2000)
+    except GLib.Error as e:
+        log(f"workspace_names: {e.message}")
+
+
+def read_channel(channel):
+    """Las propiedades de un canal de xfconf: {propiedad: valor (texto)}."""
+    try:
+        out = subprocess.run(["xfconf-query", "-c", channel, "-l", "-v"],
+                             capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    props = {}
+    for line in out.splitlines():
+        parts = line.split(None, 1)
+        if parts:
+            props[parts[0]] = parts[1].strip() if len(parts) > 1 else ""
+    return props
