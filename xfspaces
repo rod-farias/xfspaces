@@ -114,6 +114,21 @@ Usage:
     xfspaces auto fixed N                     the first N workspaces are fixed
     xfspaces new [--move]                     go to an empty workspace (with
                                               --move, taking the active window)
+    xfspaces go WS | next | prev              go to a workspace (if you are on it,
+                                              back to the previous one)
+    xfspaces move WS | next | prev [--follow] move the active window (with
+                                              --follow, go with it)
+    xfspaces urgent [--bind]                  go to the window that needs
+                                              attention (--bind: give it a
+                                              keyboard shortcut)
+
+    xfspaces save [WS] [--name NAME] [--keep-open]
+                                              save a workspace's applications
+                                              and close its windows
+    xfspaces saved                            show the saved workspaces
+    xfspaces saved forget NAME                forget a saved workspace
+    xfspaces restore NAME [--here] [--keep]   open its applications again, on
+                                              an empty workspace (or this one)
 
     xfspaces actions                          show the actions of each workspace
     xfspaces actions on | off                 turn workspace actions on / off
@@ -121,6 +136,9 @@ Usage:
 
     xfspaces shortcuts                        show the XFCE keyboard shortcuts
                                               related to workspaces
+    xfspaces shortcuts go | move on | off     give the shortcuts of going to a
+                                              workspace / moving the window to
+                                              xfspaces go / move --follow (or back)
     xfspaces --version                        show the version
 
 WS is a workspace name (e.g. HOME) or its number counting from 1.
@@ -157,6 +175,7 @@ TURN_FILE = os.path.join(STATE_DIR, "wallpaper-turn.json")
 ICONS_FILE = os.path.join(CONFIG_DIR, "icons.json")
 AUTO_FILE = os.path.join(CONFIG_DIR, "auto.json")
 ACTIONS_FILE = os.path.join(CONFIG_DIR, "actions.json")
+SAVED_FILE = os.path.join(CONFIG_DIR, "saved.json")
 DESKTOPS_DIR = os.environ.get("XFSPACES_DESKTOPS",
                               _xdg("XDG_DATA_HOME", "~/.local/share", APP, "desktops"))
 
@@ -176,6 +195,10 @@ FEATURE_DEFAULTS = {"assign": True, "launch": True,
                     # encima de las siempre visibles
                     "focus": True,
                     "actions": True,
+                    # el nombre del workspace en pantalla al cambiar
+                    "osd": True,
+                    # una ventana a pantalla completa va a su propio workspace
+                    "fullscreen": False,
                     # el workspace de cada aplicación, solo para su primera ventana
                     "assign-first-only": True}
 # Al arrancar el daemon (al iniciar sesión), las ventanas ya abiertas de
@@ -191,6 +214,8 @@ GENERIC_LAUNCHERS = {"sh", "bash", "dash", "env", "python", "python3", "perl", "
 # Las acciones de un workspace se aplican si te quedas en él este tiempo: al
 # pasar por varios workspaces seguidos (con la rueda del mouse) no se disparan.
 ACTIONS_DELAY_MS = 500
+# Cuánto se ve el nombre del workspace al cambiar (y después se desvanece).
+OSD_MS = 700
 # Workspaces automáticos: un workspace que queda vacío se quita después de
 # este tiempo (al arrastrar una ventana de uno a otro, o mientras una
 # aplicación cierra una ventana y abre otra, parece vacío un instante).
@@ -1333,7 +1358,8 @@ def run_daemon():
     gi.require_version("Gtk", "3.0")
     gi.require_version("Wnck", "3.0")
     gi.require_version("GdkX11", "3.0")
-    from gi.repository import GdkX11, Gio, GLib, Gtk, Wnck
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, GdkX11, Gio, GLib, Gtk, Wnck
 
     with open(PID_FILE, "w") as f:
         f.write(str(os.getpid()))
@@ -1474,6 +1500,187 @@ def run_daemon():
 
     screen.connect("active-window-changed", on_active_window)
     screen.connect("active-workspace-changed", on_workspace_focus)
+
+    # ------------------------------------------------ aviso en pantalla
+    # Al cambiar de workspace, su nombre y dónde está entre los demás, un
+    # momento en el centro del monitor donde está el puntero. No recibe clics
+    # ni el foco.
+    osd = {"win": None, "timer": 0, "shown": None}
+
+    def osd_build():
+        win = Gtk.Window(type=Gtk.WindowType.POPUP)
+        win.set_type_hint(Gdk.WindowTypeHint.NOTIFICATION)
+        win.set_app_paintable(True)
+        visual = win.get_screen().get_rgba_visual()
+        if visual is not None:
+            win.set_visual(visual)
+        win.get_style_context().add_class("xfspaces-osd-window")
+        css = Gtk.CssProvider()
+        css.load_from_data(b"""
+            .xfspaces-osd-window { background: transparent; }
+            .xfspaces-osd { background: rgba(20, 20, 20, 0.88); border-radius: 14px;
+                            padding: 16px 34px; }
+            .xfspaces-osd label { color: #ffffff; }
+            .xfspaces-osd .name { font-size: 22pt; font-weight: bold; }
+            .xfspaces-osd .dots { font-size: 11pt; color: rgba(255, 255, 255, 0.55); }
+        """)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        ctx = box.get_style_context()
+        ctx.add_class("xfspaces-osd")
+        Gtk.StyleContext.add_provider_for_screen(win.get_screen(), css,
+                                                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        name = Gtk.Label()
+        name.get_style_context().add_class("name")
+        dots = Gtk.Label()
+        dots.get_style_context().add_class("dots")
+        box.pack_start(name, False, False, 0)
+        box.pack_start(dots, False, False, 0)
+        win.add(box)
+        box.show_all()
+        win.realize()
+        import cairo
+        win.input_shape_combine_region(cairo.Region())     # los clics pasan de largo
+        osd.update(win=win, name=name, dots=dots)
+        return win
+
+    def osd_hide(step=0):
+        win = osd["win"]
+        if step >= 6:
+            win.hide()
+            osd["timer"] = 0
+            return False
+        Gtk.Widget.set_opacity(win, 1 - step / 6)
+        osd["timer"] = GLib.timeout_add(30, osd_hide, step + 1)
+        return False
+
+    def osd_show(*_):
+        ws = screen.get_active_workspace()
+        if not features["osd"] or ws is None or ws.get_number() == osd["shown"]:
+            osd["shown"] = ws.get_number() if ws else None
+            return
+        osd["shown"] = ws.get_number()
+        win = osd["win"] or osd_build()
+        count = screen.get_workspace_count()
+        osd["name"].set_text(ws.get_name() or str(ws.get_number() + 1))
+        osd["dots"].set_markup("  ".join(
+            "<span foreground='#ffffff'>●</span>" if i == ws.get_number() else "●"
+            for i in range(count)))
+        if osd["timer"]:
+            GLib.source_remove(osd["timer"])
+        win.resize(1, 1)
+        _req, natural = win.get_preferred_size()
+        display = Gdk.Display.get_default()
+        _scr, x, y = display.get_default_seat().get_pointer().get_position()
+        geo = display.get_monitor_at_point(x, y).get_workarea()
+        win.move(geo.x + (geo.width - natural.width) // 2,
+                 geo.y + (geo.height - natural.height) // 2)
+        Gtk.Widget.set_opacity(win, 1)
+        win.show()
+        osd["timer"] = GLib.timeout_add(OSD_MS, osd_hide)
+
+    osd["shown"] = active_workspace()
+    screen.connect("active-workspace-changed", osd_show)
+
+    # ------------------------------------------------ pantalla completa en su workspace
+    # Como en macOS: una ventana que pasa a pantalla completa (o abre así) va a
+    # un workspace vacío, el último (si no lo está, se agrega uno), y vas con
+    # ella. Al salir de pantalla completa (o cerrarla) vuelve a su workspace,
+    # y tú con ella si la estabas mirando. Si estaba sola en su workspace, se
+    # queda ahí.
+    fullscreen = {}         # XID -> {"from": n, "to": n, "added": bool}
+    fs_time = Gtk.Invisible()
+    fs_time.realize()
+
+    def fs_stamp():
+        return GdkX11.x11_get_server_time(fs_time.get_window())
+
+    def occupies(win, ws):
+        return (win.get_window_type() not in (Wnck.WindowType.DESKTOP, Wnck.WindowType.DOCK)
+                and not win.is_pinned() and win.get_workspace() == ws)
+
+    def fs_enter(win, tries=40):
+        """Lleva la ventana a un workspace vacío al final (agregándolo si hace
+        falta: se reintenta hasta que xfwm4 lo crea)."""
+        xid = win.get_xid()
+        if (Wnck.Window.get(xid) is None or not win.is_fullscreen() or xid in fullscreen
+                or win.get_workspace() is None):
+            return False
+        origin = win.get_workspace()
+        if not any(occupies(w, origin) for w in screen.get_windows() if w != win):
+            return False                        # ya está sola
+        count = screen.get_workspace_count()
+        last = screen.get_workspace(count - 1)
+        if last == origin or any(occupies(w, last) for w in screen.get_windows()):
+            if tries == 40:
+                fullscreen_added[xid] = count
+                screen.change_workspace_count(count + 1)
+            if tries > 0:
+                GLib.timeout_add(50, fs_enter, win, tries - 1)
+            else:
+                fullscreen_added.pop(xid, None)
+            return False
+        added = fullscreen_added.pop(xid, None) is not None
+        fullscreen[xid] = {"from": origin.get_number(), "to": last.get_number(), "added": added}
+        win.move_to_workspace(last)
+        t = fs_stamp()
+        last.activate(t)
+        win.activate(t)
+        log(_("{app}: full screen on its own workspace").format(app=key_of(win) or "?"))
+        return False
+
+    fullscreen_added = {}
+
+    def fs_leave(xid, win=None):
+        rec = fullscreen.pop(xid, None)
+        if rec is None:
+            return
+        origin = screen.get_workspace(rec["from"])
+        own = screen.get_workspace(rec["to"])
+        active = screen.get_active_workspace()
+        if origin is None:
+            return
+        t = fs_stamp()
+        if win is not None and own is not None and win.get_workspace() == own:
+            win.move_to_workspace(origin)
+            if active == own:
+                origin.activate(t)
+                win.activate(t)
+        elif active == own:
+            origin.activate(t)
+        # sin workspaces automáticos, se quita el que se agregó (si quedó vacío al final)
+        if rec["added"] and not features["auto"]:
+            def remove():
+                count = screen.get_workspace_count()
+                last = screen.get_workspace(count - 1)
+                if (count - 1 == rec["to"] and last != screen.get_active_workspace()
+                        and not any(occupies(w, last) for w in screen.get_windows())):
+                    screen.change_workspace_count(count - 1)
+                return False
+            GLib.timeout_add(300, remove)
+
+    def fs_changed(win, *_):
+        if not features["fullscreen"]:
+            return
+        xid = win.get_xid()
+        if win.is_fullscreen() and xid not in fullscreen:
+            # un momento después: algunas aplicaciones pasan por pantalla
+            # completa al abrir o al cambiar de modo
+            GLib.timeout_add(300, fs_enter, win)
+        elif not win.is_fullscreen() and xid in fullscreen:
+            fs_leave(xid, win)
+
+    def fs_watch(win, opened=True):
+        """Las que abren a pantalla completa también; las que ya lo estaban al
+        arrancar el daemon, no."""
+        if win.get_window_type() == Wnck.WindowType.NORMAL:
+            win.connect("state-changed", fs_changed)
+            if opened and win.is_fullscreen():
+                fs_changed(win)
+
+    for win in screen.get_windows():
+        fs_watch(win, opened=False)
+    screen.connect("window-opened", lambda _s, win: fs_watch(win))
+    screen.connect("window-closed", lambda _s, win: fs_leave(win.get_xid()))
     xprop = XProperty()
     used_launches = set()     # cada lanzamiento lleva solo su primera ventana
     time_window = Gtk.Invisible()
@@ -2021,6 +2228,10 @@ def cmd_status():
     print(_("Remember the active window: {state}").format(
         state=_("on") if f["focus"] else _("off")))
     print(_("Workspace actions: {state}").format(state=describe_actions(f)))
+    print(_("Workspace name on screen: {state}").format(
+        state=_("on") if f["osd"] else _("off")))
+    print(_("Full screen on its own workspace: {state}").format(
+        state=_("on") if f["fullscreen"] else _("off")))
     return 0 if pid else 3
 
 
@@ -2143,22 +2354,10 @@ def cmd_new(args):
                                                             Wnck.WindowType.DOCK)
                                or window.is_pinned()):
         window = None             # el escritorio, o una ventana que ya está en todos
-    count = screen.get_workspace_count()
-    last = screen.get_workspace(count - 1)
-    empty = not any(window_on(w, last, Wnck) for w in screen.get_windows() if w != window)
-    if not empty:
-        screen.change_workspace_count(count + 1)
-        for _attempt in range(40):
-            while Gtk.events_pending():
-                Gtk.main_iteration()
-            screen.force_update()
-            if screen.get_workspace_count() > count:
-                break
-            time.sleep(0.05)
-        last = screen.get_workspace(screen.get_workspace_count() - 1)
-        if screen.get_workspace_count() <= count:
-            print(_("Could not add a workspace."), file=sys.stderr)
-            return 1
+    last = empty_workspace(screen, Gtk, Wnck, exclude=window)
+    if last is None:
+        print(_("Could not add a workspace."), file=sys.stderr)
+        return 1
     invisible = Gtk.Invisible()
     invisible.realize()
     stamp = GdkX11.x11_get_server_time(invisible.get_window())
@@ -2168,6 +2367,342 @@ def cmd_new(args):
     if window is not None:
         window.activate(stamp)
     Gdk.Display.get_default().flush()
+    return 0
+
+
+def _x11():
+    """(screen de libwnck, función que da la hora del servidor X, flush), o
+    None si no hay pantalla X11."""
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    gi.require_version("GdkX11", "3.0")
+    gi.require_version("Wnck", "3.0")
+    from gi.repository import Gdk, GdkX11, Gtk, Wnck
+    screen = Wnck.Screen.get_default()
+    if screen is None:
+        print(_("No X11 screen."), file=sys.stderr)
+        return None
+    screen.force_update()
+    invisible = Gtk.Invisible()
+    invisible.realize()
+    return (screen, lambda: GdkX11.x11_get_server_time(invisible.get_window()),
+            lambda: Gdk.Display.get_default().flush(), Wnck)
+
+
+def _target(screen, token):
+    """El workspace de "next", "prev", un número (desde 1) o un nombre, o None."""
+    count = screen.get_workspace_count()
+    active = screen.get_active_workspace()
+    n = active.get_number() if active else 0
+    if token in ("next", "prev"):
+        return screen.get_workspace((n + (1 if token == "next" else -1)) % count)
+    names = [screen.get_workspace(i).get_name() for i in range(count)]
+    try:
+        found = parse_workspaces([token], names)
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return None
+    return screen.get_workspace(found[0])
+
+
+def empty_workspace(screen, Gtk, Wnck, exclude=None):
+    """Un workspace vacío: el último, si lo está (sin contar la ventana
+    exclude); si no, agrega uno al final. None si no se pudo agregar."""
+    count = screen.get_workspace_count()
+    last = screen.get_workspace(count - 1)
+    if not any(window_on(w, last, Wnck) for w in screen.get_windows() if w != exclude):
+        return last
+    screen.change_workspace_count(count + 1)
+    for _attempt in range(40):
+        while Gtk.events_pending():
+            Gtk.main_iteration()
+        screen.force_update()
+        if screen.get_workspace_count() > count:
+            return screen.get_workspace(screen.get_workspace_count() - 1)
+        time.sleep(0.05)
+    return None
+
+
+# ================================================================ comandos: guardar un workspace para después
+
+def load_saved():
+    """Los workspaces guardados: [{"name", "workspace", "time", "apps": [{"name",
+    "title", "desktop" (id del .desktop) o "command" (argv) y "cwd"}]}]."""
+    items = read_json(SAVED_FILE).get("saved", [])
+    return [i for i in items if isinstance(i, dict) and isinstance(i.get("name"), str)
+            and isinstance(i.get("apps"), list)] if isinstance(items, list) else []
+
+
+def save_saved(items):
+    write_json(SAVED_FILE, {"saved": items})
+
+
+def find_saved(items, token):
+    """El índice de un guardado por su nombre o su número (desde 1), o None."""
+    if token.isdigit() and 1 <= int(token) <= len(items):
+        return int(token) - 1
+    return next((i for i, item in enumerate(items) if item["name"].lower() == token.lower()),
+                None)
+
+
+def desktop_apps():
+    """Las aplicaciones (.desktop): {id: DesktopAppInfo}."""
+    import gi
+    try:
+        gi.require_version("GioUnix", "2.0")
+        from gi.repository import GioUnix
+        cls = GioUnix.DesktopAppInfo
+    except (ValueError, ImportError):
+        from gi.repository import Gio
+        cls = Gio.DesktopAppInfo
+    return {a.get_id(): a for a in cls.get_all() if a.get_id()}, cls
+
+
+def app_of_window(win, apps):
+    """Cómo volver a abrir la aplicación de una ventana: su .desktop (por la
+    clase de la ventana, como lo hacen los paneles) o, si no tiene, el comando
+    de su proceso y su carpeta."""
+    classes = {c.lower() for c in (win.get_class_group_name(), win.get_class_instance_name())
+               if c}
+    for app_id, app in apps.items():
+        wm = (app.get_startup_wm_class() or "").lower()
+        base = app_id[:-len(".desktop")].lower() if app_id.endswith(".desktop") else app_id
+        if wm in classes or base in classes or base.rsplit(".", 1)[-1] in classes:
+            return {"name": app.get_name(), "desktop": app_id}
+    pid = win.get_pid()
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            argv = [a.decode(errors="replace") for a in f.read().split(b"\0") if a]
+        cwd = os.readlink(f"/proc/{pid}/cwd")
+    except OSError:
+        return None
+    if not argv:
+        return None
+    return {"name": win.get_class_group_name() or os.path.basename(argv[0]),
+            "command": argv, "cwd": cwd}
+
+
+def cmd_save(args):
+    """Guarda las aplicaciones de un workspace y cierra sus ventanas."""
+    keep = "--keep-open" in args
+    args = [a for a in args if a != "--keep-open"]
+    name = None
+    if "--name" in args:
+        i = args.index("--name")
+        if i + 1 >= len(args):
+            print(USAGE.strip(), file=sys.stderr)
+            return 2
+        name = args[i + 1]
+        del args[i:i + 2]
+    if len(args) > 1:
+        print(USAGE.strip(), file=sys.stderr)
+        return 2
+    x = _x11()
+    if x is None:
+        return 1
+    screen, stamp, flush, Wnck = x
+    ws = _target(screen, args[0]) if args else screen.get_active_workspace()
+    if ws is None:
+        return 1
+    apps, _cls = desktop_apps()
+    windows = [w for w in screen.get_windows_stacked()
+               if w.get_window_type() == Wnck.WindowType.NORMAL and not w.is_pinned()
+               and w.get_workspace() == ws]
+    saved = []
+    for w in windows:
+        app = app_of_window(w, apps)
+        if app is not None:
+            saved.append(dict(app, title=w.get_name()))
+    if not saved:
+        print(_("{workspace} has no windows to save.").format(workspace=ws.get_name()),
+              file=sys.stderr)
+        return 1
+    items = load_saved()
+    base = name or ws.get_name() or str(ws.get_number() + 1)
+    name, n = base, 2
+    while any(i["name"].lower() == name.lower() for i in items):
+        name, n = f"{base} {n}", n + 1
+    items.append({"name": name, "workspace": ws.get_name(),
+                  "time": time.strftime("%Y-%m-%d %H:%M"), "apps": saved})
+    save_saved(items)
+    if not keep:
+        t = stamp()
+        for w in windows:
+            w.close(t)
+        flush()
+    print(_("Saved «{name}»: {apps}").format(name=name,
+                                             apps=", ".join(a["name"] for a in saved)))
+    return 0
+
+
+def describe_saved(item):
+    return _("{name} ({when}): {apps}").format(
+        name=item["name"], when=item.get("time", "?"),
+        apps=", ".join(a.get("name", "?") for a in item["apps"]))
+
+
+def cmd_saved(args):
+    items = load_saved()
+    if len(args) == 2 and args[0] == "forget":
+        i = find_saved(items, args[1])
+        if i is None:
+            print(_("Nothing saved as «{name}».").format(name=args[1]), file=sys.stderr)
+            return 1
+        items.pop(i)
+        save_saved(items)
+        return 0
+    if args:
+        print(USAGE.strip(), file=sys.stderr)
+        return 2
+    if not items:
+        print(_("There are no saved workspaces."))
+    for n, item in enumerate(items, 1):
+        print(f"{n}. {describe_saved(item)}")
+    return 0
+
+
+def restore_saved(token, keep=False, here=False):
+    """Abre las aplicaciones de un workspace guardado en un workspace vacío
+    (o en el actual, con here) y va a él. Devuelve un mensaje de error o None."""
+    items = load_saved()
+    i = find_saved(items, token)
+    if i is None:
+        return _("Nothing saved as «{name}».").format(name=token)
+    item = items[i]
+    x = _x11()
+    if x is None:
+        return _("No X11 screen.")
+    screen, stamp, flush, Wnck = x
+    from gi.repository import Gdk, GLib, Gtk
+    _apps, desktop_info = desktop_apps()
+    ws = screen.get_active_workspace() if here else empty_workspace(screen, Gtk, Wnck)
+    if ws is None:
+        return _("Could not add a workspace.")
+    t = stamp()
+    ws.activate(t)
+    flush()
+    ctx = Gdk.Display.get_default().get_app_launch_context()
+    ctx.set_desktop(ws.get_number())
+    ctx.set_timestamp(t)
+    failed = []
+    # sin la salida de este comando: las aplicaciones no escriben en la terminal
+    flags = (GLib.SpawnFlags.SEARCH_PATH | GLib.SpawnFlags.STDOUT_TO_DEV_NULL
+             | GLib.SpawnFlags.STDERR_TO_DEV_NULL)
+    for app in item["apps"]:
+        try:
+            if app.get("desktop"):
+                info = desktop_info.new(app["desktop"])
+                if info is None or not info.launch_uris_as_manager([], ctx, flags, None, None,
+                                                                   None, None):
+                    failed.append(app.get("name", "?"))
+            elif app.get("command"):
+                GLib.spawn_async(app["command"], working_directory=app.get("cwd") or None,
+                                 flags=flags | GLib.SpawnFlags.STDIN_FROM_DEV_NULL)
+        except GLib.Error:
+            failed.append(app.get("name", "?"))
+    flush()
+    if not keep:
+        items.pop(i)
+        save_saved(items)
+    if failed:
+        return _("Could not open: {apps}").format(apps=", ".join(failed))
+    return None
+
+
+def cmd_restore(args):
+    keep, here = "--keep" in args, "--here" in args
+    rest = [a for a in args if a not in ("--keep", "--here")]
+    if len(rest) != 1:
+        print(USAGE.strip(), file=sys.stderr)
+        return 2
+    error = restore_saved(rest[0], keep, here)
+    if error:
+        print(error, file=sys.stderr)
+        return 1
+    return 0
+
+
+def cmd_go(args):
+    """Va a un workspace; si ya estás en él, vuelve al anterior (como
+    workspace_auto_back_and_forth de i3)."""
+    if len(args) != 1:
+        print(USAGE.strip(), file=sys.stderr)
+        return 2
+    x = _x11()
+    if x is None:
+        return 1
+    screen, stamp, flush, _wnck = x
+    ws = _target(screen, args[0])
+    if ws is None:
+        return 1
+    if ws == screen.get_active_workspace() and args[0] not in ("next", "prev"):
+        previous = read_json(PREVIOUS_FILE).get("previous") if running_pid() else None
+        if not isinstance(previous, int) or isinstance(previous, bool) \
+                or screen.get_workspace(previous) is None:
+            return 0
+        ws = screen.get_workspace(previous)
+    ws.activate(stamp())
+    flush()
+    return 0
+
+
+def cmd_move(args):
+    """Lleva la ventana activa a un workspace; con --follow, va con ella."""
+    follow = "--follow" in args
+    rest = [a for a in args if a != "--follow"]
+    if len(rest) != 1:
+        print(USAGE.strip(), file=sys.stderr)
+        return 2
+    x = _x11()
+    if x is None:
+        return 1
+    screen, stamp, flush, Wnck = x
+    ws = _target(screen, rest[0])
+    if ws is None:
+        return 1
+    win = screen.get_active_window()
+    if win is None or win.get_window_type() in (Wnck.WindowType.DESKTOP, Wnck.WindowType.DOCK):
+        print(_("There is no active window."), file=sys.stderr)
+        return 1
+    if win.is_pinned():
+        win.unpin()             # como xfwm4: deja de estar en todos
+    win.move_to_workspace(ws)
+    if follow:
+        t = stamp()
+        ws.activate(t)
+        win.activate(t)
+    flush()
+    return 0
+
+
+def cmd_urgent(args):
+    """Va a la ventana que pide atención (la de más arriba, si son varias)."""
+    if args:
+        if list(args) == ["--bind"]:
+            result = bind_command_shortcut("urgent")
+            if isinstance(result, ShortcutError):
+                print(result, file=sys.stderr)
+                return 1
+            print(_("xfspaces urgent: {keys}").format(keys=accel_text(result)))
+            return 0
+        print(USAGE.strip(), file=sys.stderr)
+        return 2
+    x = _x11()
+    if x is None:
+        return 1
+    screen, stamp, flush, Wnck = x
+    active = screen.get_active_window()
+    waiting = [w for w in reversed(screen.get_windows_stacked())
+               if w.needs_attention() and w != active]
+    if not waiting:
+        print(_("No window needs attention."), file=sys.stderr)
+        return 1
+    win, t = waiting[0], stamp()
+    if not win.is_pinned() and win.get_workspace() is not None:
+        win.get_workspace().activate(t)
+    win.activate(t)
+    flush()
     return 0
 
 
@@ -2378,7 +2913,7 @@ def toggle_shared(name, on):
 
 # ================================================================ atajos de teclado
 
-SHORTCUTS_CHANNEL = "xfce4-keyboard-shortcuts"
+SHORTCUTS_CHANNEL = os.environ.get("XFSPACES_SHORTCUTS_CHANNEL", "xfce4-keyboard-shortcuts")
 # Los programas donde se cambian: los del gestor de ventanas (xfwm4) y los de
 # comandos (Teclado → Atajos de aplicaciones).
 SHORTCUTS_SETTINGS = {"xfwm4": "xfwm4-settings", "command": "xfce4-keyboard-settings"}
@@ -2388,6 +2923,11 @@ WORKSPACE_COMMAND_RE = re.compile(
     r"|\bxfce4-panel\b.*pager")
 BACK_COMMAND_RE = re.compile(r"\bxfspaces\s+back\s*$")
 NEW_COMMAND_RE = re.compile(r"\bxfspaces\s+new(\s+--move)?\s*$")
+GO_COMMAND_RE = re.compile(r"\bxfspaces\s+go\s+(\d+|next|prev)\s*$")
+MOVE_COMMAND_RE = re.compile(r"\bxfspaces\s+move\s+(\d+|next|prev)(\s+--follow)?\s*$")
+URGENT_COMMAND_RE = re.compile(r"\bxfspaces\s+urgent\s*$")
+NEW_ONLY_RE = re.compile(r"\bxfspaces\s+new\s*$")
+NEW_MOVE_RE = re.compile(r"\bxfspaces\s+new\s+--move\s*$")
 SHORTCUT_GROUPS = ["go", "move", "manage", "window", "command"]
 
 
@@ -2478,6 +3018,22 @@ def scan_shortcuts(names=None):
                     continue
             elif BACK_COMMAND_RE.search(value):
                 info = ("go", 106, _("Back to the previous workspace"))
+            elif GO_COMMAND_RE.search(value) or MOVE_COMMAND_RE.search(value):
+                m = GO_COMMAND_RE.search(value) or MOVE_COMMAND_RE.search(value)
+                move = bool(MOVE_COMMAND_RE.search(value))
+                target = m.group(1)
+                action = (("move_window_" if move else "") + (
+                    f"workspace_{target}_key" if target.isdigit() else f"{target}_workspace_key"))
+                info = xfwm_shortcut(action, names)
+                if info == "missing":
+                    missing += 1
+                    continue
+                if move and m.group(2):
+                    info = (info[0], info[1], _("{action}, and go with it").format(action=info[2]))
+                elif not move and target.isdigit():
+                    info = (info[0], info[1], _("{action} (again: back)").format(action=info[2]))
+            elif URGENT_COMMAND_RE.search(value):
+                info = ("go", 108, _("Go to the window that needs attention"))
             elif NEW_COMMAND_RE.search(value):
                 info = (("move", 106, _("Move the window to an empty workspace"))
                         if "--move" in value else ("go", 107, _("Go to an empty workspace")))
@@ -2508,56 +3064,200 @@ def accel_id(accel):
     return mods, re.sub(r"<\w+>", "", accel).lower()
 
 
-def back_shortcut(props=None):
-    """El atajo que ejecuta xfspaces back (como en xfconf), o None."""
+# Las teclas para xfspaces urgent, igual que las de back.
+URGENT_KEYS = ["<Super>u", "<Primary><Super>u", "<Alt><Super>u"]
+# Los comandos de xfspaces con un atajo propuesto: (expresión, comando, teclas)
+BINDABLE = {"back": (BACK_COMMAND_RE, "back", BACK_KEYS),
+            "urgent": (URGENT_COMMAND_RE, "urgent", URGENT_KEYS)}
+
+
+def xfspaces_commands():
+    """Los comandos de xfspaces que se usan con un atajo: (clave, expresión,
+    comando, etiqueta)."""
+    return [("back", BACK_COMMAND_RE, "back", _("Back to the previous workspace")),
+            ("urgent", URGENT_COMMAND_RE, "urgent", _("Go to the window that needs attention")),
+            ("new", NEW_ONLY_RE, "new", _("Go to an empty workspace")),
+            ("new-move", NEW_MOVE_RE, "new --move",
+             _("Move the window to an empty workspace"))]
+
+
+def shortcut_user(accel, props, skip=()):
+    """Qué usa ese atajo en los atajos en uso (del gestor de ventanas o de
+    comandos), salvo las propiedades de skip: su descripción, o None."""
+    names = workspace_names()
+    for section in ("xfwm4", "commands"):
+        use = "custom" if props.get(f"/{section}/custom/override", "true") == "true" else "default"
+        prefix = f"/{section}/{use}/"
+        for prop, value in props.items():
+            if (prop.startswith(prefix) and prop != prefix + "override" and prop not in skip
+                    and value and accel_id(prop[len(prefix):]) == accel_id(accel)):
+                if section == "xfwm4":
+                    info = xfwm_shortcut(value, names)
+                    return info[2] if isinstance(info, tuple) else value
+                return value
+    return None
+
+
+def set_command_shortcut(which, accel):
+    """Pone el atajo de un comando de xfspaces (accel como en xfconf, por
+    ejemplo <Super>u), o lo quita (accel None). Si la tecla ya la usa otro
+    atajo, no la pone. Devuelve None o un ShortcutError."""
+    regex, command = {k: (r, c) for k, r, c, _l in xfspaces_commands()}[which]
+    props = read_channel(SHORTCUTS_CHANNEL)
+    if not props:
+        return ShortcutError(_("Could not read the XFCE keyboard shortcuts."))
+    if props.get("/commands/custom/override", "true") != "true":
+        return ShortcutError(_("Custom application shortcuts are turned off: add it in "
+                               "Settings → Keyboard → Application Shortcuts."))
+    mine = [p for p, v in props.items() if p.startswith("/commands/custom/")
+            and p != "/commands/custom/override" and regex.search(v)]
+    if accel is not None:
+        new = f"/commands/custom/{accel}"
+        user = shortcut_user(accel, props, skip=mine)       # las suyas no chocan
+        if user is not None:
+            return ShortcutError(_("{keys} is already used by: {what}").format(
+                keys=accel_text(accel), what=user))
+    try:
+        for prop in mine:
+            subprocess.run(["xfconf-query", "-c", SHORTCUTS_CHANNEL, "-p", prop, "-r"],
+                           check=True, timeout=5, capture_output=True)
+        if accel is not None:
+            subprocess.run(["xfconf-query", "-c", SHORTCUTS_CHANNEL, "-p", new, "-n", "-t",
+                            "string", "-s", f"{xfspaces_program()} {command}"],
+                           check=True, timeout=5, capture_output=True)
+    except (OSError, subprocess.SubprocessError):
+        return ShortcutError(_("Could not save the shortcut."))
+    return None
+
+
+def command_shortcut(regex, props=None):
+    """El atajo que ejecuta ese comando (como en xfconf), o None."""
     props = read_channel(SHORTCUTS_CHANNEL) if props is None else props
     use = "custom" if props.get("/commands/custom/override", "true") == "true" else "default"
     prefix = f"/commands/{use}/"
     for prop, value in props.items():
-        if prop.startswith(prefix) and prop != prefix + "override" and BACK_COMMAND_RE.search(value):
+        if prop.startswith(prefix) and prop != prefix + "override" and regex.search(value):
             return prop[len(prefix):]
     return None
 
 
-def free_back_key(props=None):
-    """La primera tecla de BACK_KEYS que no usa ningún atajo (del gestor de
+def back_shortcut(props=None):
+    return command_shortcut(BACK_COMMAND_RE, props)
+
+
+def free_key(keys, props=None):
+    """La primera de esas teclas que no usa ningún atajo (del gestor de
     ventanas ni de comandos, personalizado ni de fábrica), o None."""
     props = read_channel(SHORTCUTS_CHANNEL) if props is None else props
     used = {accel_id(prop[len(prefix):]) for prop in props for prefix in SHORTCUT_SETS
             if prop.startswith(prefix) and prop != prefix + "override"}
-    return next((k for k in BACK_KEYS if accel_id(k) not in used), None)
+    return next((k for k in keys if accel_id(k) not in used), None)
+
+
+def free_back_key(props=None):
+    return free_key(BACK_KEYS, props)
 
 
 class ShortcutError(str):
     pass
 
 
+def xfspaces_program():
+    """Cómo llamar a xfspaces en un atajo: sin ruta si está en el PATH (como
+    en el README); si no, completa."""
+    return APP if shutil.which(APP) else os.path.abspath(sys.argv[0])
+
+
 def bind_back_shortcut():
-    """Crea el atajo de xfspaces back con la primera tecla libre. Devuelve el
-    atajo (como en xfconf): el que ya tenía, o el nuevo; o un ShortcutError."""
+    return bind_command_shortcut("back")
+
+
+def bind_command_shortcut(which):
+    """Crea el atajo de un comando de BINDABLE con la primera tecla libre.
+    Devuelve el atajo (como en xfconf): el que ya tenía, o el nuevo; o un
+    ShortcutError."""
+    regex, command, keys = BINDABLE[which]
     props = read_channel(SHORTCUTS_CHANNEL)
     if not props:
         return ShortcutError(_("Could not read the XFCE keyboard shortcuts."))
-    existing = back_shortcut(props)
+    existing = command_shortcut(regex, props)
     if existing:
         return existing
     if props.get("/commands/custom/override", "true") != "true":
         return ShortcutError(_("Custom application shortcuts are turned off: add it in "
                                "Settings → Keyboard → Application Shortcuts."))
-    accel = free_back_key(props)
+    accel = free_key(keys, props)
     if accel is None:
         return ShortcutError(_("The proposed keys are all taken: add it in Settings → "
                                "Keyboard → Application Shortcuts."))
-    # sin ruta si xfspaces está en el PATH (como en el README); si no, completa
-    program = APP if shutil.which(APP) else os.path.abspath(sys.argv[0])
     try:
         subprocess.run(["xfconf-query", "-c", SHORTCUTS_CHANNEL, "-p",
                         f"/commands/custom/{accel}", "-n", "-t", "string", "-s",
-                        f"{program} back"], check=True, timeout=5,
+                        f"{xfspaces_program()} {command}"], check=True, timeout=5,
                        capture_output=True)
     except (OSError, subprocess.SubprocessError):
         return ShortcutError(_("Could not save the shortcut."))
     return accel
+
+
+def takeover_state(props=None):
+    """¿Los atajos de ir a un workspace y de mover la ventana son de xfspaces?
+    {"go": bool, "move": bool}: True si alguno lo es y ninguno sigue en xfwm4."""
+    props = read_channel(SHORTCUTS_CHANNEL) if props is None else props
+    state = {}
+    for kind, xf_re, cmd_re in (
+            ("go", r"workspace_\d+_key", GO_COMMAND_RE),
+            ("move", r"move_window_(workspace_\d+|next_workspace|prev_workspace)_key",
+             MOVE_COMMAND_RE)):
+        xf = any(p.startswith("/xfwm4/custom/") and re.fullmatch(xf_re, v)
+                 for p, v in props.items())
+        cmd = any(p.startswith("/commands/custom/") and cmd_re.search(v)
+                  and (kind == "go" or "--follow" in v) for p, v in props.items())
+        state[kind] = cmd and not xf
+    return state
+
+
+def takeover_shortcuts(kind, on):
+    """Pasa los atajos de xfwm4 de ir a un workspace (kind "go") o de mover la
+    ventana ("move") a comandos de xfspaces (go N, que con el workspace en que
+    estás vuelve al anterior; move N --follow, que va con la ventana), o los
+    devuelve a xfwm4. Las mismas teclas. None, o un ShortcutError."""
+    props = read_channel(SHORTCUTS_CHANNEL)
+    if not props:
+        return ShortcutError(_("Could not read the XFCE keyboard shortcuts."))
+    if on and (props.get("/xfwm4/custom/override", "true") != "true"
+               or props.get("/commands/custom/override", "true") != "true"):
+        return ShortcutError(_("Custom shortcuts are turned off in XFCE's keyboard settings."))
+    changes = []        # (quitar, poner, valor)
+    program = xfspaces_program()
+    for prop, value in props.items():
+        accel = prop.rsplit("/", 1)[-1]
+        if on and prop.startswith("/xfwm4/custom/") and prop != "/xfwm4/custom/override":
+            m = (re.fullmatch(r"workspace_(\d+)_key", value) if kind == "go" else
+                 re.fullmatch(r"move_window_(?:workspace_(\d+)|(next|prev)_workspace)_key", value))
+            if m:
+                target = next(g for g in m.groups() if g)
+                command = (f"{program} go {target}" if kind == "go"
+                           else f"{program} move {target} --follow")
+                changes.append((prop, f"/commands/custom/{accel}", command))
+        elif not on and prop.startswith("/commands/custom/"):
+            m = GO_COMMAND_RE.search(value) if kind == "go" else MOVE_COMMAND_RE.search(value)
+            if m and (kind == "go" or m.group(2)):
+                target = m.group(1)
+                action = (f"workspace_{target}_key" if target.isdigit()
+                          else f"{target}_workspace_key")
+                if kind == "move":
+                    action = "move_window_" + action
+                changes.append((prop, f"/xfwm4/custom/{accel}", action))
+    try:
+        for old, new, value in changes:
+            subprocess.run(["xfconf-query", "-c", SHORTCUTS_CHANNEL, "-p", new, "-n", "-t",
+                            "string", "-s", value], check=True, timeout=5, capture_output=True)
+            subprocess.run(["xfconf-query", "-c", SHORTCUTS_CHANNEL, "-p", old, "-r"],
+                           check=True, timeout=5, capture_output=True)
+    except (OSError, subprocess.SubprocessError):
+        return ShortcutError(_("Could not save the shortcut."))
+    return None
 
 
 def accel_text(accel):
@@ -2587,7 +3287,13 @@ def cmd_shortcuts(args):
             print("\t".join((s["kind"], shortcut_group_title(s["group"]), s["label"],
                              s["accel"])))
         return 0
-    if args:
+    if len(args) == 2 and args[0] in ("go", "move") and args[1] in ("on", "off"):
+        result = takeover_shortcuts(args[0], args[1] == "on")
+        if isinstance(result, ShortcutError):
+            print(result, file=sys.stderr)
+            return 1
+        shortcuts, missing = scan_shortcuts()
+    elif args:
         print(USAGE.strip(), file=sys.stderr)
         return 2
     if not shortcuts:
@@ -2656,6 +3362,10 @@ def status_lines(active):
     lines.append(_("Remember the active window: {state}").format(
         state=_("on") if f["focus"] else _("off")))
     lines.append(_("Workspace actions: {state}").format(state=describe_actions(f)))
+    lines.append(_("Workspace name on screen: {state}").format(
+        state=_("on") if f["osd"] else _("off")))
+    lines.append(_("Full screen on its own workspace: {state}").format(
+        state=_("on") if f["fullscreen"] else _("off")))
     return lines + ["", _("Click for options")]
 
 
@@ -2833,6 +3543,36 @@ def cmd_menu():
     auto_on.connect("toggled", lambda w: (set_feature("auto", w.get_active()), refresh_genmon()))
     new_item = add(Gtk.MenuItem(label=_("Go to an empty workspace")))
     new_item.connect("activate", lambda *_: cmd_new([]))
+    add(Gtk.SeparatorMenuItem())
+
+    # Guardar para después
+    add(title(_("Save for later")))
+    save_item = add(Gtk.MenuItem(label=_("Save this workspace and close its windows…")))
+
+    def save_current(*_):
+        ask = Gtk.MessageDialog(
+            modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE,
+            text=_("Save this workspace and close its windows?"))
+        ask.format_secondary_text(_(
+            "Its applications are noted so you can open them again later, from this menu "
+            "or with xfspaces restore. Only the applications are reopened: not their "
+            "documents or tabs, unless the application restores them itself."))
+        ask.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+        ask.add_button(_("_Save and close"), Gtk.ResponseType.OK)
+        ask.set_default_response(Gtk.ResponseType.OK)
+        answer = ask.run()
+        ask.destroy()
+        if answer == Gtk.ResponseType.OK:
+            cmd_save([])
+    save_item.connect("activate", save_current)
+    saved = load_saved()
+    restore_item = add(Gtk.MenuItem(label=_("Restore ({n})").format(n=len(saved))))
+    sub = Gtk.Menu()
+    for n, item in enumerate(saved, 1):
+        entry = add(Gtk.MenuItem(label=describe_saved(item)), sub)
+        entry.connect("activate", lambda _w, n=n: restore_saved(str(n)))
+    restore_item.set_submenu(sub)
+    restore_item.set_sensitive(bool(saved))
     add(Gtk.SeparatorMenuItem())
 
     # Atajos de teclado de los workspaces (de XFCE): cada uno abre donde se cambia
@@ -3743,6 +4483,19 @@ def cmd_preferences(args):
                                "first: otherwise xfspaces adjusts them again."),
                              dim=True, wrap=True), False, False, 0)
 
+        box.pack_start(heading(_("When switching")), False, False, 6)
+        switch_row(box, _("Show the workspace name on screen"), f["osd"],
+                   after(lambda on: set_feature("osd", on)))
+        box.pack_start(label(_("For a moment, in the middle of the screen, with a dot for each "
+                               "workspace."), dim=True, wrap=True), False, False, 0)
+        switch_row(box, _("Full screen windows go to their own workspace"), f["fullscreen"],
+                   after(lambda on: set_feature("fullscreen", on)))
+        box.pack_start(label(_("Like on macOS: a window that goes full screen moves to an "
+                               "empty workspace at the end, and you go with it; when it "
+                               "leaves full screen, it comes back. If it was alone on its "
+                               "workspace, it stays there."), dim=True, wrap=True),
+                       False, False, 0)
+
         box.pack_start(heading(_("Active window")), False, False, 6)
         switch_row(box, _("Remember the active window of each workspace"), f["focus"],
                    after(lambda on: set_feature("focus", on)))
@@ -3951,15 +4704,117 @@ def cmd_preferences(args):
                                "Shortcuts."), dim=True, wrap=True), False, False, 0)
         grid = Gtk.Grid(row_spacing=4, column_spacing=18, margin_start=6, margin_end=6)
         missing_label = label("", dim=True, wrap=True)
-        # xfspaces back sin atajo: el aviso y un botón que lo crea
-        back_box = Gtk.Box(spacing=12)
-        back_label = label("", wrap=True)
-        back_label.set_hexpand(True)
-        back_button = Gtk.Button()
-        back_box.pack_start(back_label, True, True, 0)
-        back_box.pack_start(back_button, False, False, 0)
-        back_box.set_no_show_all(True)
-        back_label.show()
+        # los comandos de xfspaces: su atajo, cambiarlo y quitarlo
+        commands_grid = Gtk.Grid(row_spacing=4, column_spacing=6)
+        command_keys = {}
+        command_error = label("", wrap=True)
+        command_error.set_no_show_all(True)
+        for row, (which, _regex, command, text) in enumerate(xfspaces_commands()):
+            name = label(text)
+            name.set_hexpand(True)
+            name.set_tooltip_text(f"xfspaces {command}")
+            keys = label("", dim=True)
+            change = Gtk.Button(label=_("Change…"))
+            change.connect("clicked", lambda _b, w=which, t=text: capture_shortcut(w, t))
+            remove = Gtk.Button.new_from_icon_name("edit-delete-symbolic", Gtk.IconSize.BUTTON)
+            remove.set_tooltip_text(_("Remove the shortcut"))
+            remove.connect("clicked", lambda _b, w=which: apply_command_shortcut(w, None))
+            commands_grid.attach(name, 0, row, 1, 1)
+            commands_grid.attach(keys, 1, row, 1, 1)
+            commands_grid.attach(change, 2, row, 1, 1)
+            commands_grid.attach(remove, 3, row, 1, 1)
+            command_keys[which] = (keys, remove)
+
+        def apply_command_shortcut(which, accel):
+            result = set_command_shortcut(which, accel)
+            command_error.set_text(result or "")
+            command_error.set_visible(bool(result))
+            fill()
+            return result
+
+        def capture_shortcut(which, text):
+            """Un diálogo que espera la nueva combinación de teclas. Toma el
+            teclado: así los atajos de XFCE no se disparan mientras tanto."""
+            dialog = Gtk.Dialog(title=_("Shortcut"), transient_for=box.get_toplevel(),
+                                modal=True)
+            dialog.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+            area = dialog.get_content_area()
+            area.set_border_width(18)
+            area.set_spacing(8)
+            area.pack_start(heading(text), False, False, 0)
+            area.pack_start(label(_("Press the new key combination, or Escape to cancel."),
+                                  wrap=True), False, False, 0)
+            seat = Gdk.Display.get_default().get_default_seat()
+            done = [False]
+
+            def grab(*_):
+                # solo si sigue abierto: si no, el teclado quedaría tomado
+                if dialog.get_mapped() and dialog.get_window() is not None and not done[0]:
+                    seat.grab(dialog.get_window(), Gdk.SeatCapabilities.KEYBOARD, False,
+                              None, None, None, None)
+                return False
+
+            def key(_w, event):
+                keyval = Gdk.keyval_to_lower(event.keyval)
+                if Gdk.keyval_name(keyval) in ("Shift_L", "Shift_R", "Control_L", "Control_R",
+                                               "Alt_L", "Alt_R", "Super_L", "Super_R",
+                                               "Meta_L", "Meta_R", "ISO_Level3_Shift"):
+                    return True
+                state = event.state & (Gdk.ModifierType.SHIFT_MASK
+                                       | Gdk.ModifierType.CONTROL_MASK
+                                       | Gdk.ModifierType.MOD1_MASK
+                                       | Gdk.ModifierType.MOD4_MASK
+                                       | Gdk.ModifierType.SUPER_MASK)
+                if keyval == Gdk.KEY_Escape and not state:
+                    dialog.response(Gtk.ResponseType.CANCEL)
+                    return True
+                mods = ""
+                for mask, name in ((Gdk.ModifierType.SHIFT_MASK, "<Shift>"),
+                                   (Gdk.ModifierType.CONTROL_MASK, "<Primary>"),
+                                   (Gdk.ModifierType.MOD1_MASK, "<Alt>")):
+                    if state & mask:
+                        mods += name
+                if state & (Gdk.ModifierType.MOD4_MASK | Gdk.ModifierType.SUPER_MASK):
+                    mods += "<Super>"
+                dialog.accel = mods + Gdk.keyval_name(keyval)
+                dialog.response(Gtk.ResponseType.OK)
+                return True
+
+            dialog.accel = None
+            dialog.connect("key-press-event", key)
+            dialog.connect("map-event", lambda *_: GLib.idle_add(grab))
+            dialog.show_all()
+            answer = dialog.run()
+            done[0] = True
+            seat.ungrab()
+            accel = dialog.accel
+            dialog.destroy()
+            if answer == Gtk.ResponseType.OK and accel:
+                apply_command_shortcut(which, accel)
+
+        # los atajos de xfwm4 pasados a xfspaces
+        takeover = {}
+        takeover_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        takeover_error = label("", wrap=True)
+        takeover_error.set_no_show_all(True)
+        for kind, text in (
+                ("go", _("The shortcut of the workspace you are on takes you back to the "
+                         "previous one")),
+                ("move", _("Moving the window to another workspace takes you with it"))):
+            takeover[kind] = switch_row(takeover_box, text, False, lambda on, k=kind: (
+                None if loading_takeover[0] else set_takeover(k, on)))
+        takeover_box.pack_start(label(_("They use the same keys, which then run xfspaces go "
+                                        "and xfspaces move: turning them off gives the "
+                                        "shortcuts back to the window manager."),
+                                      dim=True, wrap=True), False, False, 0)
+        takeover_box.pack_start(takeover_error, False, False, 0)
+        loading_takeover = [False]
+
+        def set_takeover(kind, on):
+            result = takeover_shortcuts(kind, on)
+            takeover_error.set_text(result or "")
+            takeover_error.set_visible(bool(result))
+            fill()
 
         def fill():
             for child in grid.get_children():
@@ -3992,33 +4847,25 @@ def cmd_preferences(args):
             missing_label.set_visible(bool(missing))
 
             props = read_channel(SHORTCUTS_CHANNEL)
-            free = free_back_key(props)
-            back_box.set_visible(bool(props) and back_shortcut(props) is None)
-            if free is not None:
-                back_label.set_text(_("Back to the previous workspace (xfspaces back) has no "
-                                      "shortcut."))
-                back_button.set_label(_("Use {keys}").format(keys=accel_text(free)))
-                back_button.show()
-            else:
-                back_label.set_text(_("Back to the previous workspace (xfspaces back) has no "
-                                      "shortcut, and the proposed keys are all taken: add it "
-                                      "in Application shortcuts."))
-                back_button.hide()
+            for which, regex, _command, _text in xfspaces_commands():
+                accel = command_shortcut(regex, props)
+                keys, remove = command_keys[which]
+                keys.set_text(accel_text(accel) if accel else _("no shortcut"))
+                remove.set_sensitive(accel is not None)
+            loading_takeover[0] = True
+            for kind, state in takeover_state(props).items():
+                takeover[kind].set_active(state)
+            loading_takeover[0] = False
 
-        def bind_back(_button):
-            result = bind_back_shortcut()
-            if isinstance(result, ShortcutError):
-                back_label.set_text(result)
-                back_button.hide()
-                return
-            fill()
-        back_button.connect("clicked", bind_back)
 
         inner = Gtk.Box(border_width=6)
         inner.pack_start(grid, True, True, 0)
         box.pack_start(scrolled(inner, 220), True, True, 0)
         box.pack_start(missing_label, False, False, 0)
-        box.pack_start(back_box, False, False, 0)
+        box.pack_start(heading(_("xfspaces commands")), False, False, 6)
+        box.pack_start(commands_grid, False, False, 0)
+        box.pack_start(command_error, False, False, 0)
+        box.pack_start(takeover_box, False, False, 6)
         fill()
         missing_label.set_no_show_all(True)
         buttons = Gtk.Box(spacing=6)
@@ -4145,6 +4992,18 @@ def main(argv):
         return cmd_auto(args)
     if cmd == "actions":
         return cmd_actions(args)
+    if cmd == "go":
+        return cmd_go(args)
+    if cmd == "move":
+        return cmd_move(args)
+    if cmd == "urgent":
+        return cmd_urgent(args)
+    if cmd == "save":
+        return cmd_save(args)
+    if cmd == "saved":
+        return cmd_saved(args)
+    if cmd == "restore":
+        return cmd_restore(args)
     if cmd in simple and not args:
         return simple[cmd]()
     if cmd == "assign":

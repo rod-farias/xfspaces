@@ -12,6 +12,7 @@ Uso: test-focus.py carpeta-de-trabajo
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -148,6 +149,8 @@ if screen.get_workspace_count() < 2:
     sys.exit("hacen falta al menos 2 workspaces")
 start = screen.get_active_workspace().get_number()
 a, b = start, (start + 1) % screen.get_workspace_count()
+# cortada con SIGTERM (timeout), la limpieza corre igual y tu daemon vuelve
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
 real = [k for k in os.environ if k.startswith("XFSPACES_")] == [] and shutil.which("xfspaces")
 real_env = {k: v for k, v in os.environ.items() if not k.startswith("XFSPACES_")}
 was_running = real and subprocess.run([real, "status"], env=real_env,

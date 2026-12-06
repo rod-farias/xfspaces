@@ -12,6 +12,10 @@ Mejoras de workspaces para XFCE, sin modificar XFCE: un pequeño daemon que agre
 - **Íconos por workspace.** XFCE muestra los mismos archivos en el escritorio de todos los workspaces. Con xfspaces, cada workspace tiene los suyos: lo que dejas en el escritorio de CASA no aparece en TRABAJO.
 - **Workspaces automáticos.** Siempre hay un workspace vacío al final, que el selector muestra como "+": cuando lo usas, aparece otro, y los vacíos que sobran se quitan. Tus primeros workspaces (CASA, TRABAJO…) quedan fijos.
 - **Acciones de los workspaces.** Al quedarte en un workspace: no molestar, una distribución del teclado, una salida de audio, pausar la música, o tus propios comandos al entrar y al salir. Todo salvo los comandos vuelve a como estaba al salir.
+- **Ir y mover, como en i3.** El atajo del workspace en que estás te devuelve al anterior; mover una ventana a otro workspace te lleva con ella; `xfspaces urgent` te lleva a la ventana que pide atención. Opcional: xfspaces se queda con los atajos del mismo XFCE, con las mismas teclas.
+- **El nombre del workspace en pantalla.** Al cambiar, el nombre del workspace al que llegas, un momento en el centro de la pantalla.
+- **Pantalla completa en su propio workspace.** Como en macOS: una ventana que pasa a pantalla completa se va a un workspace vacío, y vuelve al salir de pantalla completa.
+- **Guardar un workspace para después.** Como *Guardar escritorio para más tarde* de ChromeOS: se anotan sus aplicaciones y se cierran sus ventanas; después se vuelven a abrir en un workspace vacío.
 - **La ventana activa de cada workspace.** Al volver a un workspace, la ventana que usabas ahí recupera el foco, aunque mientras tanto hayas activado en otro una ventana siempre visible (que si no quedaría encima, tapándola).
 
 Cada característica se activa por separado. El workspace de cada aplicación, abrir donde se lanzó, la ventana activa de cada workspace y las acciones de los workspaces vienen activados (las acciones no hacen nada hasta que eliges alguna); los fondos y los íconos por workspace, y los workspaces automáticos, desactivados.
@@ -115,9 +119,9 @@ Si un nombre no cabe (en un panel vertical, con ancho fijo, en una miniatura), s
 | **Aplicaciones** | El workspace de cada aplicación y abrir donde se lanzó (ver abajo) |
 | **Fondos** | Los fondos por workspace |
 | **Íconos** | Los íconos del escritorio por workspace |
-| **Workspaces** | Los workspaces automáticos (ver abajo) y recordar la ventana activa de cada workspace |
+| **Workspaces** | Los workspaces automáticos, el nombre en pantalla, la pantalla completa en su propio workspace y recordar la ventana activa de cada workspace (ver abajo) |
 | **Acciones** | Lo que pasa al quedarte en cada workspace (ver abajo) |
-| **Atajos** | Los atajos de teclado de los workspaces (ver abajo) |
+| **Atajos** | Los atajos de teclado de los workspaces, y pasárselos a xfspaces (ver abajo) |
 
 ### El ícono de Generic Monitor (opcional)
 
@@ -155,18 +159,32 @@ xfspaces lee los atajos de teclado de XFCE (canal `xfce4-keyboard-shortcuts`) y 
 Están en:
 
 - el submenú *Atajos de workspaces* del menú de xfspaces, del menú del plugin y del menú de cada ícono (vista de íconos), con la tecla a la derecha; un clic en uno abre la configuración donde se cambia;
-- la pestaña *Atajos* de Propiedades, con botones a los atajos del gestor de ventanas y a los de aplicaciones;
+- la pestaña *Atajos* de Propiedades, con botones a los atajos del gestor de ventanas y a los de aplicaciones. Ahí, en *Comandos de xfspaces*, los atajos de `back`, `urgent`, `new` y `new --move` se ponen sin ir a la configuración de XFCE: *Cambiar…* espera la nueva combinación de teclas (avisa si ya la usa otro atajo) y el botón de la papelera lo quita;
 - `xfspaces shortcuts`.
 
-Se cambian en el mismo XFCE: *Configuración → Gestor de ventanas → Teclado*, o *Configuración → Teclado → Atajos de aplicaciones* para los comandos.
+Los demás se cambian en el mismo XFCE: *Configuración → Gestor de ventanas → Teclado*, o *Configuración → Teclado → Atajos de aplicaciones* para los comandos. De una forma u otra es la misma configuración de XFCE: lo que pone xfspaces aparece también ahí.
 
 ### Volver al workspace anterior
 
-`xfspaces back` va al workspace en que estabas antes del actual, esté donde esté: si lo vuelves a usar, regresa. Está pensado para un atajo de teclado. Lo más simple: *Propiedades → Atajos* avisa cuando no tiene y ofrece un botón que lo crea, o `xfspaces back --bind`. Los dos usan la primera tecla libre de Super+Tab, Super+Retroceso, Super+Escape, Ctrl+Super+Tab y Alt+Super+Tab (XFCE usa Super+Tab de fábrica para cambiar entre las ventanas de una aplicación); una tecla está ocupada si la usa cualquier atajo del gestor de ventanas o de aplicaciones, personalizado o de fábrica. A mano: en *Configuración → Teclado → Atajos de aplicaciones → Añadir*, el comando `xfspaces back` y una tecla. Después el atajo aparece como *Volver al workspace anterior* entre los atajos de workspaces.
+`xfspaces back` va al workspace en que estabas antes del actual, esté donde esté: si lo vuelves a usar, regresa. Está pensado para un atajo de teclado. Lo más simple: *Propiedades → Atajos → Comandos de xfspaces → Cambiar…*, o `xfspaces back --bind`, que usa la primera tecla libre de Super+Tab, Super+Retroceso, Super+Escape, Ctrl+Super+Tab y Alt+Super+Tab (XFCE usa Super+Tab de fábrica para cambiar entre las ventanas de una aplicación); una tecla está ocupada si la usa cualquier atajo del gestor de ventanas o de aplicaciones, personalizado o de fábrica. A mano: en *Configuración → Teclado → Atajos de aplicaciones → Añadir*, el comando `xfspaces back` y una tecla. Después el atajo aparece como *Volver al workspace anterior* entre los atajos de workspaces.
 
 Si el atajo no hace nada, probablemente `~/.local/bin` no está en el `PATH` de tu sesión: escribe la ruta completa, `/home/tú/.local/bin/xfspaces back` (XFCE no expande `~` en los atajos).
 
 El workspace anterior lo anota el daemon: no funciona mientras xfspaces está en pausa, y recién iniciado no hay ninguno hasta que cambies una vez.
+
+### Ir, mover y atención, como en i3
+
+Tres comandos para atajos de teclado:
+
+| Comando | Qué hace |
+|---------|----------|
+| `xfspaces go WS` | Va a un workspace (por nombre o número, o `next`, `prev`). **Si ya estás en él, vuelve al anterior** (`workspace_auto_back_and_forth` de i3): una sola tecla va y vuelve. |
+| `xfspaces move WS --follow` | Lleva la ventana activa a un workspace **y va con ella**. Sin `--follow`, te quedas, como en XFCE. |
+| `xfspaces urgent` | Va a la ventana que pide atención (la marcada con un punto en el selector); si son varias, la de más arriba. |
+
+Para usar los dos primeros con las teclas que ya tienes, **xfspaces puede quedarse con los atajos de XFCE**: en *Propiedades → Atajos*, *El atajo del workspace en que estás te devuelve al anterior* convierte cada atajo "ir al workspace N" del gestor de ventanas en `xfspaces go N`, y *Mover la ventana a otro workspace te lleva con ella* convierte "mover la ventana al workspace N" (y al siguiente o al anterior) en `xfspaces move N --follow`. Las mismas teclas; al desactivarlos vuelven al gestor de ventanas como estaban. También `xfspaces shortcuts go on|off` y `xfspaces shortcuts move on|off`. "Ir al workspace de la izquierda" y similares quedan en el gestor de ventanas.
+
+Para `urgent`, *Propiedades → Atajos → Comandos de xfspaces → Cambiar…*, o `xfspaces urgent --bind` (la primera tecla libre de Super+U, Ctrl+Super+U y Alt+Super+U).
 
 ### Fondos por workspace
 
@@ -249,6 +267,28 @@ X tiene un solo orden de apilamiento para todos los workspaces: una ventana siem
 
 Viene activado; para desactivarlo, *Propiedades → Workspaces → Recordar la ventana activa de cada workspace*.
 
+### El nombre del workspace en pantalla
+
+Al cambiar de workspace, su nombre aparece un momento (0,7 segundos) en el centro del monitor donde está el puntero, con un punto por cada workspace y el actual destacado. No recibe clics ni el foco. Viene activado; se desactiva en *Propiedades → Workspaces → Mostrar el nombre del workspace en pantalla*.
+
+### Pantalla completa en su propio workspace
+
+Con *Propiedades → Workspaces → Las ventanas a pantalla completa van a su propio workspace* (desactivado de fábrica), una ventana que pasa a pantalla completa (un video, un juego, una presentación) se va a un workspace vacío al final, y tú con ella: el resto de tus ventanas se queda donde estaba. Al salir de pantalla completa vuelve a su workspace, y tú con ella si la estabas mirando. Si la cierras a pantalla completa, vuelves a su workspace.
+
+- Si el último workspace no está vacío, se agrega uno al final; cuando la ventana vuelve, se quita (con los workspaces automáticos, se encargan ellos).
+- Si la ventana estaba sola en su workspace, se queda ahí.
+- Las ventanas que ya estaban a pantalla completa al arrancar el daemon (por ejemplo, después de reinstalar) no se mueven.
+
+### Guardar un workspace para después
+
+Desde el menú de xfspaces (*Guardar para después → Guardar este workspace y cerrar sus ventanas…*) o con `xfspaces save`, se anotan las aplicaciones del workspace actual (o `xfspaces save WS`) y se cierran sus ventanas. Después, *Restaurar* en el menú o `xfspaces restore NOMBRE` las vuelve a abrir en un workspace vacío (con `--here`, en el actual) y te lleva a él; lo guardado se olvida (con `--keep`, se conserva).
+
+- **Solo se vuelven a abrir las aplicaciones**, no lo que tenían abierto: un navegador abre una ventana nueva, salvo que restaure su sesión por su cuenta. Es lo mismo que lanzarlas de nuevo desde el menú, en el mismo workspace.
+- Cada aplicación se reconoce por su `.desktop` (por la clase de la ventana, como lo hacen los paneles); una sin `.desktop` se vuelve a abrir con el mismo comando y la misma carpeta que su proceso.
+- Un lanzamiento por ventana: dos ventanas de Thunar dan dos ventanas.
+- Cerrar una ventana es como cerrarla tú: una aplicación con cambios sin guardar pregunta.
+- `xfspaces saved` los muestra; `xfspaces saved forget NOMBRE` olvida uno. Se guardan en `~/.config/xfspaces/saved.json`. El nombre es el del workspace (o `--name NOMBRE`); `--keep-open` guarda sin cerrar.
+
 ### Acciones de los workspaces
 
 En *Propiedades → Acciones*, elige un workspace y lo que pasa cuando te quedas en él:
@@ -322,6 +362,15 @@ xfspaces auto on | off                   activa / desactiva los workspaces autom
 xfspaces auto fixed N                    los primeros N workspaces son fijos
 xfspaces new [--move]                    va a un workspace vacío (con --move, llevando la ventana activa)
 
+xfspaces go WS | next | prev             va a un workspace (si estás en él, vuelve al anterior)
+xfspaces move WS | next | prev [--follow]  lleva la ventana activa (con --follow, vas con ella)
+xfspaces urgent [--bind]                 va a la ventana que pide atención
+
+xfspaces save [WS] [--name NOMBRE] [--keep-open]  guarda las aplicaciones de un workspace y cierra sus ventanas
+xfspaces saved                           muestra los workspaces guardados
+xfspaces saved forget NOMBRE             olvida uno
+xfspaces restore NOMBRE [--here] [--keep]  vuelve a abrir sus aplicaciones en un workspace vacío
+
 xfspaces actions                         muestra las acciones de cada workspace
 xfspaces actions on | off                activa / desactiva las acciones de los workspaces
 
@@ -333,6 +382,10 @@ xfspaces shortcuts                       muestra los atajos de teclado de XFCE r
 - **Workspace de cada aplicación:** el daemon usa libwnck para observar las ventanas. Cuando aparece una ventana normal de una aplicación de la lista (por su clase X11, `WM_CLASS`, guardada en `~/.config/xfspaces/assign.json`), la marca siempre visible o, si es la única de esa aplicación, la mueve a su workspace. Las ventanas fijas de versiones anteriores (`sticky.json`) pasan solas a esa lista como siempre visibles; queda un respaldo, `sticky.json.migrado`.
 - **Abrir donde se lanzó:** el daemon anota en qué workspace estabas en cada momento, y escucha los avisos de inicio que mandan el panel, los menús y los lanzadores al abrir una aplicación (`_NET_STARTUP_INFO`, con su identificador, su programa, su `.desktop` y a veces su workspace). Cuando aparece una ventana, averigua cuándo y desde dónde se lanzó su aplicación, por orden: por su identificador de inicio (`_NET_STARTUP_ID`), si llegó su aviso o trae la hora del lanzamiento; por un aviso reciente de su misma aplicación (su clase de ventana, la de su `.desktop` o su programa), aunque la ventana no traiga identificador; o por la hora en que arrancó su proceso (`_NET_WM_PID`). Si en ese momento estabas en otro workspace, o el aviso pedía otro, la lleva ahí.
 - **Volver al workspace anterior:** el daemon anota el último workspace distinto del actual en `$XDG_RUNTIME_DIR/xfspaces-previous.json`; `xfspaces back` lo lee y cambia a ese con libwnck.
+- **Nombre en pantalla:** una ventana emergente de GTK (sin foco, con una forma de entrada vacía para que los clics pasen de largo), con transparencia si hay compositor.
+- **Pantalla completa:** el daemon observa el estado de cada ventana (`_NET_WM_STATE_FULLSCREEN`, con libwnck); 300 ms después de que pasa a pantalla completa (algunas aplicaciones pasan por ella al abrir), la mueve con `_NET_WM_DESKTOP` y anota de dónde venía.
+- **Ir, mover, atención:** comandos breves con libwnck. Quedarse con los atajos reescribe `xfce4-keyboard-shortcuts`: quita `/xfwm4/custom/<teclas>` y crea `/commands/custom/<teclas>`, y al revés.
+- **Guardar para después:** `saved.json` guarda, por ventana, el id de su `.desktop` (por `StartupWMClass` o su nombre) o la línea de comandos y la carpeta de su proceso (`/proc`). Al restaurar, las que tienen `.desktop` se lanzan con un aviso de inicio para el workspace de destino, así que "abrir donde se lanzó" también se aplica; las demás se abren en el workspace en que estás (el de destino).
 - **Acciones de los workspaces:** medio segundo después de un cambio de workspace (si sigue siendo el activo), el daemon ejecuta el comando *Al salir* del anterior, pone no molestar (`/do-not-disturb` en el canal xfconf `xfce4-notifyd`), la distribución (`setxkbmap`), la salida de audio (`pactl set-default-sink`, o `wpctl set-default` con el ID del nodo, buscado por su `node.name`) y pausa o reanuda los reproductores (MPRIS por D-Bus), y ejecuta el comando *Al entrar*. Antes de cambiar algo anota cómo estaba, y al restaurar solo lo hace si sigue como lo dejó xfspaces.
 - **Ventana activa de cada workspace:** el daemon anota, por workspace, la última ventana activa (`_NET_ACTIVE_WINDOW`, con libwnck). 60 ms después de un cambio de workspace, si la ventana activa es siempre visible o no hay ninguna, activa la anotada con la hora del servidor X, lo que la enfoca y la sube.
 - **Avisos de atención:** el plugin del panel le pregunta a libwnck qué ventanas piden atención (`_NET_WM_STATE_DEMANDS_ATTENTION` o la marca de urgencia de `WM_HINTS`) y se vuelve a dibujar cuando eso cambia.
@@ -340,7 +393,7 @@ xfspaces shortcuts                       muestra los atajos de teclado de XFCE r
 - **Fondos:** el daemon escucha los cambios de xfconf (canal `xfce4-desktop`). Un cambio que toca un solo workspace es deliberado y se respeta. Un cambio que toca varios workspaces a la vez viene de un servicio externo: se aplica donde corresponde según el modo y se deshace en el resto, en milisegundos, antes de que XFCE alcance a dibujarlo.
 - **Íconos:** al cambiar de workspace, el daemon mueve los archivos del escritorio a la carpeta del workspace que dejas y trae los del que entras. Es un cambio de nombre dentro del mismo disco: no copia nada, tarda unos 40 ms y xfdesktop dibuja los íconos nuevos junto con el fondo nuevo, sin parpadeo. Antes de cada paso guarda en disco por dónde va, para terminar un cambio interrumpido (por ejemplo, si se apaga el equipo) la próxima vez que arranque.
 
-No modifica xfwm4, xfdesktop ni ningún archivo del sistema. La configuración está en `~/.config/xfspaces/` (`features.json`, `assign.json`, `wallpaper.json`, `icons.json`, `auto.json`, `actions.json`).
+No modifica xfwm4, xfdesktop ni ningún archivo del sistema. La configuración está en `~/.config/xfspaces/` (`features.json`, `assign.json`, `wallpaper.json`, `icons.json`, `auto.json`, `actions.json`, `saved.json`).
 
 ## Limitaciones
 
@@ -377,6 +430,10 @@ En [tests/](tests/):
 - `test-launch.py`: abrir donde se lanzó, con un daemon aislado y ventanas propias, también lanzadas desde un `.desktop` como desde un menú. **Cambia de workspace** durante unos segundos y al final vuelve al de antes.
 - `test-back.py`: `xfspaces back`, con un daemon aislado. **Cambia de workspace** un momento y al final vuelve al de antes.
 - `test-actions.py`: las acciones de los workspaces, con un daemon aislado que no toca nada tuyo: no molestar va a un canal xfconf de prueba, la distribución a un `setxkbmap` falso, la salida de audio a un `pactl` y un `wpctl` falsos, y la música a un reproductor falso (tus reproductores no se pausan). También comprueba que, sin esos programas, sus acciones no se aplican. **Cambia de workspace** unas veces y al final vuelve al de antes.
+- `test-go.py`: `xfspaces go`, `move` y `urgent` con un daemon aislado y ventanas propias, y quedarse con los atajos en un canal xfconf de prueba (tus atajos no se tocan). **Cambia de workspace** unos segundos y al final vuelve al de antes.
+- `test-shortcuts.py`: poner, cambiar y quitar los atajos de los comandos de xfspaces, desde el código y desde Propiedades (con eventos de teclado sintéticos de GTK), en un canal xfconf de prueba (tus atajos no se tocan).
+- `test-fullscreen.py`: la pantalla completa en su propio workspace, con un daemon aislado y ventanas propias. **Agrega y quita un workspace al final.** Tu daemon se pausa durante la prueba y se vuelve a iniciar al final, que deja la cantidad de workspaces, sus nombres y el activo como estaban.
+- `test-save.py`: guardar y restaurar un workspace, con ventanas propias (un `.desktop` de prueba en un `XDG_DATA_HOME` propio, y una que se reconoce por su comando). Trabaja en el último workspace, que tiene que estar vacío. Tu daemon se pausa durante la prueba y se vuelve a iniciar al final.
 - `test-focus.py`: la ventana activa de cada workspace, con un daemon aislado y dos ventanas de prueba (una normal y una siempre visible). **Cambia de workspace** unas veces y al final vuelve al de antes. Tu daemon se pausa durante la prueba (también recuerda la ventana activa) y se vuelve a iniciar al final.
 - `test-auto.py`: los workspaces automáticos, con un daemon aislado y ventanas propias. **Agrega y quita workspaces al final** durante medio minuto y al terminar deja su cantidad, sus nombres y el workspace activo como estaban.
 - `test-attention.py`: los avisos de atención en tu panel real: una ventana de prueba en el workspace siguiente pide atención, y se captura cada panel antes, con el aviso y después. No cambia de workspace.
