@@ -1,122 +1,34 @@
-"""Propiedades → General: xfspaces activo o en pausa y las opciones del
-selector de workspaces del plugin del panel."""
-import subprocess
+"""Propiedades → Selector: las opciones del selector de workspaces del plugin
+del panel y, abajo, su estilo."""
+from gi.repository import GLib, Gtk
 
-from gi.repository import Gio, GLib, Gtk
-
-from .. import APP, VERSION
-from ..autostart import daemon_autostart, set_daemon_autostart
 from ..i18n import _, ngettext
-from ..paths import PID_FILE
-from ..process import running_pid, start_daemon, stop_daemon
-from ..settings import load_features
-from ..tray import PACKAGE as TRAY_PACKAGE
-from ..tray import set_tray, tray_available
+from . import style
 from .pager import (BUTTON_WIDTH, ICONS_PADDING, ICONS_RESERVE, LABEL_ANGLES, LONG_NAME,
                     MAX_ICONS_RESERVE, MIN_LINE_BUTTONS, MIN_LINE_MINI, NAME_POSITIONS,
                     PAGER_DEFAULTS, panel_get, panel_set, plugin_panel)
-from .widgets import heading, indented, label, page, switch_row
+from .widgets import indented, label, page
 
 
 def build(nb, base, names):
-    """La pestaña, en el cuaderno nb (base: el plugin del panel, o None)."""
-    box = page(nb, _("General"))
-    box.pack_start(heading(f"{APP} {VERSION}"), False, False, 0)
-
-    # Activo o en pausa: no es una opción que se guarde, sino lo que pasa
-    # ahora (al iniciar sesión manda «Iniciar xfspaces al iniciar sesión").
-    # Se sigue el archivo de PID, por si se pausa o se reanuda desde el menú,
-    # la bandeja o xfspaces toggle con Propiedades abierto.
-    status_row = Gtk.Box(spacing=12)
-    status = label("")
-    toggle = Gtk.Button(valign=Gtk.Align.CENTER)
-    status_row.pack_start(status, True, True, 0)
-    status_row.pack_end(toggle, False, False, 0)
-    box.pack_start(status_row, False, False, 0)
-    state = label("", dim=True, wrap=True)
-    box.pack_start(state, False, False, 0)
-
-    def show_state(*_args):
-        active = running_pid() is not None
-        status.set_text(_("xfspaces is active") if active else _("xfspaces is paused"))
-        toggle.set_label(_("Pause") if active else _("Resume"))
-        state.set_text(
-            _("It opens applications on their workspace and changes wallpapers, desktop "
-              "icons and actions, along with the other options in these tabs. Pausing it "
-              "stops all of that for a while; the switcher keeps working.") if active else
-            _("Windows are not moved to their workspace, and wallpapers, desktop icons, "
-              "actions and automatic workspaces do not change. The switcher keeps working. "
-              "It starts again at the next login if it starts with the session."))
-        return GLib.SOURCE_REMOVE
-
-    def toggled(_b):
-        if running_pid():
-            stop_daemon()
-        else:
-            start_daemon()
-        show_state()
-    toggle.connect("clicked", toggled)
-    show_state()
-    pending = [0]
-
-    def pid_changed(*_args):
-        # el daemon escribe o borra su PID un momento antes o después de estar
-        # listo o de terminar: se mira poco después
-        if pending[0]:
-            GLib.source_remove(pending[0])
-
-        def later():
-            pending[0] = 0
-            return show_state()
-        pending[0] = GLib.timeout_add(300, later)
-    monitor = Gio.File.new_for_path(PID_FILE).monitor_file(Gio.FileMonitorFlags.NONE, None)
-    monitor.connect("changed", pid_changed)
-    status_row.pid_monitor = monitor        # vive lo que vive la pestaña
-
-    # La casilla «xfspaces» de Sesión e inicio → Autoarranque de aplicaciones.
-    autostart_note = label("", dim=True, wrap=True)
-
-    def set_autostart(on):
-        try:
-            set_daemon_autostart(on)
-            autostart_note.set_visible(False)
-        except OSError as e:
-            autostart_note.set_text(str(e))
-            autostart_note.set_visible(True)
-    autostart = switch_row(box, _("Start xfspaces when logging in"), daemon_autostart(),
-                           set_autostart)
-    autostart.get_parent().set_tooltip_text(
-        _("The same as the «xfspaces» entry in Settings → Session and Startup → "
-          "Application Autostart. Without it, xfspaces starts paused: resume it from "
-          "its menu when you want it."))
-    box.pack_start(autostart_note, False, False, 0)
-    autostart_note.set_no_show_all(True)
-
-    # El ícono en la bandeja de estado: de xfspaces, no de un plugin, así que
-    # está también sin el plugin del panel.
-    tray_note = label("", dim=True, wrap=True)
-
-    def set_tray_icon(on):
-        error = set_tray(on)
-        tray_note.set_text(error or "")
-        tray_note.set_visible(bool(error))
-    tray = switch_row(box, _("Show the icon in the status tray"), load_features()["tray"],
-                      set_tray_icon)
-    box.pack_start(tray_note, False, False, 0)
-    tray_note.set_no_show_all(True)
-    if not tray_available():
-        tray.set_sensitive(tray.get_active())     # para poder apagarlo, si quedó encendido
-        tray_note.set_text(_("Needs the package {package}.").format(package=TRAY_PACKAGE))
-        tray_note.set_visible(True)
-
+    """La pestaña, en el cuaderno nb; solo con el plugin del panel (base)."""
     if base is None:
         return
-    box.pack_start(Gtk.Separator(margin_top=6, margin_bottom=6), False, False, 0)
-    box.pack_start(heading(_("Workspace switcher")), False, False, 0)
+    box = page(nb, _("Switcher"), scroll=True)
     conf = {k: panel_get(f"{base}/{k}", v) for k, v in PAGER_DEFAULTS.items()}
 
     grid = Gtk.Grid(row_spacing=6, column_spacing=12)
     row = 0
+
+    def with_icon(widget, icon):
+        """El control con un ícono a su izquierda (oculto hasta que se muestre)
+        que lleva un aviso en el tooltip."""
+        image = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.MENU)
+        image.set_no_show_all(True)
+        cell = Gtk.Box(spacing=6)
+        cell.pack_start(image, False, False, 0)
+        cell.pack_start(widget, False, False, 0)
+        return cell, image
 
     def grid_row(text, widget):
         nonlocal row
@@ -132,6 +44,43 @@ def build(nb, base, names):
                        lambda w, _p: panel_set(f"{base}/show-pager", w.get_active()))
     grid_row(_("Show the workspace switcher"), show_pager)
 
+    # Lo común a todas las vistas, arriba.
+    separators = Gtk.Switch(active=conf["separators"])
+    separators.connect("notify::active",
+                       lambda w, _p: panel_set(f"{base}/separators", w.get_active()))
+    grid_row(_("Separators between workspaces"), separators)
+    grid.get_child_at(0, row - 1).set_tooltip_text(
+        _("A thin, faint line in the panel text color between the workspaces and "
+          "at the edges of the plugin (on a horizontal panel, the left and right "
+          "ones; on a vertical one, the top and bottom ones)."))
+
+    def bool_row(text, key):
+        sw = Gtk.Switch(active=conf[key])
+        sw.connect("notify::active", lambda w, _p: panel_set(f"{base}/{key}", w.get_active()))
+        return grid_row(text, sw)
+
+    scrolling = bool_row(_("Switch workspaces with the mouse wheel"), "workspace-scrolling")
+    wrap = bool_row(_("After the last one, go back to the first"), "wrap-workspaces")
+    attention = bool_row(_("Mark workspaces with windows that need attention"), "attention")
+    attention_label = grid.get_child_at(0, row - 1)
+    attention_label.set_tooltip_text(
+        _("A dot on the workspace (in the icon view, on the application's icon) when "
+          "one of its windows asks for attention, for example a new message. Only on "
+          "workspaces you are not viewing."))
+
+    # Sin selector, el ícono de estado se muestra siempre: el interruptor se ve encendido
+    # y bloqueado, sin tocar show-status, que vuelve a regir con el selector.
+    show_status = Gtk.Switch(active=conf["show-status"])
+    syncing = False
+
+    def status_changed(w, _p):
+        if not syncing:
+            conf["show-status"] = w.get_active()
+            panel_set(f"{base}/show-status", w.get_active())
+    show_status.connect("notify::active", status_changed)
+    grid_row(_("Show the icon next to the switcher"), show_status)
+    status_label = grid.get_child_at(0, row - 1)
+
     look = Gtk.ComboBoxText()
     look.append("buttons", _("Buttons"))
     look.append("miniatures", _("Miniatures"))
@@ -140,8 +89,45 @@ def build(nb, base, names):
     look.set_active_id("single" if conf["single-button"] else
                        "icons" if conf["icon-view"] else
                        "miniatures" if conf["miniature-view"] else "buttons")
+    # Lo de cada vista, bajo una línea: primero la apariencia, en negrita.
+    grid.attach(Gtk.Separator(margin_top=6, margin_bottom=6), 0, row, 2, 1)
+    row += 1
     grid_row(_("Appearance"), look)
     look_label = grid.get_child_at(0, row - 1)
+    look_label.set_markup(f"<b>{GLib.markup_escape_text(look_label.get_text())}</b>")
+
+    # En los botones el nombre va siempre: el interruptor se ve encendido y
+    # bloqueado, sin tocar miniature-names, que vuelve a regir en las miniaturas.
+    mini_names = Gtk.Switch(active=conf["miniature-names"])
+
+    def names_changed(w, _p):
+        if not syncing:
+            conf["miniature-names"] = w.get_active()
+            panel_set(f"{base}/miniature-names", w.get_active())
+    mini_names.connect("notify::active", names_changed)
+    names_cell, names_warning = with_icon(mini_names, "dialog-warning-symbolic")
+    grid_row(_("Show the workspace name"), names_cell)
+    mini_names_label = grid.get_child_at(0, row - 1)
+
+    # Nombres largos o que terminan en número (como "Área de trabajo 1",
+    # el de xfwm4) no caben en una miniatura: se acortan o queda el número.
+    odd = [n for n in names
+           if len(n) > LONG_NAME or (n.rstrip()[-1:] or "x").isdigit()]
+    if odd:
+        names_warning.set_tooltip_text(
+            _("Some names are long or end in a number, like «{name}». "
+              "If they do not fit in the miniature they are shortened or only the "
+              "workspace number is shown. Short names that differ from the start, "
+              "like HOME or WORK, read better; change them in the Workspaces tab."
+              ).format(name=odd[0]))
+
+    numbering_label = label(_("Show the workspace number"))
+    numbering = Gtk.Switch(active=conf["numbering"], halign=Gtk.Align.END, hexpand=True)
+    numbering.connect("notify::active",
+                      lambda w, _p: panel_set(f"{base}/numbering", w.get_active()))
+    grid.attach(numbering_label, 0, row, 1, 1)
+    grid.attach(numbering, 1, row, 1, 1)
+    row += 1
 
     click = Gtk.ComboBoxText()
     click.append("next", _("Go to the next workspace"))
@@ -156,52 +142,18 @@ def build(nb, base, names):
     rows.set_value(conf["rows"])
     rows.connect("value-changed",
                  lambda w: panel_set(f"{base}/rows", int(w.get_value())))
-    grid_row(_("Number of rows"), rows)
+    rows_cell, rows_note = with_icon(rows, "dialog-information-symbolic")
+    grid_row(_("Number of rows"), rows_cell)
     rows_label = grid.get_child_at(0, row - 1)
     # Con más filas de las que caben en el panel, el plugin usa las que caben.
     panel_mode, panel_size = plugin_panel(base)
     if panel_mode == 1:
         # en un panel vertical, las filas de workspaces van como columnas
         rows_label.set_text(_("Number of columns"))
-    rows_note = indented(label("", dim=True, wrap=True))
-    grid.attach(rows_note, 0, row, 2, 1)
-    row += 1
 
     def rows_fit():
         mini = look.get_active_id() in ("miniatures", "icons")
         return max(1, (panel_size + 1) // ((MIN_LINE_MINI if mini else MIN_LINE_BUTTONS) + 1))
-
-    mini_names = Gtk.Switch(active=conf["miniature-names"])
-    mini_names.connect("notify::active",
-                       lambda w, _p: panel_set(f"{base}/miniature-names", w.get_active()))
-    grid_row(_("Show the workspace name"), mini_names)
-    mini_names_label = grid.get_child_at(0, row - 1)
-
-    # Nombres largos o que terminan en número (como "Área de trabajo 1",
-    # el de xfwm4) no caben en una miniatura: se acortan o queda el número.
-    odd = [n for n in names
-           if len(n) > LONG_NAME or (n.rstrip()[-1:] or "x").isdigit()]
-    names_warning = Gtk.Box(spacing=6, margin_start=18)
-    names_warning.pack_start(Gtk.Image.new_from_icon_name(
-        "dialog-warning-symbolic", Gtk.IconSize.MENU), False, False, 0)
-    if odd:
-        names_warning.pack_start(label(
-            _("Some names are long or end in a number, like «{name}». "
-              "If they do not fit in the miniature they are shortened or only the "
-              "workspace number is shown. Short names that differ from the start, "
-              "like HOME or WORK, read better; change them in «Workspace settings…»."
-              ).format(name=odd[0]), dim=True, wrap=True),
-            True, True, 0)
-    grid.attach(names_warning, 0, row, 2, 1)
-    row += 1
-
-    numbering_label = label(_("Show the workspace number"))
-    numbering = Gtk.Switch(active=conf["numbering"], halign=Gtk.Align.END, hexpand=True)
-    numbering.connect("notify::active",
-                      lambda w, _p: panel_set(f"{base}/numbering", w.get_active()))
-    grid.attach(numbering_label, 0, row, 1, 1)
-    grid.attach(numbering, 1, row, 1, 1)
-    row += 1
 
     # Dónde va el texto: en línea, arriba o abajo; automático según el
     # alto de un panel horizontal (en uno vertical, arriba).
@@ -343,48 +295,12 @@ def build(nb, base, names):
     padding.set_value(padding_value())
     padding.connect("value-changed", padding_changed)
 
-    separators = Gtk.Switch(active=conf["separators"])
-    separators.connect("notify::active",
-                       lambda w, _p: panel_set(f"{base}/separators", w.get_active()))
-    grid_row(_("Separators between workspaces"), separators)
-    grid.get_child_at(0, row - 1).set_tooltip_text(
-        _("A thin, faint line in the panel text color between the workspaces and "
-          "at the edges of the plugin (on a horizontal panel, the left and right "
-          "ones; on a vertical one, the top and bottom ones)."))
-
     def width_changed(*_args):
         value = int(width.get_value()) if fixed.get_active() else 0
         panel_set(f"{base}/button-width", value)
         width.set_sensitive(fixed.get_active())
     fixed.connect("notify::active", width_changed)
     width.connect("value-changed", width_changed)
-
-    def bool_row(text, key):
-        sw = Gtk.Switch(active=conf[key])
-        sw.connect("notify::active", lambda w, _p: panel_set(f"{base}/{key}", w.get_active()))
-        return grid_row(text, sw)
-
-    scrolling = bool_row(_("Switch workspaces with the mouse wheel"), "workspace-scrolling")
-    wrap = bool_row(_("After the last one, go back to the first"), "wrap-workspaces")
-    attention = bool_row(_("Mark workspaces with windows that need attention"), "attention")
-    attention_label = grid.get_child_at(0, row - 1)
-    attention_label.set_tooltip_text(
-        _("A dot on the workspace (in the icon view, on the application's icon) when "
-          "one of its windows asks for attention, for example a new message. Only on "
-          "workspaces you are not viewing."))
-
-    # Sin selector, el ícono de estado se muestra siempre: el interruptor se ve encendido
-    # y bloqueado, sin tocar show-status, que vuelve a regir con el selector.
-    show_status = Gtk.Switch(active=conf["show-status"])
-    syncing = False
-
-    def status_changed(w, _p):
-        if not syncing:
-            conf["show-status"] = w.get_active()
-            panel_set(f"{base}/show-status", w.get_active())
-    show_status.connect("notify::active", status_changed)
-    grid_row(_("Show the icon next to the switcher"), show_status)
-    status_label = grid.get_child_at(0, row - 1)
 
     def sync(*_args):
         nonlocal syncing, padding_syncing
@@ -403,8 +319,6 @@ def build(nb, base, names):
             w.set_visible(buttons)
         for w in (padding_label, padding):
             w.set_visible(icons or look.get_active_id() == "buttons")
-        for w in (mini_names_label, mini_names):
-            w.set_visible(miniatures or icons)
         for w in (mini_bg_label, mini_bg):
             w.set_visible(miniatures)
         names_warning.set_visible(bool(odd) and (miniatures or icons)
@@ -438,7 +352,7 @@ def build(nb, base, names):
                             "appearance: that one is used.",
                             "On this panel ({size} pixels) {n} rows fit with this "
                             "appearance: those are used.", fit)
-        rows_note.set_text(note.format(size=panel_size, n=fit))
+        rows_note.set_tooltip_text(note.format(size=panel_size, n=fit))
         rows_note.set_visible(not single and not one_row and rows.get_value() > fit)
         for w in (look_label, look, click_label, click, rows_label, rows,
                   mini_names_label, mini_names, mini_bg_label, mini_bg,
@@ -450,6 +364,12 @@ def build(nb, base, names):
                   numbering, fixed_label, fixed, width_label, angle_label, angle,
                   attention_label, attention):
             w.set_sensitive(pager)
+        # el nombre siempre va en los botones: solo se elige en las miniaturas e íconos
+        for w in (mini_names_label, mini_names):
+            w.set_sensitive(pager and (miniatures or icons))
+        syncing = True
+        mini_names.set_active(conf["miniature-names"] or not (miniatures or icons))
+        syncing = False
         width.set_sensitive(pager and fixed.get_active())
         reserve_n.set_sensitive(pager and reserve.get_active())
         wrap.set_sensitive(scrolling.get_active())
@@ -476,9 +396,6 @@ def build(nb, base, names):
     rows.connect("value-changed", sync)
     box.pack_start(grid, False, False, 0)
 
-    settings = Gtk.Button(label=_("Workspace settings…"), halign=Gtk.Align.START,
-                          margin_top=6)
-    settings.connect("clicked", lambda *_: subprocess.Popen(
-        ["xfwm4-workspace-settings"], start_new_session=True))
-    box.pack_start(settings, False, False, 0)
     box.connect("map", sync)
+
+    style.section(box, base)

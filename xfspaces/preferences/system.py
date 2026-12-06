@@ -1,0 +1,105 @@
+"""Propiedades → Sistema: xfspaces activo o en pausa, si se inicia con la
+sesión y su ícono en la bandeja de estado."""
+from gi.repository import Gio, GLib, Gtk
+
+from .. import APP, VERSION
+from ..autostart import daemon_autostart, set_daemon_autostart
+from ..i18n import _
+from ..paths import PID_FILE
+from ..process import running_pid, start_daemon, stop_daemon
+from ..settings import load_features
+from ..tray import PACKAGE as TRAY_PACKAGE
+from ..tray import set_tray, tray_available
+from .widgets import heading, label, page, switch_row
+
+
+def build(nb, base, names):
+    """La pestaña, en el cuaderno nb (base: el plugin del panel, o None)."""
+    box = page(nb, _("System"))
+    box.pack_start(heading(f"{APP} {VERSION}"), False, False, 0)
+
+    # Activo o en pausa: no es una opción que se guarde, sino lo que pasa
+    # ahora (al iniciar sesión manda «Iniciar xfspaces al iniciar sesión").
+    # Se sigue el archivo de PID, por si se pausa o se reanuda desde el menú,
+    # la bandeja o xfspaces toggle con Propiedades abierto.
+    status_row = Gtk.Box(spacing=12)
+    status = label("")
+    toggle = Gtk.Button(valign=Gtk.Align.CENTER)
+    status_row.pack_start(status, True, True, 0)
+    status_row.pack_end(toggle, False, False, 0)
+    box.pack_start(status_row, False, False, 0)
+    state = label("", dim=True, wrap=True)
+    box.pack_start(state, False, False, 0)
+
+    def show_state(*_args):
+        active = running_pid() is not None
+        status.set_text(_("xfspaces is active") if active else _("xfspaces is paused"))
+        toggle.set_label(_("Pause") if active else _("Resume"))
+        state.set_text(
+            _("It opens applications on their workspace and changes wallpapers, desktop "
+              "icons and actions, along with the other options in these tabs. Pausing it "
+              "stops all of that for a while; the switcher keeps working.") if active else
+            _("Windows are not moved to their workspace, and wallpapers, desktop icons, "
+              "actions and automatic workspaces do not change. The switcher keeps working. "
+              "It starts again at the next login if it starts with the session."))
+        return GLib.SOURCE_REMOVE
+
+    def toggled(_b):
+        if running_pid():
+            stop_daemon()
+        else:
+            start_daemon()
+        show_state()
+    toggle.connect("clicked", toggled)
+    show_state()
+    pending = [0]
+
+    def pid_changed(*_args):
+        # el daemon escribe o borra su PID un momento antes o después de estar
+        # listo o de terminar: se mira poco después
+        if pending[0]:
+            GLib.source_remove(pending[0])
+
+        def later():
+            pending[0] = 0
+            return show_state()
+        pending[0] = GLib.timeout_add(300, later)
+    monitor = Gio.File.new_for_path(PID_FILE).monitor_file(Gio.FileMonitorFlags.NONE, None)
+    monitor.connect("changed", pid_changed)
+    status_row.pid_monitor = monitor        # vive lo que vive la pestaña
+
+    # La casilla «xfspaces» de Sesión e inicio → Autoarranque de aplicaciones.
+    autostart_note = label("", dim=True, wrap=True)
+
+    def set_autostart(on):
+        try:
+            set_daemon_autostart(on)
+            autostart_note.set_visible(False)
+        except OSError as e:
+            autostart_note.set_text(str(e))
+            autostart_note.set_visible(True)
+    autostart = switch_row(box, _("Start xfspaces when logging in"), daemon_autostart(),
+                           set_autostart)
+    autostart.get_parent().set_tooltip_text(
+        _("The same as the «xfspaces» entry in Settings → Session and Startup → "
+          "Application Autostart. Without it, xfspaces starts paused: resume it from "
+          "its menu when you want it."))
+    box.pack_start(autostart_note, False, False, 0)
+    autostart_note.set_no_show_all(True)
+
+    # El ícono en la bandeja de estado: de xfspaces, no de un plugin, así que
+    # está también sin el plugin del panel.
+    tray_note = label("", dim=True, wrap=True)
+
+    def set_tray_icon(on):
+        error = set_tray(on)
+        tray_note.set_text(error or "")
+        tray_note.set_visible(bool(error))
+    tray = switch_row(box, _("Show the icon in the status tray"), load_features()["tray"],
+                      set_tray_icon)
+    box.pack_start(tray_note, False, False, 0)
+    tray_note.set_no_show_all(True)
+    if not tray_available():
+        tray.set_sensitive(tray.get_active())     # para poder apagarlo, si quedó encendido
+        tray_note.set_text(_("Needs the package {package}.").format(package=TRAY_PACKAGE))
+        tray_note.set_visible(True)

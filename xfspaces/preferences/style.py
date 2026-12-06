@@ -1,34 +1,40 @@
-"""Propiedades → Estilo: los colores y la letra del selector de workspaces."""
-from gi.repository import Gdk, Gtk
+"""Propiedades → Selector, abajo: los colores y la letra del selector de
+workspaces."""
+from gi.repository import Gdk, GLib, Gtk
 
 from ..i18n import _
 from .pager import STYLE_PROPOSED, STYLE_STATES, panel_get, panel_set
-from .widgets import heading, indented, label, page
+from .widgets import heading, label, switch_row
 
 
-def build(nb, base, names):
-    """La pestaña, en el cuaderno nb (base: el plugin del panel, o None)."""
-    box = page(nb, _("Style"))
-    box.pack_start(heading(_("Switcher style")), False, False, 0)
-    box.pack_start(label(_("It applies to the buttons, the single button and the "
-                           "miniatures. In the miniatures, a background with transparency "
-                           "tints the wallpaper."), dim=True, wrap=True), False, False, 0)
-    system = Gtk.RadioButton.new_with_label(None, _("The system one"))
-    custom = Gtk.RadioButton.new_with_label_from_widget(system, _("Custom"))
-    custom.set_active(panel_get(f"{base}/custom-style", False))
-    box.pack_start(system, False, False, 0)
-    box.pack_start(custom, False, False, 0)
+def section(box, base):
+    """La sección, al final de box (base: el plugin del panel)."""
+    box.pack_start(Gtk.Separator(margin_top=6, margin_bottom=6), False, False, 0)
+    # Encendido, el estilo de la tabla; apagado, el del sistema. El título va
+    # en negrita, como el de una sección.
+    custom = switch_row(box, _("Custom style"), panel_get(f"{base}/custom-style", False),
+                        lambda on: (panel_set(f"{base}/custom-style", on), sync()),
+                        _("It applies to the buttons, the single button and the "
+                          "miniatures. In the miniatures, a background with "
+                          "transparency tints the wallpaper. Off, the switcher uses "
+                          "the system style."))
+    title = custom.get_parent().get_children()[0]
+    title.set_markup(f"<b>{GLib.markup_escape_text(title.get_text())}</b>")
 
     grid = Gtk.Grid(row_spacing=6, column_spacing=12, margin_start=18, margin_top=6)
     for col, (_state, title) in enumerate(STYLE_STATES, 1):
         w = heading(title)
         w.set_hexpand(True)
         grid.attach(w, col, 0, 1, 1)
+    unchecked = _("Unchecked, the option stays as in the system, except the background "
+                  "with the mouse over: that one is computed from the background and the "
+                  "text so the text stays readable.")
     system_font = Gtk.Settings.get_default().get_property("gtk-font-name")
 
     def cell(key, chooser, get_value):
         """Casilla y selector: sin marcar, el atributo queda como en el tema."""
         check = Gtk.CheckButton(active=bool(panel_get(f"{base}/{key}", "")))
+        check.set_tooltip_text(unchecked)
 
         def changed(*_args):
             chooser.set_sensitive(check.get_active())
@@ -66,14 +72,7 @@ def build(nb, base, names):
         for col, (state, _title) in enumerate(STYLE_STATES, 1):
             grid.attach(make(f"{state}-{attr}"), col, row, 1, 1)
     box.pack_start(grid, False, False, 0)
-    box.pack_start(indented(label(_("Unchecked, the option stays as in the system, "
-                                    "except the background with the mouse over: that one "
-                                    "is computed from the background and the text so the "
-                                    "text stays readable."), dim=True, wrap=True)),
-                   False, False, 6)
 
     def sync(*_args):
         grid.set_sensitive(custom.get_active())
-    custom.connect("toggled", lambda w: (panel_set(f"{base}/custom-style", w.get_active()),
-                                         sync()))
     sync()

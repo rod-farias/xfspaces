@@ -1,68 +1,40 @@
-"""Propiedades → Workspaces: los workspaces automáticos, el nombre en
-pantalla, la pantalla completa y la ventana activa."""
-from gi.repository import Gtk
-
+"""Propiedades → Workspaces: la lista de workspaces, los automáticos, el
+nombre en pantalla, la pantalla completa y la ventana activa."""
 from ..i18n import _
-from ..settings import load_auto, load_features, save_auto, set_feature
-from .widgets import heading, label, page, switch_row
+from ..settings import load_features, set_feature
+from .widgets import page, switch_row
+from .wslist import build_list
 
 
 def build(nb, base, names):
     """La pestaña, en el cuaderno nb (base: el plugin del panel, o None)."""
     f = load_features()
-    box = page(nb, _("Workspaces"))
-    box.pack_start(heading(_("Automatic workspaces")), False, False, 0)
-    box.pack_start(label(_("The \"+\" of the switcher creates a workspace at the end (you "
-                           "can also drag a window onto it). When the ones at the end are "
-                           "left empty and you are not on them, they are removed after a "
-                           "few seconds."), dim=True, wrap=True), False, False, 0)
-
-    def set_on(on):
-        set_feature("auto", on)
-        fixed_row.set_sensitive(on)
-    switch_row(box, _("Enabled"), f["auto"], set_on)
-
-    fixed_row = Gtk.Box(spacing=12)
-    fixed_row.pack_start(label(_("Fixed workspaces")), True, True, 0)
-    current = load_auto()["fixed"] or max(1, len(names))
-    fixed = Gtk.SpinButton.new_with_range(1, 36, 1)
-    fixed.set_value(current)
-    fixed.set_valign(Gtk.Align.CENTER)
-    fixed.connect("value-changed",
-                  lambda w: save_auto({"fixed": int(w.get_value())}))
-    fixed_row.pack_end(fixed, False, False, 0)
-    fixed_row.set_sensitive(f["auto"])
-    box.pack_start(fixed_row, False, False, 0)
-    box.pack_start(label(_("The first ones (like HOME and WORK) are never added or removed; "
-                           "the automatic ones come after them. Only empty workspaces at "
-                           "the end are removed: one left empty in between stays until the "
-                           "ones after it are empty too."), dim=True, wrap=True),
-                   False, False, 0)
-    box.pack_start(label(_("A workspace counts as used while it has windows (also "
-                           "minimized ones, not those always visible), its own desktop "
-                           "icons, or an application launched from it that is still "
-                           "loading. To add or remove workspaces by hand, turn this off "
-                           "first: otherwise xfspaces adjusts them again."),
-                         dim=True, wrap=True), False, False, 0)
-
-    box.pack_start(heading(_("When switching")), False, False, 6)
-    switch_row(box, _("Show the workspace name on screen"), f["osd"],
-               lambda on: set_feature("osd", on))
-    box.pack_start(label(_("For a moment, in the middle of the screen, with a dot for each "
-                           "workspace."), dim=True, wrap=True), False, False, 0)
+    box = page(nb, _("Workspaces"), scroll=True)
+    build_list(box)
+    auto = switch_row(box, _("Enable automatic workspaces"), f["auto"],
+                      lambda on: set_feature("auto", on), "\n\n".join((
+                          _("The \"+\" of the switcher creates a workspace at the end "
+                            "(you can also drag a window onto it). When the ones at the "
+                            "end are left empty and you are not on them, they are "
+                            "removed after a few seconds."),
+                          _("A workspace counts as used while it has windows (also "
+                            "minimized ones, not those always visible), its own desktop "
+                            "icons, or an application launched from it that is still "
+                            "loading."))))
+    auto.get_parent().set_margin_top(12)        # separado de la lista
+    switch_row(box, _("Show the workspace name on screen when switching"), f["osd"],
+               lambda on: set_feature("osd", on),
+               _("For a moment, in the middle of the screen, with a dot for each "
+                 "workspace."))
     switch_row(box, _("Full screen windows go to their own workspace"), f["fullscreen"],
-               lambda on: set_feature("fullscreen", on))
-    box.pack_start(label(_("Like on macOS: a window that goes full screen moves to an "
-                           "empty workspace at the end, and you go with it; when it "
-                           "leaves full screen, it comes back. If it was alone on its "
-                           "workspace, it stays there."), dim=True, wrap=True),
-                   False, False, 0)
-
-    box.pack_start(heading(_("Active window")), False, False, 6)
+               lambda on: set_feature("fullscreen", on),
+               _("Like on macOS: a window that goes full screen moves to an "
+                 "empty workspace at the end, and you go with it; when it "
+                 "leaves full screen, it comes back. If it was alone on its "
+                 "workspace, it stays there."))
     switch_row(box, _("Remember the active window of each workspace"), f["focus"],
-               lambda on: set_feature("focus", on))
-    box.pack_start(label(_("When you return to a workspace, the window you were using "
-                           "there gets the focus back and comes to the front, even if "
-                           "you activated an always visible window on another "
-                           "workspace in the meantime."), dim=True, wrap=True),
-                   False, False, 0)
+               lambda on: set_feature("focus", on),
+               _("When you return to a workspace, the window you were using "
+                 "there gets the focus back and comes to the front, even if "
+                 "you activated an always visible window on another "
+                 "workspace in the meantime."))

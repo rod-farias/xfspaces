@@ -67,18 +67,6 @@ xfspaces_spawn_error (Xfspaces    *xs,
   gtk_widget_show (dialog);
 }
 
-void
-xfspaces_open_workspace_settings (GtkMenuItem *item,
-                                  Xfspaces    *xs)
-{
-  GError *error = NULL;
-
-  if (!g_spawn_command_line_async (WORKSPACE_SETTINGS, &error))
-    {
-      xfspaces_spawn_error (xs, _("Could not open the workspace settings"), error);
-      g_error_free (error);
-    }
-}
 
 typedef struct
 {
@@ -114,12 +102,16 @@ xfspaces_find_program (void)
   return path;
 }
 
-void
-xfspaces_configure (XfcePanelPlugin *plugin,
-                    Xfspaces        *xs)
+/* Abre Propiedades; en la pestaña page (el nombre de su módulo, como
+ * "workspaces"), si no es NULL. */
+static void
+xfspaces_open_preferences (Xfspaces    *xs,
+                           const gchar *page)
 {
+  XfcePanelPlugin *plugin = xs->plugin;
   gchar *program = xfspaces_find_program ();
-  gchar *argv[] = { program, "preferences", "--panel-plugin", xs->base, NULL };
+  gchar *argv[] = { program, "preferences", "--panel-plugin", xs->base,
+                    page != NULL ? "--page" : NULL, (gchar *) page, NULL };
   GError *error = NULL;
   ChildWatch *cw;
   GPid pid;
@@ -151,6 +143,21 @@ xfspaces_configure (XfcePanelPlugin *plugin,
   cw->xs = xs;
   cw->watch_id = g_child_watch_add (pid, xfspaces_preferences_closed, cw);
   xs->child_watches = g_slist_prepend (xs->child_watches, cw);
+}
+
+void
+xfspaces_configure (XfcePanelPlugin *plugin,
+                    Xfspaces        *xs)
+{
+  xfspaces_open_preferences (xs, NULL);
+}
+
+/* "Configuración de los workspaces…": Propiedades → Workspaces. */
+void
+xfspaces_open_workspace_settings (GtkMenuItem *item,
+                                  Xfspaces    *xs)
+{
+  xfspaces_open_preferences (xs, "workspaces");
 }
 
 static void

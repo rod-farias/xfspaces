@@ -3,7 +3,7 @@ Ayatana AppIndicator). Es un proceso aparte del daemon, para seguir ahí con
 xfspaces en pausa: muestra si está activo y, con un clic, el mismo menú que el
 ícono del plugin. Con el clic del medio, pausa o reanuda.
 
-Se activa con xfspaces tray on (o en Propiedades → General), que lo anota en
+Se activa con xfspaces tray on (o en Propiedades → Sistema), que lo anota en
 features.json y crea su entrada de Autoarranque."""
 import importlib
 import os

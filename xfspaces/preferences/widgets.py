@@ -18,14 +18,22 @@ def heading(text):
     return w
 
 
-def page(notebook, title):
+def page(notebook, title, scroll=False):
+    """Una pestaña (con scroll, para una que puede ser más alta que el diálogo)."""
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, border_width=12)
-    notebook.append_page(box, Gtk.Label(label=title))
+    child = box
+    if scroll:
+        child = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        child.add(box)
+    notebook.append_page(child, Gtk.Label(label=title))
     return box
 
 
-def switch_row(box, text, active, on_change):
+def switch_row(box, text, active, on_change, tooltip=None):
+    """Un texto con un interruptor; tooltip: la explicación, en toda la fila."""
     row = Gtk.Box(spacing=12)
+    if tooltip:
+        row.set_tooltip_text(tooltip)
     row.pack_start(label(text), True, True, 0)
     sw = Gtk.Switch(active=active, valign=Gtk.Align.CENTER)
     sw.connect("notify::active", lambda w, _p: on_change(w.get_active()))

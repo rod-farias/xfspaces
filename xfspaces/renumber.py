@@ -109,9 +109,10 @@ def renumber_plan(screen, mapping, removed, new_count):
                                          for k in ("fixed", "interleave")})
     fixed = load_auto()["fixed"]
     if fixed is not None:
-        # quitar uno fijo baja la cantidad; agregar uno entre los fijos la sube
+        # quitar uno fijo baja la cantidad; agregar uno entre los fijos, o justo
+        # después del último, la sube (uno vacío después de ellos se quitaría)
         fixed = max(1, fixed - sum(1 for r in removed if r < fixed)
-                    + sum(1 for n in inserted if n < fixed))
+                    + sum(1 for n in inserted if n <= fixed))
     plan["fixed"] = fixed
     return plan
 

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 18:22-0300\n"
+"POT-Creation-Date: 2026-12-06 20:53-0300\n"
 "PO-Revision-Date: 2026-12-05 16:00-0300\n"
 "Last-Translator: xfspaces\n"
 "Language-Team: Spanish\n"
@@ -918,11 +918,11 @@ msgstr "Aviso: el daemon todavía no termina de juntar los íconos."
 msgid "Configure shortcuts…"
 msgstr "Configurar atajos…"
 
-#: xfspaces/menu.py:89 xfspaces/preferences/general.py:42
+#: xfspaces/menu.py:89 xfspaces/preferences/system.py:37
 msgid "Pause"
 msgstr "Pausar"
 
-#: xfspaces/menu.py:89 xfspaces/preferences/general.py:42
+#: xfspaces/menu.py:89 xfspaces/preferences/system.py:37
 msgid "Resume"
 msgstr "Reanudar"
 
@@ -932,7 +932,7 @@ msgstr "Workspace de cada aplicación"
 
 #: xfspaces/menu.py:95 xfspaces/menu.py:151 xfspaces/menu.py:175
 #: xfspaces/preferences/actions.py:25 xfspaces/preferences/applications.py:41
-#: xfspaces/preferences/icons.py:34 xfspaces/preferences/workspaces.py:23
+#: xfspaces/preferences/icons.py:34
 msgid "Enabled"
 msgstr "Activado"
 
@@ -982,7 +982,7 @@ msgstr "Comunes a todos los workspaces"
 msgid "The desktop is empty"
 msgstr "El escritorio está vacío"
 
-#: xfspaces/menu.py:174 xfspaces/preferences/workspaces.py:14
+#: xfspaces/menu.py:174
 msgid "Automatic workspaces"
 msgstr "Workspaces automáticos"
 
@@ -1015,6 +1015,7 @@ msgstr ""
 
 #: xfspaces/menu.py:194 xfspaces/menu.py:228
 #: xfspaces/preferences/applications.py:86 xfspaces/preferences/shortcuts.py:23
+#: xfspaces/preferences/wslist.py:341
 msgid "_Cancel"
 msgstr "_Cancelar"
 
@@ -1027,20 +1028,20 @@ msgstr "_Guardar y cerrar"
 msgid "Restore ({n})"
 msgstr "Restaurar ({n})"
 
-#: xfspaces/menu.py:210
+#: xfspaces/menu.py:210 xfspaces/preferences/wslist.py:111
 msgid "Add a workspace after this one"
 msgstr "Agregar un workspace después de este"
 
-#: xfspaces/menu.py:212
+#: xfspaces/menu.py:212 xfspaces/preferences/wslist.py:113
 msgid "Remove this workspace…"
 msgstr "Quitar este workspace…"
 
-#: xfspaces/menu.py:221
+#: xfspaces/menu.py:221 xfspaces/preferences/wslist.py:335
 #, python-brace-format
 msgid "Remove «{name}»?"
 msgstr "¿Quitar «{name}»?"
 
-#: xfspaces/menu.py:223
+#: xfspaces/menu.py:223 xfspaces/preferences/wslist.py:337
 #, python-brace-format
 msgid ""
 "Its windows and desktop icons go to «{neighbor}». The workspaces after it "
@@ -1053,7 +1054,7 @@ msgstr ""
 "aplicaciones y acciones; su propio nombre, fondo y acciones se pierden. Los "
 "atajos como \"ir al workspace 3\" llevan después al que quede tercero."
 
-#: xfspaces/menu.py:229
+#: xfspaces/menu.py:229 xfspaces/preferences/wslist.py:342
 msgid "_Remove"
 msgstr "_Quitar"
 
@@ -1298,290 +1299,6 @@ msgstr "Aplicación abierta:"
 msgid "With the title:"
 msgstr "Con el título:"
 
-#: xfspaces/preferences/general.py:23
-msgid "General"
-msgstr "General"
-
-#: xfspaces/preferences/general.py:41
-msgid "xfspaces is active"
-msgstr "xfspaces está activo"
-
-#: xfspaces/preferences/general.py:41
-msgid "xfspaces is paused"
-msgstr "xfspaces está en pausa"
-
-#: xfspaces/preferences/general.py:44
-msgid ""
-"It opens applications on their workspace and changes wallpapers, desktop "
-"icons and actions, along with the other options in these tabs. Pausing it "
-"stops all of that for a while; the switcher keeps working."
-msgstr "Abre las aplicaciones en su workspace y cambia los fondos, los íconos del escritorio y las acciones, junto con las demás opciones de estas pestañas. Pausarlo detiene todo eso por un rato; el selector sigue funcionando."
-
-#: xfspaces/preferences/general.py:47
-msgid ""
-"Windows are not moved to their workspace, and wallpapers, desktop icons, "
-"actions and automatic workspaces do not change. The switcher keeps working. "
-"It starts again at the next login if it starts with the session."
-msgstr "Las ventanas no se mueven a su workspace, y no cambian los fondos, los íconos del escritorio, las acciones ni los workspaces automáticos. El selector sigue funcionando. Vuelve a arrancar en el próximo inicio de sesión si inicia con la sesión."
-
-#: xfspaces/preferences/general.py:86
-msgid "Start xfspaces when logging in"
-msgstr "Iniciar xfspaces al iniciar sesión"
-
-#: xfspaces/preferences/general.py:89
-msgid ""
-"The same as the «xfspaces» entry in Settings → Session and Startup → "
-"Application Autostart. Without it, xfspaces starts paused: resume it from "
-"its menu when you want it."
-msgstr ""
-"Lo mismo que la entrada «xfspaces» de Configuración → Sesión e inicio → "
-"Autoarranque de aplicaciones. Sin ella, xfspaces empieza en pausa: reanúdalo "
-"desde su menú cuando lo quieras."
-
-#: xfspaces/preferences/general.py:103
-msgid "Show the icon in the status tray"
-msgstr "Mostrar el ícono en la bandeja de estado"
-
-#: xfspaces/preferences/general.py:109
-#, python-brace-format
-msgid "Needs the package {package}."
-msgstr "Necesita el paquete {package}."
-
-#: xfspaces/preferences/general.py:115
-msgid "Workspace switcher"
-msgstr "Selector de workspaces"
-
-#: xfspaces/preferences/general.py:133
-msgid "Show the workspace switcher"
-msgstr "Mostrar el selector de workspaces"
-
-#: xfspaces/preferences/general.py:136
-msgid "Buttons"
-msgstr "Botones"
-
-#: xfspaces/preferences/general.py:137
-msgid "Miniatures"
-msgstr "Miniaturas"
-
-#: xfspaces/preferences/general.py:138
-msgid "Window icons"
-msgstr "Íconos de las ventanas"
-
-#: xfspaces/preferences/general.py:139
-msgid "Single button (the active workspace)"
-msgstr "Botón único (el workspace activo)"
-
-#: xfspaces/preferences/general.py:143
-msgid "Appearance"
-msgstr "Apariencia"
-
-#: xfspaces/preferences/general.py:147
-msgid "Go to the next workspace"
-msgstr "Ir al siguiente workspace"
-
-#: xfspaces/preferences/general.py:148
-msgid "Show the list of workspaces"
-msgstr "Mostrar la lista de workspaces"
-
-#: xfspaces/preferences/general.py:152
-msgid "On click"
-msgstr "Al hacer clic"
-
-#: xfspaces/preferences/general.py:159
-msgid "Number of rows"
-msgstr "Número de filas"
-
-#: xfspaces/preferences/general.py:165
-msgid "Number of columns"
-msgstr "Número de columnas"
-
-#: xfspaces/preferences/general.py:177
-msgid "Show the workspace name"
-msgstr "Mostrar el nombre del workspace"
-
-#: xfspaces/preferences/general.py:189
-#, python-brace-format
-msgid ""
-"Some names are long or end in a number, like «{name}». If they do not fit in "
-"the miniature they are shortened or only the workspace number is shown. "
-"Short names that differ from the start, like HOME or WORK, read better; "
-"change them in «Workspace settings…»."
-msgstr ""
-"Hay nombres largos o que terminan en número, como «{name}». Si no caben en "
-"la miniatura se acortan o se muestra solo el número del workspace. Se leen "
-"mejor nombres cortos y distintos desde el comienzo, como CASA o TRABAJO; se "
-"cambian en «Configuración de los workspaces…»."
-
-#: xfspaces/preferences/general.py:198
-msgid "Show the workspace number"
-msgstr "Mostrar el número del workspace"
-
-#: xfspaces/preferences/general.py:215
-msgid "Text position"
-msgstr "Posición del texto"
-
-#: xfspaces/preferences/general.py:218
-msgid ""
-"Inline: over the miniature, or to the left of the icons. Automatic: above if "
-"it fits in the panel height, inline on a thin panel; on a vertical panel, "
-"above."
-msgstr ""
-"En línea: encima de la miniatura, o a la izquierda de los íconos. "
-"Automático: arriba si cabe en el alto del panel, en línea en un panel "
-"delgado; en un panel vertical, arriba."
-
-#: xfspaces/preferences/general.py:225
-msgid "Show the wallpaper in the miniatures"
-msgstr "Mostrar el fondo de pantalla en las miniaturas"
-
-#: xfspaces/preferences/general.py:231
-msgid "All icons in a single row"
-msgstr "Todos los íconos en una sola fila"
-
-#: xfspaces/preferences/general.py:237
-msgid "Hide icons of always visible windows"
-msgstr "Ocultar íconos de ventanas siempre visibles"
-
-#: xfspaces/preferences/general.py:243
-msgid "Hide icons of minimized windows"
-msgstr "Ocultar íconos de ventanas minimizadas"
-
-#: xfspaces/preferences/general.py:245
-msgid "If not hidden, they are dimmed."
-msgstr "Si no se ocultan, se ven atenuados."
-
-#: xfspaces/preferences/general.py:250
-msgid "Reserve space for icons"
-msgstr "Reservar espacio para íconos"
-
-#: xfspaces/preferences/general.py:256
-msgid ""
-"Each workspace keeps room for that many icons even with fewer applications, "
-"so the switcher does not change size, nor move the rest of the panel, every "
-"time an application opens or closes. It only grows when a workspace has more."
-msgstr ""
-"Cada workspace guarda lugar para esa cantidad de íconos aunque tenga menos "
-"aplicaciones, así el selector no cambia de tamaño, ni mueve lo demás del "
-"panel, cada vez que se abre o se cierra una aplicación. Solo crece cuando un "
-"workspace tiene más."
-
-#: xfspaces/preferences/general.py:260
-msgid "Icons per workspace"
-msgstr "Íconos por workspace"
-
-#: xfspaces/preferences/general.py:278
-msgid "Right-click on an icon: window options"
-msgstr "Clic derecho en un ícono: opciones de la ventana"
-
-#: xfspaces/preferences/general.py:284
-msgid "Dragging an icon to another workspace moves its window"
-msgstr "Arrastrar un ícono a otro workspace mueve su ventana"
-
-#: xfspaces/preferences/general.py:287
-msgid ""
-"Without this option an icon cannot be dragged, so a window is not moved by "
-"accident when clicking."
-msgstr ""
-"Sin esta opción, un ícono no se puede arrastrar: así no se mueve una ventana "
-"sin querer al hacer clic."
-
-#: xfspaces/preferences/general.py:290
-msgid ""
-"Minimize, maximize, move to another workspace, close… Outside the icons, "
-"right-click still opens the panel menu."
-msgstr ""
-"Minimizar, maximizar, mover a otro workspace, cerrar… Fuera de los íconos, "
-"el clic derecho sigue abriendo el menú del panel."
-
-#: xfspaces/preferences/general.py:293
-msgid "Fixed button width"
-msgstr "Ancho fijo de los botones"
-
-#: xfspaces/preferences/general.py:298
-msgid "Width (pixels)"
-msgstr "Ancho (píxeles)"
-
-#: xfspaces/preferences/general.py:306
-msgid "Button text"
-msgstr "Texto de los botones"
-
-#: xfspaces/preferences/general.py:322
-msgid "Spacing between workspaces (pixels)"
-msgstr "Separación entre workspaces (píxeles)"
-
-#: xfspaces/preferences/general.py:349
-msgid "Separators between workspaces"
-msgstr "Separadores entre los workspaces"
-
-#: xfspaces/preferences/general.py:351
-msgid ""
-"A thin, faint line in the panel text color between the workspaces and at the "
-"edges of the plugin (on a horizontal panel, the left and right ones; on a "
-"vertical one, the top and bottom ones)."
-msgstr ""
-"Una línea delgada, del color de la letra del panel, tenue, entre los "
-"workspaces y en los bordes del plugin (en un panel horizontal, el izquierdo "
-"y el derecho; en uno vertical, el de arriba y el de abajo)."
-
-#: xfspaces/preferences/general.py:367
-msgid "Switch workspaces with the mouse wheel"
-msgstr "Cambiar de workspace con la rueda del mouse"
-
-#: xfspaces/preferences/general.py:368
-msgid "After the last one, go back to the first"
-msgstr "Después del último, volver al primero"
-
-#: xfspaces/preferences/general.py:369
-msgid "Mark workspaces with windows that need attention"
-msgstr "Marcar los workspaces con ventanas que piden atención"
-
-#: xfspaces/preferences/general.py:372
-msgid ""
-"A dot on the workspace (in the icon view, on the application's icon) when "
-"one of its windows asks for attention, for example a new message. Only on "
-"workspaces you are not viewing."
-msgstr ""
-"Un punto en el workspace (en la vista de íconos, sobre el ícono de la "
-"aplicación) cuando una de sus ventanas pide atención, por ejemplo un mensaje "
-"nuevo. Solo en los workspaces que no estás viendo."
-
-#: xfspaces/preferences/general.py:386
-msgid "Show the icon next to the switcher"
-msgstr "Mostrar el ícono junto al selector"
-
-#: xfspaces/preferences/general.py:432
-#, python-brace-format
-msgid ""
-"On this panel ({size} pixels) {n} column fits with this appearance: that one "
-"is used."
-msgid_plural ""
-"On this panel ({size} pixels) {n} columns fit with this appearance: those "
-"are used."
-msgstr[0] ""
-"En este panel ({size} píxeles) cabe {n} columna con esta apariencia: se usa "
-"esa."
-msgstr[1] ""
-"En este panel ({size} píxeles) caben {n} columnas con esta apariencia: se "
-"usan esas."
-
-#: xfspaces/preferences/general.py:437
-#, python-brace-format
-msgid ""
-"On this panel ({size} pixels) {n} row fits with this appearance: that one is "
-"used."
-msgid_plural ""
-"On this panel ({size} pixels) {n} rows fit with this appearance: those are "
-"used."
-msgstr[0] ""
-"En este panel ({size} píxeles) cabe {n} fila con esta apariencia: se usa esa."
-msgstr[1] ""
-"En este panel ({size} píxeles) caben {n} filas con esta apariencia: se usan "
-"esas."
-
-#: xfspaces/preferences/general.py:479
-msgid "Workspace settings…"
-msgstr "Configuración de los workspaces…"
-
 #: xfspaces/preferences/icons.py:13
 msgid "Icons"
 msgstr "Íconos"
@@ -1594,7 +1311,7 @@ msgstr ""
 "Cada workspace tiene su propio escritorio: lo que dejas en el de un "
 "workspace no aparece en los demás."
 
-#: xfspaces/preferences/__init__.py:42
+#: xfspaces/preferences/__init__.py:60
 msgid "_Close"
 msgstr "_Cerrar"
 
@@ -1633,6 +1350,237 @@ msgstr "Workspace activo"
 #: xfspaces/preferences/pager.py:63
 msgid "The others"
 msgstr "Los demás"
+
+#: xfspaces/preferences/selector.py:17
+msgid "Switcher"
+msgstr "Selector"
+
+#: xfspaces/preferences/selector.py:45
+msgid "Show the workspace switcher"
+msgstr "Mostrar el selector de workspaces"
+
+#: xfspaces/preferences/selector.py:51
+msgid "Separators between workspaces"
+msgstr "Separadores entre los workspaces"
+
+#: xfspaces/preferences/selector.py:53
+msgid ""
+"A thin, faint line in the panel text color between the workspaces and at the "
+"edges of the plugin (on a horizontal panel, the left and right ones; on a "
+"vertical one, the top and bottom ones)."
+msgstr ""
+"Una línea delgada, del color de la letra del panel, tenue, entre los "
+"workspaces y en los bordes del plugin (en un panel horizontal, el izquierdo "
+"y el derecho; en uno vertical, el de arriba y el de abajo)."
+
+#: xfspaces/preferences/selector.py:62
+msgid "Switch workspaces with the mouse wheel"
+msgstr "Cambiar de workspace con la rueda del mouse"
+
+#: xfspaces/preferences/selector.py:63
+msgid "After the last one, go back to the first"
+msgstr "Después del último, volver al primero"
+
+#: xfspaces/preferences/selector.py:64
+msgid "Mark workspaces with windows that need attention"
+msgstr "Marcar los workspaces con ventanas que piden atención"
+
+#: xfspaces/preferences/selector.py:67
+msgid ""
+"A dot on the workspace (in the icon view, on the application's icon) when "
+"one of its windows asks for attention, for example a new message. Only on "
+"workspaces you are not viewing."
+msgstr ""
+"Un punto en el workspace (en la vista de íconos, sobre el ícono de la "
+"aplicación) cuando una de sus ventanas pide atención, por ejemplo un mensaje "
+"nuevo. Solo en los workspaces que no estás viendo."
+
+#: xfspaces/preferences/selector.py:81
+msgid "Show the icon next to the switcher"
+msgstr "Mostrar el ícono junto al selector"
+
+#: xfspaces/preferences/selector.py:85
+msgid "Buttons"
+msgstr "Botones"
+
+#: xfspaces/preferences/selector.py:86
+msgid "Miniatures"
+msgstr "Miniaturas"
+
+#: xfspaces/preferences/selector.py:87
+msgid "Window icons"
+msgstr "Íconos de las ventanas"
+
+#: xfspaces/preferences/selector.py:88
+msgid "Single button (the active workspace)"
+msgstr "Botón único (el workspace activo)"
+
+#: xfspaces/preferences/selector.py:95
+msgid "Appearance"
+msgstr "Apariencia"
+
+#: xfspaces/preferences/selector.py:109
+msgid "Show the workspace name"
+msgstr "Mostrar el nombre del workspace"
+
+#: xfspaces/preferences/selector.py:118
+#, python-brace-format
+msgid ""
+"Some names are long or end in a number, like «{name}». If they do not fit in "
+"the miniature they are shortened or only the workspace number is shown. "
+"Short names that differ from the start, like HOME or WORK, read better; "
+"change them in the Workspaces tab."
+msgstr ""
+"Hay nombres largos o que terminan en número, como «{name}». Si no caben en "
+"la miniatura se acortan o se muestra solo el número del workspace. Se leen "
+"mejor nombres cortos y distintos desde el comienzo, como CASA o TRABAJO; se "
+"cambian en la pestaña Workspaces."
+
+#: xfspaces/preferences/selector.py:124
+msgid "Show the workspace number"
+msgstr "Mostrar el número del workspace"
+
+#: xfspaces/preferences/selector.py:133
+msgid "Go to the next workspace"
+msgstr "Ir al siguiente workspace"
+
+#: xfspaces/preferences/selector.py:134
+msgid "Show the list of workspaces"
+msgstr "Mostrar la lista de workspaces"
+
+#: xfspaces/preferences/selector.py:138
+msgid "On click"
+msgstr "Al hacer clic"
+
+#: xfspaces/preferences/selector.py:146
+msgid "Number of rows"
+msgstr "Número de filas"
+
+#: xfspaces/preferences/selector.py:152
+msgid "Number of columns"
+msgstr "Número de columnas"
+
+#: xfspaces/preferences/selector.py:167
+msgid "Text position"
+msgstr "Posición del texto"
+
+#: xfspaces/preferences/selector.py:170
+msgid ""
+"Inline: over the miniature, or to the left of the icons. Automatic: above if "
+"it fits in the panel height, inline on a thin panel; on a vertical panel, "
+"above."
+msgstr ""
+"En línea: encima de la miniatura, o a la izquierda de los íconos. "
+"Automático: arriba si cabe en el alto del panel, en línea en un panel "
+"delgado; en un panel vertical, arriba."
+
+#: xfspaces/preferences/selector.py:177
+msgid "Show the wallpaper in the miniatures"
+msgstr "Mostrar el fondo de pantalla en las miniaturas"
+
+#: xfspaces/preferences/selector.py:183
+msgid "All icons in a single row"
+msgstr "Todos los íconos en una sola fila"
+
+#: xfspaces/preferences/selector.py:189
+msgid "Hide icons of always visible windows"
+msgstr "Ocultar íconos de ventanas siempre visibles"
+
+#: xfspaces/preferences/selector.py:195
+msgid "Hide icons of minimized windows"
+msgstr "Ocultar íconos de ventanas minimizadas"
+
+#: xfspaces/preferences/selector.py:197
+msgid "If not hidden, they are dimmed."
+msgstr "Si no se ocultan, se ven atenuados."
+
+#: xfspaces/preferences/selector.py:202
+msgid "Reserve space for icons"
+msgstr "Reservar espacio para íconos"
+
+#: xfspaces/preferences/selector.py:208
+msgid ""
+"Each workspace keeps room for that many icons even with fewer applications, "
+"so the switcher does not change size, nor move the rest of the panel, every "
+"time an application opens or closes. It only grows when a workspace has more."
+msgstr ""
+"Cada workspace guarda lugar para esa cantidad de íconos aunque tenga menos "
+"aplicaciones, así el selector no cambia de tamaño, ni mueve lo demás del "
+"panel, cada vez que se abre o se cierra una aplicación. Solo crece cuando un "
+"workspace tiene más."
+
+#: xfspaces/preferences/selector.py:212
+msgid "Icons per workspace"
+msgstr "Íconos por workspace"
+
+#: xfspaces/preferences/selector.py:230
+msgid "Right-click on an icon: window options"
+msgstr "Clic derecho en un ícono: opciones de la ventana"
+
+#: xfspaces/preferences/selector.py:236
+msgid "Dragging an icon to another workspace moves its window"
+msgstr "Arrastrar un ícono a otro workspace mueve su ventana"
+
+#: xfspaces/preferences/selector.py:239
+msgid ""
+"Without this option an icon cannot be dragged, so a window is not moved by "
+"accident when clicking."
+msgstr ""
+"Sin esta opción, un ícono no se puede arrastrar: así no se mueve una ventana "
+"sin querer al hacer clic."
+
+#: xfspaces/preferences/selector.py:242
+msgid ""
+"Minimize, maximize, move to another workspace, close… Outside the icons, "
+"right-click still opens the panel menu."
+msgstr ""
+"Minimizar, maximizar, mover a otro workspace, cerrar… Fuera de los íconos, "
+"el clic derecho sigue abriendo el menú del panel."
+
+#: xfspaces/preferences/selector.py:245
+msgid "Fixed button width"
+msgstr "Ancho fijo de los botones"
+
+#: xfspaces/preferences/selector.py:250
+msgid "Width (pixels)"
+msgstr "Ancho (píxeles)"
+
+#: xfspaces/preferences/selector.py:258
+msgid "Button text"
+msgstr "Texto de los botones"
+
+#: xfspaces/preferences/selector.py:274
+msgid "Spacing between workspaces (pixels)"
+msgstr "Separación entre workspaces (píxeles)"
+
+#: xfspaces/preferences/selector.py:346
+#, python-brace-format
+msgid ""
+"On this panel ({size} pixels) {n} column fits with this appearance: that one "
+"is used."
+msgid_plural ""
+"On this panel ({size} pixels) {n} columns fit with this appearance: those "
+"are used."
+msgstr[0] ""
+"En este panel ({size} píxeles) cabe {n} columna con esta apariencia: se usa "
+"esa."
+msgstr[1] ""
+"En este panel ({size} píxeles) caben {n} columnas con esta apariencia: se "
+"usan esas."
+
+#: xfspaces/preferences/selector.py:351
+#, python-brace-format
+msgid ""
+"On this panel ({size} pixels) {n} row fits with this appearance: that one is "
+"used."
+msgid_plural ""
+"On this panel ({size} pixels) {n} rows fit with this appearance: those are "
+"used."
+msgstr[0] ""
+"En este panel ({size} píxeles) cabe {n} fila con esta apariencia: se usa esa."
+msgstr[1] ""
+"En este panel ({size} píxeles) caben {n} filas con esta apariencia: se usan "
+"esas."
 
 #: xfspaces/preferences/shortcuts.py:22
 msgid "Shortcut"
@@ -1723,47 +1671,21 @@ msgstr "Atajos del gestor de ventanas…"
 msgid "Application shortcuts…"
 msgstr "Atajos de aplicaciones…"
 
-#: xfspaces/preferences/style.py:11
-msgid "Style"
-msgstr "Estilo"
-
-#: xfspaces/preferences/style.py:12
-msgid "Switcher style"
-msgstr "Estilo del selector"
-
-#: xfspaces/preferences/style.py:13
-msgid ""
-"It applies to the buttons, the single button and the miniatures. In the "
-"miniatures, a background with transparency tints the wallpaper."
-msgstr ""
-"Se aplica a los botones, al botón único y a las miniaturas. En las "
-"miniaturas, un fondo con transparencia tiñe el fondo de pantalla."
-
-#: xfspaces/preferences/style.py:16
-msgid "The system one"
-msgstr "El del sistema"
+#: xfspaces/preferences/style.py:15
+msgid "Custom style"
+msgstr "Estilo personalizado"
 
 #: xfspaces/preferences/style.py:17
-msgid "Custom"
-msgstr "Personalizado"
+msgid ""
+"It applies to the buttons, the single button and the miniatures. In the "
+"miniatures, a background with transparency tints the wallpaper. Off, the "
+"switcher uses the system style."
+msgstr ""
+"Se aplica a los botones, al botón único y a las miniaturas. En las "
+"miniaturas, un fondo con transparencia tiñe el fondo de pantalla. Apagado, "
+"el selector usa el estilo del sistema."
 
-#: xfspaces/preferences/style.py:60
-msgid "Background"
-msgstr "Fondo"
-
-#: xfspaces/preferences/style.py:61
-msgid "Background with the mouse over"
-msgstr "Fondo con el mouse encima"
-
-#: xfspaces/preferences/style.py:62
-msgid "Font (family, style and size)"
-msgstr "Letra (tipo, estilo y tamaño)"
-
-#: xfspaces/preferences/style.py:63
-msgid "Text color"
-msgstr "Color de la letra"
-
-#: xfspaces/preferences/style.py:69
+#: xfspaces/preferences/style.py:29
 msgid ""
 "Unchecked, the option stays as in the system, except the background with the "
 "mouse over: that one is computed from the background and the text so the "
@@ -1772,6 +1694,78 @@ msgstr ""
 "Sin marcar, la opción queda como en el sistema, salvo el fondo con el mouse "
 "encima: ese se calcula a partir del fondo y la letra, para que el texto se "
 "siga leyendo."
+
+#: xfspaces/preferences/style.py:66
+msgid "Background"
+msgstr "Fondo"
+
+#: xfspaces/preferences/style.py:67
+msgid "Background with the mouse over"
+msgstr "Fondo con el mouse encima"
+
+#: xfspaces/preferences/style.py:68
+msgid "Font (family, style and size)"
+msgstr "Letra (tipo, estilo y tamaño)"
+
+#: xfspaces/preferences/style.py:69
+msgid "Text color"
+msgstr "Color de la letra"
+
+#: xfspaces/preferences/system.py:18
+msgid "System"
+msgstr "Sistema"
+
+#: xfspaces/preferences/system.py:36
+msgid "xfspaces is active"
+msgstr "xfspaces está activo"
+
+#: xfspaces/preferences/system.py:36
+msgid "xfspaces is paused"
+msgstr "xfspaces está en pausa"
+
+#: xfspaces/preferences/system.py:39
+msgid ""
+"It opens applications on their workspace and changes wallpapers, desktop "
+"icons and actions, along with the other options in these tabs. Pausing it "
+"stops all of that for a while; the switcher keeps working."
+msgstr ""
+"Abre las aplicaciones en su workspace y cambia los fondos, los íconos del "
+"escritorio y las acciones, junto con las demás opciones de estas pestañas. "
+"Pausarlo detiene todo eso por un rato; el selector sigue funcionando."
+
+#: xfspaces/preferences/system.py:42
+msgid ""
+"Windows are not moved to their workspace, and wallpapers, desktop icons, "
+"actions and automatic workspaces do not change. The switcher keeps working. "
+"It starts again at the next login if it starts with the session."
+msgstr ""
+"Las ventanas no se mueven a su workspace, y no cambian los fondos, los "
+"íconos del escritorio, las acciones ni los workspaces automáticos. El "
+"selector sigue funcionando. Vuelve a arrancar en el próximo inicio de sesión "
+"si inicia con la sesión."
+
+#: xfspaces/preferences/system.py:81
+msgid "Start xfspaces when logging in"
+msgstr "Iniciar xfspaces al iniciar sesión"
+
+#: xfspaces/preferences/system.py:84
+msgid ""
+"The same as the «xfspaces» entry in Settings → Session and Startup → "
+"Application Autostart. Without it, xfspaces starts paused: resume it from "
+"its menu when you want it."
+msgstr ""
+"Lo mismo que la entrada «xfspaces» de Configuración → Sesión e inicio → "
+"Autoarranque de aplicaciones. Sin ella, xfspaces empieza en pausa: reanúdalo "
+"desde su menú cuando lo quieras."
+
+#: xfspaces/preferences/system.py:98
+msgid "Show the icon in the status tray"
+msgstr "Mostrar el ícono en la bandeja de estado"
+
+#: xfspaces/preferences/system.py:104
+#, python-brace-format
+msgid "Needs the package {package}."
+msgstr "Necesita el paquete {package}."
 
 #: xfspaces/preferences/wallpapers.py:13
 msgid "Wallpapers"
@@ -1821,11 +1815,15 @@ msgstr "Workspaces fijos:"
 msgid "Taking part:"
 msgstr "Participan:"
 
-#: xfspaces/preferences/workspaces.py:13
+#: xfspaces/preferences/workspaces.py:12
 msgid "Workspaces"
 msgstr "Workspaces"
 
-#: xfspaces/preferences/workspaces.py:15
+#: xfspaces/preferences/workspaces.py:14
+msgid "Enable automatic workspaces"
+msgstr "Activar workspaces automáticos"
+
+#: xfspaces/preferences/workspaces.py:16
 msgid ""
 "The \"+\" of the switcher creates a workspace at the end (you can also drag "
 "a window onto it). When the ones at the end are left empty and you are not "
@@ -1835,52 +1833,31 @@ msgstr ""
 "una ventana hasta él). Cuando los del final quedan vacíos y no estás en "
 "ellos, se quitan después de unos segundos."
 
-#: xfspaces/preferences/workspaces.py:26
-msgid "Fixed workspaces"
-msgstr "Workspaces fijos"
-
-#: xfspaces/preferences/workspaces.py:36
-msgid ""
-"The first ones (like HOME and WORK) are never added or removed; the "
-"automatic ones come after them. Only empty workspaces at the end are "
-"removed: one left empty in between stays until the ones after it are empty "
-"too."
-msgstr ""
-"Los primeros (como CASA y TRABAJO) nunca se agregan ni se quitan; los "
-"automáticos van después. Solo se quitan los vacíos del final: uno que queda "
-"vacío en medio se mantiene hasta que los que siguen también estén vacíos."
-
-#: xfspaces/preferences/workspaces.py:41
+#: xfspaces/preferences/workspaces.py:20
 msgid ""
 "A workspace counts as used while it has windows (also minimized ones, not "
 "those always visible), its own desktop icons, or an application launched "
-"from it that is still loading. To add or remove workspaces by hand, turn "
-"this off first: otherwise xfspaces adjusts them again."
+"from it that is still loading."
 msgstr ""
-"Un workspace cuenta como usado mientras tiene ventanas (también minimizadas; "
+"Un workspace cuenta como usado mientras tiene ventanas (también minimizadas, "
 "no las siempre visibles), íconos propios en el escritorio, o una aplicación "
-"lanzada desde él que todavía está cargando. Para agregar o quitar workspaces "
-"a mano, desactiva esto primero: si no, xfspaces vuelve a ajustarlos."
+"lanzada desde él que todavía está cargando."
 
-#: xfspaces/preferences/workspaces.py:48
-msgid "When switching"
-msgstr "Al cambiar"
+#: xfspaces/preferences/workspaces.py:25
+msgid "Show the workspace name on screen when switching"
+msgstr "Al cambiar de workspace, mostrar el nombre en pantalla"
 
-#: xfspaces/preferences/workspaces.py:49
-msgid "Show the workspace name on screen"
-msgstr "Mostrar el nombre del workspace en pantalla"
-
-#: xfspaces/preferences/workspaces.py:51
+#: xfspaces/preferences/workspaces.py:27
 msgid ""
 "For a moment, in the middle of the screen, with a dot for each workspace."
 msgstr ""
 "Un momento, en el centro de la pantalla, con un punto por cada workspace."
 
-#: xfspaces/preferences/workspaces.py:53
+#: xfspaces/preferences/workspaces.py:29
 msgid "Full screen windows go to their own workspace"
 msgstr "Las ventanas a pantalla completa van a su propio workspace"
 
-#: xfspaces/preferences/workspaces.py:55
+#: xfspaces/preferences/workspaces.py:31
 msgid ""
 "Like on macOS: a window that goes full screen moves to an empty workspace at "
 "the end, and you go with it; when it leaves full screen, it comes back. If "
@@ -1890,15 +1867,11 @@ msgstr ""
 "vacío al final, y tú con ella; al salir de pantalla completa, vuelve. Si "
 "estaba sola en su workspace, se queda ahí."
 
-#: xfspaces/preferences/workspaces.py:61
-msgid "Active window"
-msgstr "Ventana activa"
-
-#: xfspaces/preferences/workspaces.py:62
+#: xfspaces/preferences/workspaces.py:35
 msgid "Remember the active window of each workspace"
 msgstr "Recordar la ventana activa de cada workspace"
 
-#: xfspaces/preferences/workspaces.py:64
+#: xfspaces/preferences/workspaces.py:37
 msgid ""
 "When you return to a workspace, the window you were using there gets the "
 "focus back and comes to the front, even if you activated an always visible "
@@ -1908,7 +1881,114 @@ msgstr ""
 "al frente, aunque mientras tanto hayas activado una ventana siempre visible "
 "en otro workspace."
 
-#: xfspaces/renumber.py:234
+#: xfspaces/preferences/wslist.py:56
+#, python-brace-format
+msgid "{n} window"
+msgid_plural "{n} windows"
+msgstr[0] "{n} ventana"
+msgstr[1] "{n} ventanas"
+
+#: xfspaces/preferences/wslist.py:59
+#, python-brace-format
+msgid "opens {apps}"
+msgstr "abre {apps}"
+
+#: xfspaces/preferences/wslist.py:61
+msgid "fixed wallpaper"
+msgstr "fondo fijo"
+
+#: xfspaces/preferences/wslist.py:65
+#, python-brace-format
+msgid "{n} desktop icon"
+msgid_plural "{n} desktop icons"
+msgstr[0] "{n} ícono del escritorio"
+msgstr[1] "{n} íconos del escritorio"
+
+#: xfspaces/preferences/wslist.py:67
+msgid "actions"
+msgstr "acciones"
+
+#: xfspaces/preferences/wslist.py:68
+msgid "Empty"
+msgstr "Vacío"
+
+#: xfspaces/preferences/wslist.py:83
+msgid "Your workspaces"
+msgstr "Tus workspaces"
+
+#: xfspaces/preferences/wslist.py:86
+msgid ""
+"Click a name to change it. Adding, removing or moving a workspace carries "
+"its windows, wallpaper, desktop icons, applications and actions with it; you "
+"can also drag it by its handle."
+msgstr ""
+"Haz clic en un nombre para cambiarlo. Al agregar, quitar o mover un "
+"workspace, se lleva sus ventanas, su fondo, sus íconos del escritorio, sus "
+"aplicaciones y sus acciones; también puedes arrastrarlo por su asa."
+
+#: xfspaces/preferences/wslist.py:115
+msgid "Move up"
+msgstr "Subir"
+
+#: xfspaces/preferences/wslist.py:116
+msgid "Move down"
+msgstr "Bajar"
+
+#: xfspaces/preferences/wslist.py:123
+msgid "XFCE options…"
+msgstr "Opciones de XFCE…"
+
+#: xfspaces/preferences/wslist.py:124
+msgid "The XFCE workspace settings, for the margins"
+msgstr "La configuración de espacios de trabajo de XFCE, para los márgenes"
+
+#: xfspaces/preferences/wslist.py:216
+msgid "Drag to change the order"
+msgstr "Arrastra para cambiar el orden"
+
+#: xfspaces/preferences/wslist.py:257
+msgid "Automatic: they come and go on their own"
+msgstr "Automáticos: aparecen y desaparecen solos"
+
+#: xfspaces/preferences/wslist.py:261
+msgid ""
+"The fixed ones (like HOME and WORK) are at the top of the list and are never "
+"added or removed; the automatic ones come after them. Select one and use "
+"\"Keep as fixed\" or \"Make automatic\" to change where the line goes. Only "
+"empty workspaces at the end are removed: one left empty in between stays "
+"until the ones after it are empty too."
+msgstr ""
+"Los fijos (como CASA y TRABAJO) van arriba en la lista y nunca se agregan ni "
+"se quitan; los automáticos vienen después. Elige uno y usa «Dejar fijo» o "
+"«Dejar automático» para cambiar dónde va la línea. Solo se quitan los "
+"workspaces vacíos del final: uno que queda vacío en medio sigue ahí hasta "
+"que los de después también estén vacíos."
+
+#: xfspaces/preferences/wslist.py:289
+msgid "Keep as fixed"
+msgstr "Dejar fijo"
+
+#: xfspaces/preferences/wslist.py:291
+msgid "It stays even when empty, like the ones above"
+msgstr "Se queda aunque esté vacío, como los de arriba"
+
+#: xfspaces/preferences/wslist.py:293
+msgid "It stays even when empty, along with the automatic ones before it"
+msgstr "Se queda aunque esté vacío, junto con los automáticos de antes"
+
+#: xfspaces/preferences/wslist.py:296
+msgid "Make automatic"
+msgstr "Dejar automático"
+
+#: xfspaces/preferences/wslist.py:298
+msgid ""
+"Only the last fixed one can become automatic; if it is empty, it is removed "
+"when you leave it"
+msgstr ""
+"Solo el último fijo puede volverse automático; si está vacío, se quita "
+"cuando sales de él"
+
+#: xfspaces/renumber.py:235
 msgid "resuming an interrupted workspace renumbering"
 msgstr "retomando un cambio de numeración de workspaces que quedó a medias"
 
@@ -2267,7 +2347,7 @@ msgstr "%s: siempre visible, en todos los workspaces"
 msgid "New workspace"
 msgstr "Workspace nuevo"
 
-#: panel-plugin/status.c:196 panel-plugin/xfspaces-plugin.c:130
+#: panel-plugin/status.c:196 panel-plugin/xfspaces-plugin.c:122
 msgid "The xfspaces program was not found. Install it with install.sh."
 msgstr "No encuentro el programa xfspaces. Instálalo con install.sh."
 
@@ -2275,15 +2355,11 @@ msgstr "No encuentro el programa xfspaces. Instálalo con install.sh."
 msgid "Could not open the xfspaces menu"
 msgstr "No se pudo abrir el menú de xfspaces"
 
-#: panel-plugin/xfspaces-plugin.c:78
-msgid "Could not open the workspace settings"
-msgstr "No se pudo abrir la configuración de los workspaces"
-
-#: panel-plugin/xfspaces-plugin.c:132 panel-plugin/xfspaces-plugin.c:142
+#: panel-plugin/xfspaces-plugin.c:124 panel-plugin/xfspaces-plugin.c:134
 msgid "Could not open the xfspaces properties"
 msgstr "No se pudo abrir las propiedades de xfspaces"
 
-#: panel-plugin/xfspaces-plugin.c:257
+#: panel-plugin/xfspaces-plugin.c:264
 msgid "xfspaces: X11 only"
 msgstr "xfspaces: solo X11"
 
@@ -2381,6 +2457,84 @@ msgid "Done. Turn it on/off in Session and Startup → Application Autostart."
 msgstr ""
 "Listo. Actívalo/desactívalo en Sesión e inicio → Autoarranque de "
 "aplicaciones."
+
+#~ msgid "Switcher style"
+#~ msgstr "Estilo del selector"
+
+#~ msgid "The system one"
+#~ msgstr "El del sistema"
+
+#~ msgid "Custom"
+#~ msgstr "Personalizado"
+
+#~ msgid ""
+#~ "It applies to the buttons, the single button and the miniatures. In the "
+#~ "miniatures, a background with transparency tints the wallpaper."
+#~ msgstr ""
+#~ "Se aplica a los botones, al botón único y a las miniaturas. En las "
+#~ "miniaturas, un fondo con transparencia tiñe el fondo de pantalla."
+
+#~ msgid "Could not open the workspace settings"
+#~ msgstr "No se pudo abrir la configuración de los workspaces"
+
+#, python-brace-format
+#~ msgid ""
+#~ "Some names are long or end in a number, like «{name}». If they do not fit "
+#~ "in the miniature they are shortened or only the workspace number is "
+#~ "shown. Short names that differ from the start, like HOME or WORK, read "
+#~ "better; change them in «Workspace settings…»."
+#~ msgstr ""
+#~ "Hay nombres largos o que terminan en número, como «{name}». Si no caben "
+#~ "en la miniatura se acortan o se muestra solo el número del workspace. Se "
+#~ "leen mejor nombres cortos y distintos desde el comienzo, como CASA o "
+#~ "TRABAJO; se cambian en «Configuración de los workspaces…»."
+
+#~ msgid "Workspace settings…"
+#~ msgstr "Configuración de los workspaces…"
+
+#~ msgid "General"
+#~ msgstr "General"
+
+#~ msgid "Workspace switcher"
+#~ msgstr "Selector de workspaces"
+
+#~ msgid "Style"
+#~ msgstr "Estilo"
+
+#~ msgid "When switching"
+#~ msgstr "Al cambiar"
+
+#~ msgid "Show the workspace name on screen"
+#~ msgstr "Mostrar el nombre del workspace en pantalla"
+
+#~ msgid "Active window"
+#~ msgstr "Ventana activa"
+
+#~ msgid "Fixed workspaces"
+#~ msgstr "Workspaces fijos"
+
+#~ msgid ""
+#~ "The first ones (like HOME and WORK) are never added or removed; the "
+#~ "automatic ones come after them. Only empty workspaces at the end are "
+#~ "removed: one left empty in between stays until the ones after it are "
+#~ "empty too."
+#~ msgstr ""
+#~ "Los primeros (como CASA y TRABAJO) nunca se agregan ni se quitan; los "
+#~ "automáticos van después. Solo se quitan los vacíos del final: uno que "
+#~ "queda vacío en medio se mantiene hasta que los que siguen también estén "
+#~ "vacíos."
+
+#~ msgid ""
+#~ "A workspace counts as used while it has windows (also minimized ones, not "
+#~ "those always visible), its own desktop icons, or an application launched "
+#~ "from it that is still loading. To add or remove workspaces by hand, turn "
+#~ "this off first: otherwise xfspaces adjusts them again."
+#~ msgstr ""
+#~ "Un workspace cuenta como usado mientras tiene ventanas (también "
+#~ "minimizadas; no las siempre visibles), íconos propios en el escritorio, o "
+#~ "una aplicación lanzada desde él que todavía está cargando. Para agregar o "
+#~ "quitar workspaces a mano, desactiva esto primero: si no, xfspaces vuelve "
+#~ "a ajustarlos."
 
 #~ msgid ""
 #~ "Opens applications on their workspace and manages wallpapers and icons."

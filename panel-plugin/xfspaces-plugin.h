@@ -22,7 +22,6 @@
 #include <libwnck/libwnck.h>
 
 #define PANEL_CHANNEL        "xfce4-panel"
-#define WORKSPACE_SETTINGS   "xfwm4-workspace-settings"
 /* donde se cambian los atajos: los del gestor de ventanas y los de comandos */
 #define SHORTCUTS_XFWM4      "xfwm4-settings"
 #define SHORTCUTS_COMMANDS   "xfce4-keyboard-settings"

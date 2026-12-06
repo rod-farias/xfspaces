@@ -18,6 +18,7 @@ Mejoras de workspaces para XFCE, sin modificar XFCE: un pequeño daemon que agre
 - **El nombre del workspace en pantalla.** Al cambiar, el nombre del workspace al que llegas, un momento en el centro de la pantalla.
 - **Pantalla completa en su propio workspace.** Como en macOS: una ventana que pasa a pantalla completa se va a un workspace vacío, y vuelve al salir de pantalla completa.
 - **Quitar un workspace del medio.** XFCE solo puede quitar el último. xfspaces quita cualquiera: sus ventanas y sus íconos del escritorio pasan al anterior, y los que siguen suben un lugar con todo lo suyo (nombres, fondos, íconos, aplicaciones asignadas, acciones). También **agrega uno en el medio**, después del actual, y los que siguen bajan un lugar con lo suyo.
+- **Una lista de tus workspaces** en *Propiedades → Workspaces*, como la de XFCE pero mejor: les cambias el nombre, agregas, quitas y reordenas cualquiera (con botones o arrastrando), ves qué tiene cada uno, y funciona junto con los workspaces automáticos.
 - **Reordenar workspaces arrastrándolos** en el selector, con todo lo suyo. XFCE no puede hacerlo.
 - **Guardar un workspace para después.** Como *Guardar escritorio para más tarde* de ChromeOS: se anotan sus aplicaciones y se cierran sus ventanas; después se vuelven a abrir en un workspace vacío.
 - **La ventana activa de cada workspace.** Al volver a un workspace, la ventana que usabas ahí recupera el foco, aunque mientras tanto hayas activado en otro una ventana siempre visible (que si no quedaría encima, tapándola).
@@ -79,19 +80,19 @@ Las mismas opciones, y las del selector, están en **Propiedades** (clic derecho
 
 Un selector de workspaces como el *Selector de áreas de trabajo* de XFCE: un clic cambia de workspace y la rueda del mouse los recorre. Agrégalo con `./install.sh --panel` o en *Panel → Añadir nuevos elementos… → xfspaces*. Al agregarlo copia la configuración del selector de XFCE que ya tengas, así que se ve igual desde el principio.
 
-A su izquierda, el ícono de xfspaces (cuatro workspaces, el activo relleno) muestra el estado: del color del texto del panel si está activo, atenuado si está en pausa. Se puede ocultar en *Propiedades → General*, salvo si también ocultas el selector: entonces el ícono es todo el plugin.
+A su izquierda, el ícono de xfspaces (cuatro workspaces, el activo relleno) muestra el estado: del color del texto del panel si está activo, atenuado si está en pausa. Se puede ocultar en *Propiedades → Selector*, salvo si también ocultas el selector: entonces el ícono es todo el plugin.
 
 ### El ícono en la bandeja de estado
 
-El ícono de xfspaces también puede ir en la bandeja de estado del panel (el *Complemento de bandeja de estado*, donde están los íconos de la red y el volumen), con o sin el plugin del panel. Actívalo en *Propiedades → General → Mostrar el ícono en la bandeja de estado* o con `xfspaces tray on`. Un clic abre el menú de xfspaces y el clic del medio pausa o reanuda xfspaces; el ícono muestra cuál (el workspace activo relleno, o los cuatro vacíos en pausa). Es un pequeño proceso aparte (`xfspaces tray`) con su propia entrada de Autoarranque, así que también parte con la sesión. Necesita el paquete `gir1.2-ayatanaappindicator3-0.1`.
+El ícono de xfspaces también puede ir en la bandeja de estado del panel (el *Complemento de bandeja de estado*, donde están los íconos de la red y el volumen), con o sin el plugin del panel. Actívalo en *Propiedades → Sistema → Mostrar el ícono en la bandeja de estado* o con `xfspaces tray on`. Un clic abre el menú de xfspaces y el clic del medio pausa o reanuda xfspaces; el ícono muestra cuál (el workspace activo relleno, o los cuatro vacíos en pausa). Es un pequeño proceso aparte (`xfspaces tray`) con su propia entrada de Autoarranque, así que también parte con la sesión. Necesita el paquete `gir1.2-ayatanaappindicator3-0.1`.
 
 Los dos íconos son independientes: *Mostrar el ícono junto al selector* (el del plugin) y *Mostrar el ícono en la bandeja de estado*.
 
-El menú del plugin (clic derecho en el plugin; en la vista de íconos, fuera de los íconos) tiene, si haces clic derecho en un workspace, **Agregar un workspace después de «NOMBRE»** y **Quitar «NOMBRE»…** (ver [Quitar un workspace del medio](#quitar-un-workspace-del-medio); también están en el menú de cada ícono), y además **Propiedades**, **Atajos de workspaces** (ver abajo) y **Configuración de los workspaces…**, que abre la configuración de XFCE para agregar, quitar o renombrar workspaces.
+El menú del plugin (clic derecho en el plugin; en la vista de íconos, fuera de los íconos) tiene, si haces clic derecho en un workspace, **Agregar un workspace después de «NOMBRE»** y **Quitar «NOMBRE»…** (ver [Quitar un workspace del medio](#quitar-un-workspace-del-medio); también están en el menú de cada ícono), y además **Propiedades**, **Atajos de workspaces** (ver abajo) y **Configuración de los workspaces…**, que abre *Propiedades → Workspaces* para agregar, quitar, renombrar u ordenar los workspaces.
 
 #### Vistas
 
-Se elige en *Propiedades → General → Apariencia*:
+Se elige en *Propiedades → Selector → Apariencia*:
 
 | Vista | Qué muestra | Opciones propias |
 |---|---|---|
@@ -130,8 +131,8 @@ Si un nombre no cabe (en un panel vertical, con ancho fijo, en una miniatura), s
 
 | Pestaña | Qué tiene |
 |---|---|
-| **General** | xfspaces activo o en pausa, iniciarlo con la sesión, y el selector: mostrarlo, la vista y sus opciones, el ícono de xfspaces junto al selector y en la bandeja de estado |
-| **Estilo** | Los colores y la letra del selector |
+| **Selector** | El selector (solo con el plugin del panel): mostrarlo, la vista y sus opciones, el ícono de xfspaces a su lado, y abajo, sus colores y su letra |
+| **Sistema** | xfspaces activo o en pausa, iniciarlo con la sesión, y el ícono de xfspaces en la bandeja de estado |
 | **Aplicaciones** | El workspace de cada aplicación y abrir donde se lanzó (ver abajo) |
 | **Fondos** | Los fondos por workspace |
 | **Íconos** | Los íconos del escritorio por workspace |
@@ -256,7 +257,7 @@ Desde entonces, el selector muestra un **"+"** después del último workspace. N
 
 | Quieres…                                   | Haz esto                                                    |
 |--------------------------------------------|-------------------------------------------------------------|
-| Cambiar cuántos son fijos                  | *Propiedades → Workspaces → Workspaces fijos*, o `xfspaces auto fixed N` |
+| Cambiar cuántos son fijos                  | En la lista de *Propiedades → Workspaces*, *Dejar fijo* o *Dejar automático*; o `xfspaces auto fixed N` |
 | Ir a un workspace nuevo                    | Clic en el "+", menú de xfspaces → *Ir a un workspace vacío*, o `xfspaces new` |
 | Llevar la ventana activa a un workspace nuevo | `xfspaces new --move` (para un atajo de teclado)         |
 | Dejar de usarlos                           | Desmarca *Activado*, o `xfspaces auto off`: los workspaces que haya se quedan |
@@ -266,7 +267,7 @@ Detalles:
 - **Un workspace cuenta como usado** mientras tiene ventanas (también minimizadas; no las siempre visibles), íconos propios en el escritorio (con los íconos por workspace activados) o una aplicación lanzada desde él que todavía está cargando.
 - **Solo se quitan los vacíos del final.** Uno que queda vacío en medio se mantiene hasta que los que siguen también estén vacíos. Así ningún workspace cambia de número, y su fondo, sus íconos y sus aplicaciones asignadas quedan donde estaban.
 - **Los workspaces nuevos se llaman con su número** ("4", "5"…), no "Área de trabajo 4". En el selector el "+" es angosto; con el botón único, va a su lado (y *+ Workspace nuevo* al final de su lista).
-- **Para agregar o quitar workspaces a mano** (en la configuración de workspaces de XFCE), desactívalos primero: si no, xfspaces vuelve a ajustarlos en unos segundos.
+- **Para agregar o quitar workspaces a mano**, usa la lista de *Propiedades → Workspaces*, que trabaja junto con los automáticos. En la configuración de workspaces de XFCE, desactívalos primero: si no, xfspaces vuelve a ajustarlos en unos segundos.
 - **Un workspace que se vuelve a crear conserva su fondo** de la última vez que existió, si tenía uno propio (xfdesktop lo guarda por número).
 - `xfspaces new` también funciona sin workspaces automáticos: va al último workspace si está vacío, o agrega uno. Con ellos, siempre usa uno después de los fijos.
 
@@ -302,9 +303,19 @@ Desde el menú de xfspaces (*Este workspace → Guardar este workspace y cerrar 
 - Cerrar una ventana es como cerrarla tú: una aplicación con cambios sin guardar pregunta.
 - `xfspaces saved` los muestra; `xfspaces saved forget NOMBRE` olvida uno. Se guardan en `~/.config/xfspaces/saved.json`. El nombre es el del workspace (o `--name NOMBRE`); `--keep-open` guarda sin cerrar.
 
+### Tus workspaces (la lista)
+
+*Propiedades → Workspaces → Tus workspaces* reemplaza la configuración de workspaces de XFCE (*Configuración → Espacios de trabajo*), que solo agrega o quita al final y no los ordena:
+
+- **Cada fila** muestra el número y el nombre, que cambias con un clic, y debajo lo que tiene: ventanas, aplicaciones que abren ahí, fondo fijo, íconos del escritorio y acciones.
+- **Los botones** agregan uno después del elegido, lo quitan (con confirmación) o lo suben y bajan. También puedes arrastrarlo por su asa. Cada uno se lleva lo suyo, como se explica abajo.
+- **Con los workspaces automáticos,** los fijos van arriba y los automáticos debajo de una línea, sin botones: aparecen y desaparecen solos. *Dejar fijo* (en un automático) y *Dejar automático* (en el último fijo) cambian dónde va la línea.
+- **La lista se actualiza sola** si cambias algo desde el selector, el menú, la terminal o la configuración de XFCE.
+- *Opciones de XFCE…* abre la configuración de XFCE, para los márgenes.
+
 ### Quitar un workspace del medio
 
-Desde el menú de xfspaces (*Este workspace → Quitar este workspace…*, que pide confirmación), con clic derecho sobre él en el selector (*Quitar «NOMBRE»…*) o con `xfspaces remove` (el actual) o `xfspaces remove WS`. XFCE solo quita el último workspace; xfspaces quita cualquiera:
+Desde la lista de *Propiedades → Workspaces*, el menú de xfspaces (*Este workspace → Quitar este workspace…*, que pide confirmación), con clic derecho sobre él en el selector (*Quitar «NOMBRE»…*) o con `xfspaces remove` (el actual) o `xfspaces remove WS`. XFCE solo quita el último workspace; xfspaces quita cualquiera:
 
 - **Sus ventanas y sus íconos del escritorio** pasan al workspace anterior (al siguiente, si es el primero), y vas a él si estabas en el quitado.
 - **Los workspaces que siguen suben un lugar** con todo lo que xfspaces y XFCE guardan por número: sus ventanas, nombres, fondos, íconos del escritorio, aplicaciones asignadas, acciones y fondos fijos o intercalados. Con los workspaces automáticos, si era uno fijo, queda uno fijo menos.
@@ -312,7 +323,7 @@ Desde el menú de xfspaces (*Este workspace → Quitar este workspace…*, que p
 - **Los atajos van por número:** "ir al workspace 3" lleva después al que quede tercero.
 - xfspaces se pausa un momento mientras lo hace (para que nada reaccione a los cambios a medias) y vuelve a arrancar. Si se corta a la mitad (se cierra la sesión, se apaga el computador), se termina la próxima vez que arranque xfspaces: el plan queda en `~/.local/state/xfspaces/renumber.json`.
 
-**Agregar un workspace en el medio** funciona igual: *Este workspace → Agregar un workspace después de este* en el menú de xfspaces, *Agregar un workspace después de «NOMBRE»* con clic derecho sobre uno en el selector, `xfspaces insert` (después del actual) o `xfspaces insert WS`. El workspace nuevo queda vacío y se llama con su número; los que siguen bajan un lugar con todo lo suyo. Con los workspaces automáticos, si se agrega entre los fijos, queda uno fijo más.
+**Agregar un workspace en el medio** funciona igual: *Este workspace → Agregar un workspace después de este* en el menú de xfspaces, *Agregar un workspace después de «NOMBRE»* con clic derecho sobre uno en el selector, `xfspaces insert` (después del actual) o `xfspaces insert WS`. El workspace nuevo queda vacío y se llama con su número; los que siguen bajan un lugar con todo lo suyo. Con los workspaces automáticos, si se agrega entre los fijos o justo después del último, queda uno fijo más.
 
 ### Reordenar workspaces
 
@@ -354,8 +365,8 @@ Detalles:
 
 ### Activar o desactivar xfspaces
 
-- **De forma permanente:** *Propiedades → General → Iniciar xfspaces al iniciar sesión*, `xfspaces autostart on|off`, o la casilla **"xfspaces"** de *Configuración → Sesión e inicio → Autoarranque de aplicaciones* (las tres son la misma opción). El cambio rige desde el próximo inicio de sesión. Sin ella, xfspaces empieza en pausa: el plugin del panel sigue funcionando como selector, y *Reanudar* en el menú de xfspaces inicia lo demás.
-- **Solo en esta sesión:** *Pausar* en el menú de xfspaces, el botón *Pausar* / *Reanudar* de *Propiedades → General* (que también dice si xfspaces está activo), el clic del medio en el ícono de la bandeja, o `xfspaces stop` y `xfspaces start`. En pausa, las ventanas no se mueven a su workspace y no cambian los fondos, los íconos del escritorio, las acciones ni los workspaces automáticos; el selector sigue funcionando.
+- **De forma permanente:** *Propiedades → Sistema → Iniciar xfspaces al iniciar sesión*, `xfspaces autostart on|off`, o la casilla **"xfspaces"** de *Configuración → Sesión e inicio → Autoarranque de aplicaciones* (las tres son la misma opción). El cambio rige desde el próximo inicio de sesión. Sin ella, xfspaces empieza en pausa: el plugin del panel sigue funcionando como selector, y *Reanudar* en el menú de xfspaces inicia lo demás.
+- **Solo en esta sesión:** *Pausar* en el menú de xfspaces, el botón *Pausar* / *Reanudar* de *Propiedades → Sistema* (que también dice si xfspaces está activo), el clic del medio en el ícono de la bandeja, o `xfspaces stop` y `xfspaces start`. En pausa, las ventanas no se mueven a su workspace y no cambian los fondos, los íconos del escritorio, las acciones ni los workspaces automáticos; el selector sigue funcionando.
 - **Una característica:** en el menú de xfspaces o en Propiedades, o con `xfspaces assign on|off`, `xfspaces launch on|off`, `xfspaces wallpaper off`, `xfspaces icons on|off` y `xfspaces auto on|off`.
 
 ### Comandos
@@ -487,6 +498,7 @@ En [tests/](tests/):
 - `test-remove.py`: quitar un workspace del medio. Agrega tres workspaces al final con ventanas de prueba, fondos en un canal xfconf de prueba, carpetas de íconos falsas y configuración aislada, y quita el del medio; el cambio se corta a propósito a la mitad y lo retoma el daemon aislado. Tus workspaces no se tocan; tu daemon se pausa durante la prueba y se vuelve a iniciar al final.
 - `test-insert.py`: agregar un workspace en el medio, igual que `test-remove.py` (tres workspaces agregados al final, uno nuevo insertado después del primero de ellos, cortado a la mitad y retomado). Tus workspaces no se tocan.
 - `test-reorder.py`: reordenar workspaces, igual que `test-remove.py` (tres workspaces agregados al final, el último llevado al lugar del primero). Tus workspaces no se tocan.
+- `test-workspace-list.py`: la lista de *Propiedades → Workspaces*, en el escritorio real (tres workspaces agregados al final): cambiar un nombre, subir, agregar, quitar y reordenar desde la lista, y, con los workspaces automáticos, la línea entre fijos y automáticos y *Dejar fijo* / *Dejar automático*. Tus workspaces no se tocan.
 - `test-shortcuts.py`: poner, cambiar y quitar los atajos de los comandos de xfspaces, desde el código y desde Propiedades (con eventos de teclado sintéticos de GTK), en un canal xfconf de prueba (tus atajos no se tocan).
 - `test-fullscreen.py`: la pantalla completa en su propio workspace, con un daemon aislado y ventanas propias. **Agrega y quita un workspace al final.** Tu daemon se pausa durante la prueba y se vuelve a iniciar al final, que deja la cantidad de workspaces, sus nombres y el activo como estaban.
 - `test-save.py`: guardar y restaurar un workspace, con ventanas propias (un `.desktop` de prueba en un `XDG_DATA_HOME` propio, y una que se reconoce por su comando). Trabaja en el último workspace si está vacío, o en uno nuevo al final que después quita. Tu daemon se pausa durante la prueba y se vuelve a iniciar al final.

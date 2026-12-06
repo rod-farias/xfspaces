@@ -4,9 +4,21 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+### Added
+
+- *Properties → Workspaces → Your workspaces*: a list of the workspaces that replaces XFCE's workspace settings. Rename one with a click, add one after it, remove it (with confirmation), move it up or down or drag it by its handle; each one carries its windows, wallpaper, desktop icons, applications and actions. Each row also says what the workspace has. With automatic workspaces, the fixed ones are on top and the automatic ones below a line; *Keep as fixed* and *Make automatic* replace the *Fixed workspaces* number. The list follows changes made anywhere else.
+
 ### Changed
 
-- *Properties → General*: the *Active* switch is now a status line ("xfspaces is active" / "is paused") with a *Pause* / *Resume* button, since pausing is not a saved setting. It follows the daemon, so it is right even if you pause or resume from the menu, the tray or `xfspaces toggle` while Properties is open.
+- With automatic workspaces, adding a workspace right after the last fixed one (`xfspaces insert`, the menus) now makes it fixed too, instead of an empty automatic one that would soon be removed.
+
+- *Properties → System*: the *Active* switch is now a status line ("xfspaces is active" / "is paused") with a *Pause* / *Resume* button, since pausing is not a saved setting. It follows the daemon, so it is right even if you pause or resume from the menu, the tray or `xfspaces toggle` while Properties is open.
+
+- Properties: the *General* tab is split in two. *Switcher* (the first tab, only with the panel plugin) has the switcher options and, below them, the colors and font that were in the *Style* tab, which is gone. *System* has xfspaces active or paused, starting it with the session and the icon in the status tray.
+
+- *Properties → Switcher*: the options shared by every view (separators, the mouse wheel, going back to the first, attention, the icon next to the switcher) come first, right after *Show the workspace switcher*. A line separates them from the view options, which start with *Appearance* (in bold), followed by *Show the workspace name* (on and disabled, instead of hidden, in the views that always show it) and *Show the workspace number*. The *System* / *Custom* choice of the style is now a *Custom style* switch. The explanations are tooltips now: the notes about names and rows that do not fit are an icon next to their option. The *Workspace settings…* button is gone (the workspaces are managed in *Properties → Workspaces*).
+
+- Panel plugin: *Workspace settings…* in the plugin menu and in each icon's menu now opens *Properties → Workspaces* instead of XFCE's workspace settings. If Properties is already open, it switches to that tab.
 
 ## [0.8] - 2026-12-06
 
