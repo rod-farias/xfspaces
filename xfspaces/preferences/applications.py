@@ -31,44 +31,34 @@ def build(nb, base, names):
     f = load_features()
     box = page(nb, _("Applications"))
     box.pack_start(heading(_("Application workspaces")), False, False, 0)
-    box.pack_start(label(_("Each application in the list opens on its workspace, even if "
-                           "you launch it from another one or it starts on its own at "
-                           "login, or always visible, on all workspaces. The workspace can "
-                           "also be chosen by right-clicking an icon in the switcher (icons "
-                           "view). Checking «Always on Visible Workspace» in a window's "
-                           "menu applies only to that window."), dim=True, wrap=True),
-                   False, False, 0)
-    switch_row(box, _("Enabled"), f["assign"], lambda on: set_feature("assign", on))
+    switch_row(box, _("Enabled"), f["assign"], lambda on: set_feature("assign", on),
+               _("Each application in the list opens on its workspace, even if "
+                 "you launch it from another one or it starts on its own at "
+                 "login, or always visible, on all workspaces. The workspace can "
+                 "also be chosen by right-clicking an icon in the switcher (icons "
+                 "view). Checking «Always on Visible Workspace» in a window's "
+                 "menu applies only to that window."))
 
     # Solo la primera ventana: desmarcarlo lleva también las ventanas que abras
-    # a propósito en otro workspace; se pide confirmar y queda una advertencia.
+    # a propósito en otro workspace; se pide confirmar y queda una advertencia,
+    # un ícono junto al interruptor con el texto en el tooltip.
     first_row = Gtk.Box(spacing=12)
     first_row.pack_start(label(_("Only the first window of each application")),
                          True, True, 0)
-    first_row.set_tooltip_text(_("Always visible applications are so with all their "
-                                 "windows."))
+    first_row.set_tooltip_text("\n\n".join((
+        _("The application's next windows stay where you open them."),
+        _("Always visible applications are so with all their windows."))))
     first_only = Gtk.Switch(active=f["assign-first-only"], valign=Gtk.Align.CENTER)
     first_row.pack_end(first_only, False, False, 0)
-    box.pack_start(first_row, False, False, 0)
-    # marcado, la descripción; desmarcado, la advertencia en su lugar
-    first_desc = indented(label(
-        _("The application's next windows stay where you open them."),
-        dim=True, wrap=True))
-    first_desc.set_no_show_all(True)
-    first_desc.set_visible(f["assign-first-only"])
-    box.pack_start(first_desc, False, False, 0)
-    first_warning = Gtk.Box(spacing=6, margin_start=18)
-    first_warning.pack_start(Gtk.Image.new_from_icon_name(
-        "dialog-warning-symbolic", Gtk.IconSize.MENU), False, False, 0)
-    first_warning.pack_start(label(
+    first_warning = Gtk.Image.new_from_icon_name("dialog-warning-symbolic",
+                                                 Gtk.IconSize.MENU)
+    first_warning.set_tooltip_text(
         _("All windows of these applications go to their workspace, even those you "
-          "open on another one on purpose: it may cause unwanted window behavior."),
-        dim=True, wrap=True), True, True, 0)
+          "open on another one on purpose: it may cause unwanted window behavior."))
     first_warning.set_no_show_all(True)
-    first_warning.get_children()[0].show()
-    first_warning.get_children()[1].show()
     first_warning.set_visible(not f["assign-first-only"])
-    box.pack_start(first_warning, False, False, 0)
+    first_row.pack_end(first_warning, False, False, 0)
+    box.pack_start(first_row, False, False, 0)
     reverting = [False]
 
     def first_only_changed(w, _p):
@@ -95,19 +85,16 @@ def build(nb, base, names):
                 return
         set_feature("assign-first-only", w.get_active())
         first_warning.set_visible(not w.get_active())
-        first_desc.set_visible(w.get_active())
     first_only.connect("notify::active", first_only_changed)
     switch_row(box, _("Open where launched"), f["launch"],
-               lambda on: set_feature("launch", on))
-    box.pack_start(indented(label(
-        _("If you launch an application and switch workspaces while it loads, its window "
-          "opens on the workspace where you launched it (not the one you are viewing). "
-          "The applications in the list below go to their workspace."),
-        dim=True, wrap=True)), False, False, 0)
-    box.pack_start(indented(label(
-        _("It does not work with Flatpak applications, nor with a new window of an "
-          "application that was already open if you request it from a terminal."),
-        dim=True, wrap=True)), False, False, 0)
+               lambda on: set_feature("launch", on), "\n\n".join((
+                   _("If you launch an application and switch workspaces while it loads, "
+                     "its window opens on the workspace where you launched it (not the "
+                     "one you are viewing). The applications in the list below go to "
+                     "their workspace."),
+                   _("It does not work with Flatpak applications, nor with a new window "
+                     "of an application that was already open if you request it from a "
+                     "terminal."))))
 
     box.pack_start(heading(_("Applications")), False, False, 6)
     listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)

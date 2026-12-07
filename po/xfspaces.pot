@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 20:53-0300\n"
+"POT-Creation-Date: 2026-12-06 21:04-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -739,11 +739,11 @@ msgstr ""
 msgid "Configure shortcuts…"
 msgstr ""
 
-#: xfspaces/menu.py:89 xfspaces/preferences/system.py:37
+#: xfspaces/menu.py:89 xfspaces/preferences/system.py:35
 msgid "Pause"
 msgstr ""
 
-#: xfspaces/menu.py:89 xfspaces/preferences/system.py:37
+#: xfspaces/menu.py:89 xfspaces/preferences/system.py:35
 msgid "Resume"
 msgstr ""
 
@@ -752,12 +752,12 @@ msgid "Application workspaces"
 msgstr ""
 
 #: xfspaces/menu.py:95 xfspaces/menu.py:151 xfspaces/menu.py:175
-#: xfspaces/preferences/actions.py:25 xfspaces/preferences/applications.py:41
+#: xfspaces/preferences/actions.py:25 xfspaces/preferences/applications.py:34
 #: xfspaces/preferences/icons.py:34
 msgid "Enabled"
 msgstr ""
 
-#: xfspaces/menu.py:98 xfspaces/preferences/applications.py:100
+#: xfspaces/menu.py:98 xfspaces/preferences/applications.py:89
 msgid "Open where launched"
 msgstr ""
 
@@ -771,7 +771,7 @@ msgstr ""
 msgid "Forget {app} ({workspace})"
 msgstr ""
 
-#: xfspaces/menu.py:110 xfspaces/preferences/applications.py:114
+#: xfspaces/menu.py:110 xfspaces/preferences/applications.py:101
 msgid "None"
 msgstr ""
 
@@ -831,7 +831,7 @@ msgid ""
 msgstr ""
 
 #: xfspaces/menu.py:194 xfspaces/menu.py:228
-#: xfspaces/preferences/applications.py:86 xfspaces/preferences/shortcuts.py:23
+#: xfspaces/preferences/applications.py:76 xfspaces/preferences/shortcuts.py:23
 #: xfspaces/preferences/wslist.py:341
 msgid "_Cancel"
 msgstr ""
@@ -985,11 +985,11 @@ msgid ""
 msgstr ""
 
 #: xfspaces/preferences/applications.py:32
-#: xfspaces/preferences/applications.py:112
+#: xfspaces/preferences/applications.py:99
 msgid "Applications"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:34
+#: xfspaces/preferences/applications.py:35
 msgid ""
 "Each application in the list opens on its workspace, even if you launch it "
 "from another one or it starts on its own at login, or always visible, on all "
@@ -1002,65 +1002,65 @@ msgstr ""
 msgid "Only the first window of each application"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:48
-msgid "Always visible applications are so with all their windows."
-msgstr ""
-
-#: xfspaces/preferences/applications.py:55
+#: xfspaces/preferences/applications.py:49
 msgid "The application's next windows stay where you open them."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:64
+#: xfspaces/preferences/applications.py:50
+msgid "Always visible applications are so with all their windows."
+msgstr ""
+
+#: xfspaces/preferences/applications.py:56
 msgid ""
 "All windows of these applications go to their workspace, even those you open "
 "on another one on purpose: it may cause unwanted window behavior."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:81
+#: xfspaces/preferences/applications.py:71
 msgid "Unchecking this option may cause unwanted window behavior"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:83
+#: xfspaces/preferences/applications.py:73
 msgid ""
 "Each new window of the applications in the list will be moved to its "
 "workspace, even those you open on another one on purpose (for example, a "
 "second Firefox window)."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:87
+#: xfspaces/preferences/applications.py:77
 msgid "_Uncheck"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:103
+#: xfspaces/preferences/applications.py:91
 msgid ""
 "If you launch an application and switch workspaces while it loads, its "
 "window opens on the workspace where you launched it (not the one you are "
 "viewing). The applications in the list below go to their workspace."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:108
+#: xfspaces/preferences/applications.py:95
 msgid ""
 "It does not work with Flatpak applications, nor with a new window of an "
 "application that was already open if you request it from a terminal."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:125
+#: xfspaces/preferences/applications.py:112
 msgid "Always visible"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:142
+#: xfspaces/preferences/applications.py:129
 msgid "Forget"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:168
+#: xfspaces/preferences/applications.py:155
 msgid "Add"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:169
+#: xfspaces/preferences/applications.py:156
 msgid "Any title"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:171
+#: xfspaces/preferences/applications.py:158
 msgid ""
 "Only the windows whose title contains this text (upper or lower case does "
 "not matter), for example a web application that the browser opens with its "
@@ -1069,11 +1069,11 @@ msgid ""
 "often changes while it loads."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:176
+#: xfspaces/preferences/applications.py:163
 msgid "Open application:"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:180
+#: xfspaces/preferences/applications.py:167
 msgid "With the title:"
 msgstr ""
 
@@ -1446,44 +1446,44 @@ msgstr ""
 msgid "System"
 msgstr ""
 
-#: xfspaces/preferences/system.py:36
+#: xfspaces/preferences/system.py:34
 msgid "xfspaces is active"
 msgstr ""
 
-#: xfspaces/preferences/system.py:36
+#: xfspaces/preferences/system.py:34
 msgid "xfspaces is paused"
 msgstr ""
 
-#: xfspaces/preferences/system.py:39
+#: xfspaces/preferences/system.py:38
 msgid ""
 "It opens applications on their workspace and changes wallpapers, desktop "
 "icons and actions, along with the other options in these tabs. Pausing it "
 "stops all of that for a while; the switcher keeps working."
 msgstr ""
 
-#: xfspaces/preferences/system.py:42
+#: xfspaces/preferences/system.py:41
 msgid ""
 "Windows are not moved to their workspace, and wallpapers, desktop icons, "
 "actions and automatic workspaces do not change. The switcher keeps working. "
 "It starts again at the next login if it starts with the session."
 msgstr ""
 
-#: xfspaces/preferences/system.py:81
+#: xfspaces/preferences/system.py:80
 msgid "Start xfspaces when logging in"
 msgstr ""
 
-#: xfspaces/preferences/system.py:84
+#: xfspaces/preferences/system.py:83
 msgid ""
 "The same as the «xfspaces» entry in Settings → Session and Startup → "
 "Application Autostart. Without it, xfspaces starts paused: resume it from "
 "its menu when you want it."
 msgstr ""
 
-#: xfspaces/preferences/system.py:98
+#: xfspaces/preferences/system.py:97
 msgid "Show the icon in the status tray"
 msgstr ""
 
-#: xfspaces/preferences/system.py:104
+#: xfspaces/preferences/system.py:103
 #, python-brace-format
 msgid "Needs the package {package}."
 msgstr ""

@@ -20,6 +20,8 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 - Panel plugin: *Workspace settings…* in the plugin menu and in each icon's menu now opens *Properties → Workspaces* instead of XFCE's workspace settings. If Properties is already open, it switches to that tab.
 
+- *Properties → Applications*: the explanations are tooltips of their switches; the warning shown with *Only the first window of each application* off is an icon next to it.
+
 ### Fixed
 
 - The status tray icon is dimmed while xfspaces is paused, like the icon of the panel plugin, instead of only changing its drawing.
