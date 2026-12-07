@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=xfspaces
+Comment=Workspace improvements for XFCE: application workspaces, per-workspace wallpapers and icons
+Comment[es]=Mejoras de workspaces para XFCE: workspace de cada aplicación, fondos e íconos por workspace
+Exec=@BIN@ daemon
+Icon=xfspaces
+Terminal=false
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true

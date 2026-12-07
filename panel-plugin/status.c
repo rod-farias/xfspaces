@@ -194,7 +194,7 @@ xfspaces_status_clicked (GtkButton *button,
       if (error == NULL)
         error = g_error_new_literal (G_SPAWN_ERROR, G_SPAWN_ERROR_NOENT,
                                      _("The xfspaces program was not found. "
-                                       "Install it with install.sh."));
+                                       "Install xfspaces again."));
       xfspaces_spawn_error (xs, _("Could not open the xfspaces menu"), error);
       g_error_free (error);
     }

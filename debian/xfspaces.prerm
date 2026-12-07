@@ -1,0 +1,8 @@
+#!/bin/sh
+# Lo que compiló el postinst no es parte del paquete: se borra antes.
+set -e
+if [ "$1" = remove ] || [ "$1" = upgrade ] || [ "$1" = deconfigure ]; then
+    find /usr/lib/xfspaces -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
+fi
+#DEBHELPER#
+exit 0

@@ -3,13 +3,15 @@
 Es la misma casilla «xfspaces» de Configuración → Sesión e inicio →
 Autoarranque de aplicaciones: XFCE la desmarca agregando Hidden=true a la
 entrada (sin borrarla), y aquí se hace igual, así ambos lugares coinciden.
-install.sh crea la entrada y respeta un Hidden=true que encuentre.
+install.sh crea la entrada y respeta un Hidden=true que encuentre. Con el
+paquete (.deb), la entrada es la del sistema (/etc/xdg/autostart): apagarlo
+deja una propia, copia de esa, con Hidden=true, que la tapa.
 """
 import os
 
 from . import APP
 from .i18n import _
-from .paths import DAEMON_AUTOSTART, program
+from .paths import DAEMON_AUTOSTART, SYSTEM_AUTOSTART_DIRS, program
 
 
 def _entry():
@@ -36,13 +38,29 @@ def _hidden(line):
     return key.strip() == "Hidden" and value.strip().lower() == "true"
 
 
+def _system_entry():
+    """El texto de la entrada del sistema (la del paquete), o None."""
+    for d in SYSTEM_AUTOSTART_DIRS:
+        try:
+            with open(os.path.join(d, os.path.basename(DAEMON_AUTOSTART)),
+                      encoding="utf-8") as f:
+                return f.read()
+        except (OSError, UnicodeDecodeError):
+            continue
+    return None
+
+
 def daemon_autostart():
-    """¿El daemon se inicia con la sesión?"""
+    """¿El daemon se inicia con la sesión? La entrada propia manda; sin
+    ella, la del sistema."""
     try:
         with open(DAEMON_AUTOSTART, encoding="utf-8") as f:
-            return not any(_hidden(line) for line in f)
+            text = f.read()
+    except FileNotFoundError:
+        text = _system_entry()
     except (OSError, UnicodeDecodeError):
         return False
+    return text is not None and not any(_hidden(line) for line in text.splitlines())
 
 
 def set_daemon_autostart(on):
@@ -52,9 +70,12 @@ def set_daemon_autostart(on):
         with open(DAEMON_AUTOSTART, encoding="utf-8") as f:
             text = f.read()
     except FileNotFoundError:
-        if not on:
+        system = _system_entry()
+        if system is None and not on:
             return
-        text = _entry()
+        if system is not None and on and not any(_hidden(line) for line in system.splitlines()):
+            return              # ya rige la del sistema
+        text = system or _entry()
     except UnicodeDecodeError:
         text = _entry()
     lines = [line for line in text.splitlines()

@@ -195,13 +195,19 @@ plugin_install() {
     old=$(cat "$HOME/.local/$libdir/xfce4/panel/plugins/libxfspaces.so" 2>/dev/null | md5sum)
     if [ -f "$PLUGIN_BUILD/build.ninja" ]; then
         meson setup --reconfigure "$PLUGIN_BUILD" "$SRC_DIR" --prefix="$HOME/.local" \
-            --libdir="$libdir" --buildtype=release >/dev/null
+            --libdir="$libdir" --buildtype=release -Dprogram=false >/dev/null
     else
         meson setup "$PLUGIN_BUILD" "$SRC_DIR" --prefix="$HOME/.local" \
-            --libdir="$libdir" --buildtype=release >/dev/null
+            --libdir="$libdir" --buildtype=release -Dprogram=false >/dev/null
     fi
+    # solo el plugin: el programa lo instala este script. Una carpeta de
+    # compilación anterior a la opción puede quedar con ella encendida.
+    meson configure "$PLUGIN_BUILD" -Dprogram=false >/dev/null
     ninja -C "$PLUGIN_BUILD" >/dev/null
     meson install -C "$PLUGIN_BUILD" --no-rebuild >/dev/null
+    # lo que dejó una compilación con la opción encendida (no lo lee nadie)
+    rm -f "$HOME/.local/etc/xdg/autostart/xfspaces.desktop"
+    rmdir -p "$HOME/.local/etc/xdg/autostart" 2>/dev/null || true
     new=$(md5sum < "$HOME/.local/$libdir/xfce4/panel/plugins/libxfspaces.so")
     if [ "$old" != "$new" ] && panel_running; then
         # El panel detecta plugins nuevos (y carga los cambiados) al reiniciar.
@@ -397,6 +403,41 @@ genmon_remove() {
     with_panel_stopped edit_remove $ids
     echo "$(eval_gettext 'The Generic Monitor icon of xfspaces was removed from the panel: the panel plugin replaces it (./install.sh --panel). Panel backup: $PANEL_BACKUP')"
 }
+
+# ¿Está instalado el paquete .deb de xfspaces (en /usr)?
+deb_installed() {
+    command -v dpkg-query >/dev/null &&
+        [ "$(dpkg-query -W -f '${db:Status-Status}' xfspaces 2>/dev/null)" = installed ]
+}
+
+if [ "${1:-}" = "--remove" ] && deb_installed; then
+    # Se pasa al paquete: se borra solo esta instalación. El plugin queda en
+    # el panel (el del paquete lo reemplaza), los íconos de cada workspace
+    # quedan donde están y el daemon del paquete sigue con ellos.
+    if [ -x "$BIN" ]; then in_session "$BIN" stop >/dev/null || true; fi
+    tray_stop
+    hidden=no
+    if autostart_hidden; then hidden=yes; fi
+    rm -f "$BIN" "$AUTOSTART" "$TRAY_AUTOSTART"
+    rm -rf "$LIB_DIR"
+    plugin_uninstall
+    locale_uninstall
+    icons_uninstall
+    rm -f "$LAUNCHER"
+    # rige la entrada de Autoarranque del paquete; si la tuya estaba apagada, sigue apagada
+    if [ "$hidden" = yes ]; then /usr/bin/xfspaces autostart off >/dev/null || true; fi
+    in_session /usr/bin/xfspaces start >/dev/null || true
+    if grep -q '"tray": true' "$APP_CONF/features.json" 2>/dev/null; then
+        in_session /usr/bin/xfspaces tray on >/dev/null || true
+    fi
+    echo "$(gettext "Removed the installation in ~/.local; the xfspaces package stays. Restart the panel (xfce4-panel -r) to load its plugin.")"
+    exit 0
+fi
+
+if [ "${1:-}" != "--remove" ] && deb_installed; then
+    echo "$(gettext "xfspaces is installed as a package (.deb). Use only one: update it with a newer package, or uninstall it (sudo apt remove xfspaces) before using install.sh.")" >&2
+    exit 1
+fi
 
 if [ "${1:-}" = "--remove" ]; then
     panel_remove

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 16:06-0300\n"
+"POT-Creation-Date: 2026-12-07 16:37-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,12 +18,12 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: xfspaces/autostart.py:84 xfspaces/commands/daemon.py:42
+#: xfspaces/autostart.py:105 xfspaces/commands/daemon.py:42
 #, python-brace-format
 msgid "Start with the session: {state}"
 msgstr ""
 
-#: xfspaces/autostart.py:85 xfspaces/commands/daemon.py:43
+#: xfspaces/autostart.py:106 xfspaces/commands/daemon.py:43
 #: xfspaces/commands/daemon.py:47 xfspaces/commands/daemon.py:48
 #: xfspaces/commands/daemon.py:53 xfspaces/commands/daemon.py:56
 #: xfspaces/commands/daemon.py:58 xfspaces/commands/features.py:45
@@ -34,7 +34,7 @@ msgstr ""
 msgid "on"
 msgstr ""
 
-#: xfspaces/autostart.py:85 xfspaces/commands/daemon.py:43
+#: xfspaces/autostart.py:106 xfspaces/commands/daemon.py:43
 #: xfspaces/commands/daemon.py:47 xfspaces/commands/daemon.py:48
 #: xfspaces/commands/daemon.py:53 xfspaces/commands/daemon.py:56
 #: xfspaces/commands/daemon.py:58 xfspaces/commands/features.py:45
@@ -2203,19 +2203,19 @@ msgstr ""
 msgid "New workspace"
 msgstr ""
 
-#: panel-plugin/status.c:196 panel-plugin/xfspaces-plugin.c:122
-msgid "The xfspaces program was not found. Install it with install.sh."
+#: panel-plugin/status.c:196 panel-plugin/xfspaces-plugin.c:132
+msgid "The xfspaces program was not found. Install xfspaces again."
 msgstr ""
 
 #: panel-plugin/status.c:198
 msgid "Could not open the xfspaces menu"
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:124 panel-plugin/xfspaces-plugin.c:134
+#: panel-plugin/xfspaces-plugin.c:134 panel-plugin/xfspaces-plugin.c:144
 msgid "Could not open the xfspaces properties"
 msgstr ""
 
-#: panel-plugin/xfspaces-plugin.c:264
+#: panel-plugin/xfspaces-plugin.c:274
 msgid "xfspaces: X11 only"
 msgstr ""
 
@@ -2288,24 +2288,37 @@ msgid ""
 "plugin replaces it (./install.sh --panel). Panel backup: $PANEL_BACKUP"
 msgstr ""
 
-#: install.sh:418
+#: install.sh:427
+msgid ""
+"Removed the installation in ~/.local; the xfspaces package stays. Restart "
+"the panel (xfce4-panel -r) to load its plugin."
+msgstr ""
+
+#: install.sh:432
+msgid ""
+"xfspaces is installed as a package (.deb). Use only one: update it with a "
+"newer package, or uninstall it (sudo apt remove xfspaces) before using "
+"install.sh."
+msgstr ""
+
+#: install.sh:453
 #, sh-format
 msgid "Uninstalled. The settings are still in $APP_CONF"
 msgstr ""
 
-#: install.sh:445
+#: install.sh:480
 msgid "Autostart was turned off; I am leaving it off."
 msgstr ""
 
-#: install.sh:458
+#: install.sh:493
 msgid "Not adding the plugin to the panel: install the packages above first."
 msgstr ""
 
-#: install.sh:463
+#: install.sh:498
 #, sh-format
 msgid "Warning: ~/.local/bin is not in your PATH; use $BIN"
 msgstr ""
 
-#: install.sh:465
+#: install.sh:500
 msgid "Done. Turn it on/off in Session and Startup → Application Autostart."
 msgstr ""

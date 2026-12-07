@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """xfspaces: workspace improvements for XFCE.
 
-Lanza el programa del paquete xfspaces: el instalado (~/.local/lib/xfspaces,
-junto a ~/.local/bin) o el del código fuente (la carpeta de arriba de bin/).
+Lanza el programa del paquete xfspaces: el instalado (../lib/xfspaces desde
+bin/: ~/.local/lib/xfspaces con install.sh, /usr/lib/xfspaces con el .deb) o
+el del código fuente (la carpeta de arriba de bin/).
 """
 import os
 import sys
@@ -16,7 +17,7 @@ else:
     # Sin el paquete (una instalación a medias): un mensaje, no un traceback.
     sys.exit(f"xfspaces: the xfspaces package was not found in "
              f"{os.path.abspath(os.path.join(here, '..', 'lib', 'xfspaces'))}; "
-             f"install xfspaces again (install.sh)")
+             f"install xfspaces again")
 
 from xfspaces import paths  # noqa: E402
 from xfspaces.commands import main  # noqa: E402

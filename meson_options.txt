@@ -1,0 +1,6 @@
+# El programa xfspaces (Python): bin/xfspaces, el paquete xfspaces/, el
+# lanzador de Propiedades y la entrada de Autoarranque del sistema. install.sh
+# lo apaga (instala el programa por su cuenta, en ~/.local); un paquete (.deb)
+# lo deja encendido.
+option('program', type: 'boolean', value: true,
+       description: 'Install the xfspaces program, not only the panel plugin')

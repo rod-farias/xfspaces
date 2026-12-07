@@ -5,13 +5,16 @@ project('xfspaces', 'c',
   default_options: ['warning_level=2'],
 )
 
-# El plugin del panel. El programa xfspaces (bin/ y el paquete xfspaces/, en
-# Python) lo instala install.sh.
+# El plugin del panel y, con la opción program (de fábrica), el programa
+# xfspaces (bin/ y el paquete xfspaces/, en Python): así un paquete (.deb)
+# instala todo con «meson install». install.sh compila solo el plugin.
 
 # Textos traducidos (gettext): el dominio es el nombre del proyecto.
 add_project_arguments(
   '-DGETTEXT_PACKAGE="' + meson.project_name() + '"',
   '-DLOCALEDIR="' + (get_option('prefix') / get_option('localedir')) + '"',
+  # el programa xfspaces, si no está en el PATH del panel
+  '-DXFSPACES_BINDIR="' + (get_option('prefix') / get_option('bindir')) + '"',
   language: 'c')
 
 deps = [
@@ -61,5 +64,28 @@ install_data('icons/xfspaces.svg', 'icons/xfspaces-symbolic.svg',
 install_data('panel-plugin/xfspaces.desktop',
   install_dir: get_option('datadir') / 'xfce4' / 'panel' / 'plugins',
 )
+
+if get_option('program')
+  # bin/xfspaces busca el paquete en ../lib/xfspaces: <prefix>/lib/xfspaces,
+  # no en libdir (que en Debian lleva la arquitectura).
+  install_data('bin/xfspaces', install_dir: get_option('bindir'), install_mode: 'rwxr-xr-x')
+  python_files = run_command('find', 'xfspaces', '-name', '*.py', check: true)
+  install_data(python_files.stdout().strip().split('\n'),
+    install_dir: get_option('prefix') / 'lib' / 'xfspaces',
+    preserve_path: true)
+
+  bin = get_option('prefix') / get_option('bindir') / 'xfspaces'
+  # Propiedades, en el menú de aplicaciones y el Gestor de configuración
+  configure_file(input: 'data/xfspaces-preferences.desktop',
+    output: 'xfspaces-preferences.desktop',
+    configuration: {'BIN': bin},
+    install_dir: get_option('datadir') / 'applications')
+  # El daemon al iniciar sesión, para todos: cada uno lo apaga en su
+  # Autoarranque (Hidden=true en ~/.config/autostart, como lo hace XFCE).
+  configure_file(input: 'data/xfspaces-autostart.desktop',
+    output: 'xfspaces.desktop',
+    configuration: {'BIN': bin},
+    install_dir: get_option('sysconfdir') / 'xdg' / 'autostart')
+endif
 
 subdir('po')

@@ -56,6 +56,12 @@ SAVED_FILE = os.path.join(CONFIG_DIR, "saved.json")
 AUTOSTART_DIR = os.environ.get("XFSPACES_AUTOSTART",
                                xdg("XDG_CONFIG_HOME", "~/.config", "autostart"))
 DAEMON_AUTOSTART = os.path.join(AUTOSTART_DIR, f"{APP}.desktop")
+# La del sistema, que instala el paquete (.deb) en /etc/xdg/autostart: rige si
+# no hay una propia con el mismo nombre. Las pruebas (XFSPACES_AUTOSTART) no
+# la miran.
+SYSTEM_AUTOSTART_DIRS = [] if "XFSPACES_AUTOSTART" in os.environ else [
+    os.path.join(d, "autostart")
+    for d in (os.environ.get("XDG_CONFIG_DIRS") or "/etc/xdg").split(":") if d]
 TRAY_AUTOSTART = os.path.join(AUTOSTART_DIR, f"{APP}-tray.desktop")
 DESKTOPS_DIR = os.environ.get("XFSPACES_DESKTOPS",
                               xdg("XDG_DATA_HOME", "~/.local/share", APP, "desktops"))

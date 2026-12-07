@@ -1,0 +1,48 @@
+Source: xfspaces
+Section: x11
+Priority: optional
+Maintainer: rod-farias <rodrigo@ffr.cl>
+Build-Depends: debhelper-compat (= 13),
+               meson,
+               ninja-build,
+               pkgconf,
+               gettext,
+               libxfce4panel-2.0-dev,
+               libxfconf-0-dev,
+               libwnck-3-dev (>= 43),
+               libgtk-3-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/rod-farias/xfspaces
+Rules-Requires-Root: no
+
+Package: xfspaces
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         python3 (>= 3.10),
+         python3-gi,
+         gir1.2-gtk-3.0,
+         gir1.2-wnck-3.0,
+         xfconf,
+         xfce4-panel
+Recommends: gir1.2-ayatanaappindicator3-0.1
+Suggests: xfce4-notifyd,
+          x11-xkb-utils,
+          pulseaudio-utils | wireplumber
+Description: workspace improvements for XFCE
+ xfspaces adds to XFCE what its workspaces are missing, without modifying
+ XFCE: a small daemon, a menu, a Properties dialog and a panel plugin.
+ .
+  * Application workspaces: an application always opens on its workspace,
+    or always visible on all of them.
+  * Per-workspace wallpapers and desktop icons.
+  * Automatic workspaces, added and removed as you need them.
+  * Remove, add and reorder workspaces anywhere in the list, each one with
+    its windows, name, wallpaper, icons and applications.
+  * Workspace actions: do not disturb, keyboard layout, audio output or your
+    own commands when you stay on a workspace.
+  * Save a workspace for later and restore its applications.
+  * A workspace switcher for the panel, with buttons, miniatures or window
+    icons.
+ .
+ It works only in an X11 session, not on Wayland.

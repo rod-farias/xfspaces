@@ -87,18 +87,28 @@ xfspaces_preferences_closed (GPid     pid,
   g_free (cw);
 }
 
-/* El programa xfspaces: en el PATH o donde lo deja install.sh. */
+/* El programa xfspaces: en el PATH, o donde lo dejan install.sh o el paquete. */
 gchar *
 xfspaces_find_program (void)
 {
   gchar *path = g_find_program_in_path ("xfspaces");
 
+  /* fuera del PATH del panel: donde lo dejó install.sh (~/.local/bin) o el
+   * paquete (el bindir de esta compilación) */
   if (path == NULL)
     {
       path = g_build_filename (g_get_home_dir (), ".local", "bin", "xfspaces", NULL);
       if (!g_file_test (path, G_FILE_TEST_IS_EXECUTABLE))
         g_clear_pointer (&path, g_free);
     }
+#ifdef XFSPACES_BINDIR
+  if (path == NULL)
+    {
+      path = g_build_filename (XFSPACES_BINDIR, "xfspaces", NULL);
+      if (!g_file_test (path, G_FILE_TEST_IS_EXECUTABLE))
+        g_clear_pointer (&path, g_free);
+    }
+#endif
   return path;
 }
 
@@ -120,7 +130,7 @@ xfspaces_open_preferences (Xfspaces    *xs,
     {
       error = g_error_new_literal (G_SPAWN_ERROR, G_SPAWN_ERROR_NOENT,
                                    _("The xfspaces program was not found. "
-                                     "Install it with install.sh."));
+                                     "Install xfspaces again."));
       xfspaces_spawn_error (xs, _("Could not open the xfspaces properties"), error);
       g_error_free (error);
       return;

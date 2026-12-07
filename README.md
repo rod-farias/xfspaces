@@ -48,14 +48,35 @@ sudo apt install build-essential meson ninja-build \
 
 ## Installation
 
-From this folder:
+There are two ways: the **.deb package** (Ubuntu 24.04 or later, Debian 13 or later, and the distributions based on them), which installs xfspaces for every user of the computer, or **install.sh** from this folder, which installs it only for you, in `~/.local`. Use only one of them.
+
+### The .deb package
+
+Download `xfspaces_VERSION_amd64.deb` from the [Releases](https://github.com/rod-farias/xfspaces/releases) page and install it:
+
+```sh
+sudo apt install ./xfspaces_*_amd64.deb
+```
+
+It installs the program (`/usr/bin/xfspaces`, with its modules in `/usr/lib/xfspaces/`), the panel plugin, the icons, the translations, *xfspaces Settings* in the applications menu and the Autostart entry for every user (`/etc/xdg/autostart/xfspaces.desktop`; each user can turn it off in *Properties → xfspaces* or in *Application Autostart*). It brings the dependencies it needs, and recommends the one for the icon in the status tray.
+
+After installing it:
+
+- start xfspaces with `xfspaces start`, or log out and in again;
+- to use the switcher, restart the panel (`xfce4-panel -r`) and add it in *Panel → Add New Items… → xfspaces*; you can then remove XFCE's *Workspace Switcher*.
+
+A newer version is installed the same way, over the old one. **If you used install.sh before**, run `./install.sh --remove` after installing the package: it only removes the copy in `~/.local`, keeps the plugin on the panel and your settings, and starts the package's xfspaces.
+
+To build the package yourself: `tools/build-deb.sh` leaves it in `dist/` (it needs `dpkg-dev`, `debhelper` and the packages to build the panel plugin; `dpkg-checkbuilddeps` says which are missing).
+
+### From this folder (install.sh)
 
 ```sh
 ./install.sh            # install and start the daemon
 ./install.sh --panel    # the same, and also add the plugin to the panel
 ```
 
-The installer:
+It stops if the .deb package is installed. The installer:
 
 - copies the program to `~/.local/bin/xfspaces` and its modules to `~/.local/lib/xfspaces/`;
 - installs the translations in `~/.local/share/locale` and the xfspaces icon in `~/.local/share/icons`;
@@ -489,6 +510,8 @@ It does not modify xfwm4, xfdesktop or any system file. The settings are in `~/.
   - [daemon/](xfspaces/daemon/): one class per feature, which connects its own signals; [commands/](xfspaces/commands/): the command line; [preferences/](xfspaces/preferences/): the Properties dialog, one module per tab; `menu.py`: the xfspaces menu; `tray.py`: the icon in the status tray.
 - [panel-plugin/](panel-plugin/): the panel plugin (C). `xfspaces-plugin.h` has what the files share; each `.c` file starts by saying what it does, and [meson.build](meson.build) lists them.
 - [icons/](icons/): the xfspaces icon, in color and symbolic (the one in the panel), and the symbolic one for paused (status tray).
+- [data/](data/): the launcher of *xfspaces Settings* and the Autostart entry of the package.
+- [debian/](debian/): the .deb package. [meson.build](meson.build) installs everything (the program too, with the `program` option, which install.sh turns off); `tools/build-deb.sh` builds it.
 
 ## Translations
 
@@ -500,7 +523,7 @@ The interface (the menu, the Properties dialog, the panel plugin and the command
 
 ## Versions
 
-The version is in [VERSION](VERSION) and the changes in [CHANGELOG.md](CHANGELOG.md), under *Unreleased* until the next version. To release one, `tools/bump-version.sh 0.2` changes it everywhere (the file, the program, the translation catalog) and moves the *Unreleased* changes to the new version; then commit and create the tag (`git tag -a v0.2`).
+The version is in [VERSION](VERSION) and the changes in [CHANGELOG.md](CHANGELOG.md), under *Unreleased* until the next version. To release one, `tools/bump-version.sh 0.2` changes it everywhere (the file, the program, the translation catalog) and moves the *Unreleased* changes to the new version, and adds the version to `debian/changelog`; then commit and create the tag (`git tag -a v0.2`). Pushing the tag (`git push origin v0.2`) makes GitHub build the .deb and publish it in a [Release](https://github.com/rod-farias/xfspaces/releases), with the notes of that version from the CHANGELOG ([release.yml](.github/workflows/release.yml)).
 
 ## Tests
 
@@ -536,9 +559,17 @@ python3 -m unittest discover -s tests/unit
 po/update-pot.sh --check     # every text of the program is translated
 ```
 
-On GitHub, [continuous integration](.github/workflows/ci.yml) runs them on each push, together with the lint (pyflakes, pycodestyle, isort), the build of the panel plugin with warnings as errors and the translation check.
+On GitHub, [continuous integration](.github/workflows/ci.yml) runs them on each push, together with the lint (pyflakes, pycodestyle, isort), the build of the panel plugin with warnings as errors, the translation check and building the .deb package.
 
 ## Uninstalling
+
+**The .deb package:** first, if you use per-workspace desktop icons, gather them on the desktop with `xfspaces icons off` (the package is removed for every user, and does not do it for you); then
+
+```sh
+sudo apt remove xfspaces
+```
+
+**install.sh:**
 
 ```sh
 ./install.sh --remove

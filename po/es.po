@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 16:06-0300\n"
+"POT-Creation-Date: 2026-12-07 16:37-0300\n"
 "PO-Revision-Date: 2026-12-05 16:00-0300\n"
 "Last-Translator: xfspaces\n"
 "Language-Team: Spanish\n"
@@ -15,12 +15,12 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: xfspaces/autostart.py:84 xfspaces/commands/daemon.py:42
+#: xfspaces/autostart.py:105 xfspaces/commands/daemon.py:42
 #, python-brace-format
 msgid "Start with the session: {state}"
 msgstr "Inicio con la sesión: {state}"
 
-#: xfspaces/autostart.py:85 xfspaces/commands/daemon.py:43
+#: xfspaces/autostart.py:106 xfspaces/commands/daemon.py:43
 #: xfspaces/commands/daemon.py:47 xfspaces/commands/daemon.py:48
 #: xfspaces/commands/daemon.py:53 xfspaces/commands/daemon.py:56
 #: xfspaces/commands/daemon.py:58 xfspaces/commands/features.py:45
@@ -31,7 +31,7 @@ msgstr "Inicio con la sesión: {state}"
 msgid "on"
 msgstr "activado"
 
-#: xfspaces/autostart.py:85 xfspaces/commands/daemon.py:43
+#: xfspaces/autostart.py:106 xfspaces/commands/daemon.py:43
 #: xfspaces/commands/daemon.py:47 xfspaces/commands/daemon.py:48
 #: xfspaces/commands/daemon.py:53 xfspaces/commands/daemon.py:56
 #: xfspaces/commands/daemon.py:58 xfspaces/commands/features.py:45
@@ -2563,19 +2563,19 @@ msgstr "%s: siempre visible, en todos los workspaces"
 msgid "New workspace"
 msgstr "Workspace nuevo"
 
-#: panel-plugin/status.c:196 panel-plugin/xfspaces-plugin.c:122
-msgid "The xfspaces program was not found. Install it with install.sh."
-msgstr "No encuentro el programa xfspaces. Instálalo con install.sh."
+#: panel-plugin/status.c:196 panel-plugin/xfspaces-plugin.c:132
+msgid "The xfspaces program was not found. Install xfspaces again."
+msgstr "No se encontró el programa xfspaces. Vuelve a instalar xfspaces."
 
 #: panel-plugin/status.c:198
 msgid "Could not open the xfspaces menu"
 msgstr "No se pudo abrir el menú de xfspaces"
 
-#: panel-plugin/xfspaces-plugin.c:124 panel-plugin/xfspaces-plugin.c:134
+#: panel-plugin/xfspaces-plugin.c:134 panel-plugin/xfspaces-plugin.c:144
 msgid "Could not open the xfspaces properties"
 msgstr "No se pudo abrir las propiedades de xfspaces"
 
-#: panel-plugin/xfspaces-plugin.c:264
+#: panel-plugin/xfspaces-plugin.c:274
 msgid "xfspaces: X11 only"
 msgstr "xfspaces: solo X11"
 
@@ -2650,29 +2650,50 @@ msgstr ""
 "Se quitó del panel el ícono de Generic Monitor de xfspaces: lo reemplaza el "
 "plugin del panel (./install.sh --panel). Respaldo del panel: $PANEL_BACKUP"
 
-#: install.sh:418
+#: install.sh:427
+msgid ""
+"Removed the installation in ~/.local; the xfspaces package stays. Restart "
+"the panel (xfce4-panel -r) to load its plugin."
+msgstr ""
+"Se quitó la instalación en ~/.local; el paquete de xfspaces se queda. "
+"Reinicia el panel (xfce4-panel -r) para que cargue su plugin."
+
+#: install.sh:432
+msgid ""
+"xfspaces is installed as a package (.deb). Use only one: update it with a "
+"newer package, or uninstall it (sudo apt remove xfspaces) before using "
+"install.sh."
+msgstr ""
+"xfspaces está instalado como paquete (.deb). Usa solo uno: actualízalo con "
+"un paquete más nuevo, o desinstálalo (sudo apt remove xfspaces) antes de "
+"usar install.sh."
+
+#: install.sh:453
 #, sh-format
 msgid "Uninstalled. The settings are still in $APP_CONF"
 msgstr "Desinstalado. La configuración sigue en $APP_CONF"
 
-#: install.sh:445
+#: install.sh:480
 msgid "Autostart was turned off; I am leaving it off."
 msgstr "El Autoarranque estaba desactivado; lo dejo desactivado."
 
-#: install.sh:458
+#: install.sh:493
 msgid "Not adding the plugin to the panel: install the packages above first."
 msgstr "No agrego el plugin al panel: primero instala los paquetes indicados."
 
-#: install.sh:463
+#: install.sh:498
 #, sh-format
 msgid "Warning: ~/.local/bin is not in your PATH; use $BIN"
 msgstr "Aviso: ~/.local/bin no está en tu PATH; usa $BIN"
 
-#: install.sh:465
+#: install.sh:500
 msgid "Done. Turn it on/off in Session and Startup → Application Autostart."
 msgstr ""
 "Listo. Actívalo/desactívalo en Sesión e inicio → Autoarranque de "
 "aplicaciones."
+
+#~ msgid "The xfspaces program was not found. Install it with install.sh."
+#~ msgstr "No encuentro el programa xfspaces. Instálalo con install.sh."
 
 #~ msgid ""
 #~ "Its applications are noted so you can open them again later, from this "

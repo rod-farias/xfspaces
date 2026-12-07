@@ -49,9 +49,11 @@ Conjuntos de workspaces, cada uno con sus nombres, fondos, íconos del escritori
   - mostrar la actividad actual en el selector y en el menú.
 - Depende en parte de las ideas anteriores, sobre todo de guardar todos los workspaces y de los workspaces ocultos.
 
-## No es una idea, pero queda pendiente: empaquetado
+## No es una idea, pero queda pendiente: más empaquetado
 
-Hoy xfspaces solo se instala clonando el repositorio y ejecutando `install.sh`, que deja todo en `~/.local`.
+Ya hay un paquete .deb (`debian/`, `tools/build-deb.sh`), que se publica en un Release de GitHub al subir un tag.
 
-- Un `.deb` (o un `meson install` que instale también la parte de Python) permitiría instalarlo y actualizarlo sin el repositorio.
+- Un PPA de Launchpad, para instalarlo y actualizarlo con apt (necesita una cuenta y una clave GPG).
+- Paquetes para otras distribuciones (Arch, Fedora): `meson install` ya instala todo.
+- Una página de manual (`man xfspaces`), que lintian echa de menos.
 - Unas capturas en el README ayudarían a mostrar qué hace.
