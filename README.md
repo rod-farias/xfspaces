@@ -59,6 +59,7 @@ The installer:
 
 - copies the program to `~/.local/bin/xfspaces` and its modules to `~/.local/lib/xfspaces/`;
 - installs the translations in `~/.local/share/locale` and the xfspaces icon in `~/.local/share/icons`;
+- adds *xfspaces Settings* (Properties) to the applications menu and XFCE's *Settings Manager*: `~/.local/share/applications/xfspaces-preferences.desktop`;
 - creates the Autostart entry `~/.config/autostart/xfspaces.desktop`, respecting it if you had turned it off;
 - starts the daemon in the current session;
 - if the packages to build it are there, builds the panel plugin and installs it in `~/.local` (if some are missing, it says which ones and goes on with the rest);
@@ -74,7 +75,7 @@ It can be run again safely: it updates the program and does not duplicate the pl
 
 It opens with a click on the xfspaces icon, in the panel plugin or in the status tray. From there you pause or resume xfspaces, turn each feature on or off, choose the wallpaper mode and forget applications. Hovering over it shows the status of each feature and each application's workspace. Every change takes effect right away, without restarting anything.
 
-The same options, plus the switcher's, are in **Properties** (right-click on the plugin → *Properties*, or `xfspaces preferences`).
+The same options, plus the switcher's, are in **Properties**: at the end of the xfspaces menu (*Properties…*), right-click on the plugin → *Properties*, in the applications menu and XFCE's *Settings Manager* (*xfspaces Settings*), or with `xfspaces preferences`. The panel plugin is not needed: without it, only the *Switcher* tab is missing.
 
 ### The panel plugin
 
@@ -84,7 +85,7 @@ On its left, the xfspaces icon (four workspaces, the active one filled) shows th
 
 ### The icon in the status tray
 
-The xfspaces icon can also go in the panel's status tray (the *Status Tray Plugin*, where the network and volume icons are), with or without the panel plugin. Turn it on in *Properties → System → Show the icon in the status tray* or with `xfspaces tray on`. A click opens the xfspaces menu and a middle click pauses or resumes xfspaces; the icon shows which (the active workspace filled, or four empty ones when paused). It is a small separate process (`xfspaces tray`) with its own Autostart entry, so it also starts with the session. It needs the package `gir1.2-ayatanaappindicator3-0.1`.
+The xfspaces icon can also go in the panel's status tray (the *Status Tray Plugin*, where the network and volume icons are), with or without the panel plugin. Turn it on in *Properties → xfspaces → Show the icon in the status tray* or with `xfspaces tray on`. A click opens the xfspaces menu and a middle click pauses or resumes xfspaces; the icon shows which (the active workspace filled, or four empty ones when paused). It is a small separate process (`xfspaces tray`) with its own Autostart entry, so it also starts with the session. It needs the package `gir1.2-ayatanaappindicator3-0.1`.
 
 Both icons are independent: *Show the icon next to the switcher* (the plugin's) and *Show the icon in the status tray*.
 
@@ -132,12 +133,12 @@ If a name does not fit (on a vertical panel, with a fixed width, in a miniature)
 | Tab | What it has |
 |---|---|
 | **Switcher** | The switcher (only with the panel plugin): showing it, the view and its options, the xfspaces icon next to it, and below, its colors and font |
-| **System** | xfspaces active or paused, starting it with the session, and the xfspaces icon in the status tray |
+| **Workspaces** | The list of your workspaces, automatic workspaces (and the name of new ones), the name on screen, full screen on its own workspace, and remembering the active window of each workspace (see below) |
 | **Applications** | Application workspaces and open where launched (see below) |
 | **Desktop** | Per-workspace desktop icons and, below, per-workspace wallpapers |
-| **Workspaces** | Automatic workspaces, the name on screen, full screen on its own workspace, and remembering the active window of each workspace (see below) |
 | **Actions** | What happens when you stay on each workspace (see below) |
 | **Shortcuts** | The workspace keyboard shortcuts, and giving them to xfspaces (see below) |
+| **xfspaces** | xfspaces active or paused, starting it with the session, and the xfspaces icon in the status tray |
 
 ### Application workspaces
 
@@ -366,8 +367,8 @@ Details:
 
 ### Turning xfspaces on or off
 
-- **Permanently:** *Properties → System → Start xfspaces when logging in*, `xfspaces autostart on|off`, or the **"xfspaces"** checkbox in *Settings → Session and Startup → Application Autostart* (all three are the same setting). The change takes effect from the next login. Without it, xfspaces starts paused: the panel plugin still works as a switcher, and *Resume* in the xfspaces menu starts the rest.
-- **Only in this session:** *Pause* in the xfspaces menu, the *Pause* / *Resume* button in *Properties → System* (which also says whether xfspaces is active), a middle click on the tray icon, or `xfspaces stop` and `xfspaces start`. Paused, windows are not moved to their workspace and wallpapers, desktop icons, actions and automatic workspaces do not change; the switcher keeps working.
+- **Permanently:** *Properties → xfspaces → Start xfspaces when logging in*, `xfspaces autostart on|off`, or the **"xfspaces"** checkbox in *Settings → Session and Startup → Application Autostart* (all three are the same setting). The change takes effect from the next login. Without it, xfspaces starts paused: the panel plugin still works as a switcher, and *Resume* in the xfspaces menu starts the rest.
+- **Only in this session:** *Pause* in the xfspaces menu, the *Pause* / *Resume* button in *Properties → xfspaces* (which also says whether xfspaces is active), a middle click on the tray icon, or `xfspaces stop` and `xfspaces start`. Paused, windows are not moved to their workspace and wallpapers, desktop icons, actions and automatic workspaces do not change; the switcher keeps working.
 - **One feature:** in the xfspaces menu or in Properties, or with `xfspaces assign on|off`, `xfspaces launch on|off`, `xfspaces wallpaper off`, `xfspaces icons on|off` and `xfspaces auto on|off`.
 
 ### Commands

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 11:46-0300\n"
+"POT-Creation-Date: 2026-12-07 12:10-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -246,7 +246,7 @@ msgstr ""
 msgid "There are no saved workspaces."
 msgstr ""
 
-#: xfspaces/commands/shortcuts.py:26 xfspaces/menu.py:41
+#: xfspaces/commands/shortcuts.py:26 xfspaces/menu.py:42
 #: xfspaces/preferences/shortcuts.py:204
 msgid "There are no workspace shortcuts."
 msgstr ""
@@ -646,11 +646,11 @@ msgstr ""
 msgid "{name} ({when}): {apps}"
 msgstr ""
 
-#: xfspaces/describe.py:85 xfspaces/menu.py:88 xfspaces/tray.py:165
+#: xfspaces/describe.py:85 xfspaces/menu.py:89 xfspaces/tray.py:165
 msgid "xfspaces: active"
 msgstr ""
 
-#: xfspaces/describe.py:85 xfspaces/menu.py:88 xfspaces/tray.py:165
+#: xfspaces/describe.py:85 xfspaces/menu.py:89 xfspaces/tray.py:165
 msgid "xfspaces: paused"
 msgstr ""
 
@@ -744,128 +744,128 @@ msgstr ""
 msgid "Warning: the daemon has not finished gathering the icons yet."
 msgstr ""
 
-#: xfspaces/menu.py:45
+#: xfspaces/menu.py:46
 msgid "Configure shortcuts…"
 msgstr ""
 
-#: xfspaces/menu.py:89 xfspaces/preferences/system.py:35
+#: xfspaces/menu.py:90 xfspaces/preferences/system.py:35
 msgid "Pause"
 msgstr ""
 
-#: xfspaces/menu.py:89 xfspaces/preferences/system.py:35
+#: xfspaces/menu.py:90 xfspaces/preferences/system.py:35
 msgid "Resume"
 msgstr ""
 
-#: xfspaces/menu.py:94
+#: xfspaces/menu.py:95
 msgid "Application workspaces"
 msgstr ""
 
-#: xfspaces/menu.py:95 xfspaces/menu.py:151 xfspaces/menu.py:175
+#: xfspaces/menu.py:96 xfspaces/menu.py:152 xfspaces/menu.py:176
 msgid "Enabled"
 msgstr ""
 
-#: xfspaces/menu.py:98
+#: xfspaces/menu.py:99
 msgid "Open where launched"
 msgstr ""
 
-#: xfspaces/menu.py:102
+#: xfspaces/menu.py:103
 #, python-brace-format
 msgid "Applications ({n})"
 msgstr ""
 
-#: xfspaces/menu.py:106
+#: xfspaces/menu.py:107
 #, python-brace-format
 msgid "Forget {app} ({workspace})"
 msgstr ""
 
-#: xfspaces/menu.py:110 xfspaces/preferences/applications.py:111
+#: xfspaces/menu.py:111 xfspaces/preferences/applications.py:111
 msgid "None"
 msgstr ""
 
-#: xfspaces/menu.py:115
+#: xfspaces/menu.py:116
 msgid "Per-workspace wallpapers"
 msgstr ""
 
-#: xfspaces/menu.py:118
+#: xfspaces/menu.py:119
 msgid "Off"
 msgstr ""
 
-#: xfspaces/menu.py:144
+#: xfspaces/menu.py:145
 msgid "Fixed workspaces (per workspace)"
 msgstr ""
 
-#: xfspaces/menu.py:145
+#: xfspaces/menu.py:146
 msgid "Taking part (interleaved)"
 msgstr ""
 
-#: xfspaces/menu.py:150
+#: xfspaces/menu.py:151
 msgid "Per-workspace desktop icons"
 msgstr ""
 
-#: xfspaces/menu.py:159
+#: xfspaces/menu.py:160
 msgid "Shared by all workspaces"
 msgstr ""
 
-#: xfspaces/menu.py:168 xfspaces/preferences/icons.py:49
+#: xfspaces/menu.py:169 xfspaces/preferences/icons.py:49
 msgid "The desktop is empty"
 msgstr ""
 
-#: xfspaces/menu.py:174
+#: xfspaces/menu.py:175
 msgid "Automatic workspaces"
 msgstr ""
 
-#: xfspaces/menu.py:178 xfspaces/shortcuts.py:128 xfspaces/shortcuts.py:174
+#: xfspaces/menu.py:179 xfspaces/shortcuts.py:128 xfspaces/shortcuts.py:174
 msgid "Go to an empty workspace"
 msgstr ""
 
-#: xfspaces/menu.py:183
+#: xfspaces/menu.py:184
 msgid "This workspace"
 msgstr ""
 
-#: xfspaces/menu.py:184
+#: xfspaces/menu.py:185
 msgid "Save this workspace and close its windows…"
 msgstr ""
 
-#: xfspaces/menu.py:189
+#: xfspaces/menu.py:190
 msgid "Save this workspace and close its windows?"
 msgstr ""
 
-#: xfspaces/menu.py:191
+#: xfspaces/menu.py:192
 msgid ""
 "Its applications are noted so you can open them again later, from this menu "
 "or with xfspaces restore. Only the applications are reopened: not their "
 "documents or tabs, unless the application restores them itself."
 msgstr ""
 
-#: xfspaces/menu.py:194 xfspaces/menu.py:228
+#: xfspaces/menu.py:195 xfspaces/menu.py:229
 #: xfspaces/preferences/applications.py:83 xfspaces/preferences/shortcuts.py:26
 #: xfspaces/preferences/wslist.py:354
 msgid "_Cancel"
 msgstr ""
 
-#: xfspaces/menu.py:195
+#: xfspaces/menu.py:196
 msgid "_Save and close"
 msgstr ""
 
-#: xfspaces/menu.py:203
+#: xfspaces/menu.py:204
 #, python-brace-format
 msgid "Restore ({n})"
 msgstr ""
 
-#: xfspaces/menu.py:210 xfspaces/preferences/wslist.py:115
+#: xfspaces/menu.py:211 xfspaces/preferences/wslist.py:115
 msgid "Add a workspace after this one"
 msgstr ""
 
-#: xfspaces/menu.py:212 xfspaces/preferences/wslist.py:117
+#: xfspaces/menu.py:213 xfspaces/preferences/wslist.py:117
 msgid "Remove this workspace…"
 msgstr ""
 
-#: xfspaces/menu.py:221 xfspaces/preferences/wslist.py:348
+#: xfspaces/menu.py:222 xfspaces/preferences/wslist.py:348
 #, python-brace-format
 msgid "Remove «{name}»?"
 msgstr ""
 
-#: xfspaces/menu.py:223 xfspaces/preferences/wslist.py:350
+#: xfspaces/menu.py:224 xfspaces/preferences/wslist.py:350
 #, python-brace-format
 msgid ""
 "Its windows and desktop icons go to «{neighbor}». The workspaces after it "
@@ -874,12 +874,16 @@ msgid ""
 "to workspace 3\" then go to the one that is third."
 msgstr ""
 
-#: xfspaces/menu.py:229 xfspaces/preferences/wslist.py:355
+#: xfspaces/menu.py:230 xfspaces/preferences/wslist.py:355
 msgid "_Remove"
 msgstr ""
 
-#: xfspaces/menu.py:240 xfspaces/preferences/shortcuts.py:100
+#: xfspaces/menu.py:241 xfspaces/preferences/shortcuts.py:100
 msgid "Workspace shortcuts"
+msgstr ""
+
+#: xfspaces/menu.py:244
+msgid "Properties…"
 msgstr ""
 
 #: xfspaces/preferences/actions.py:14
@@ -1122,7 +1126,7 @@ msgstr ""
 msgid "Desktop icons shared by all workspaces"
 msgstr ""
 
-#: xfspaces/preferences/__init__.py:58
+#: xfspaces/preferences/__init__.py:59
 msgid "_Close"
 msgstr ""
 
@@ -1488,10 +1492,6 @@ msgstr ""
 
 #: xfspaces/preferences/style.py:69
 msgid "Text color"
-msgstr ""
-
-#: xfspaces/preferences/system.py:18
-msgid "System"
 msgstr ""
 
 #: xfspaces/preferences/system.py:34
@@ -2117,93 +2117,93 @@ msgstr ""
 msgid "xfspaces: X11 only"
 msgstr ""
 
-#: install.sh:97
+#: install.sh:100
 msgid "ERROR: the panel did not close; I am not modifying it."
 msgstr ""
 
-#: install.sh:105
+#: install.sh:108
 msgid "ERROR: the panel did not start again. Run 'xfce4-panel &' by hand."
 msgstr ""
 
-#: install.sh:171
+#: install.sh:174
 #, sh-format
 msgid "xfspaces removed from the panel. Panel backup: $PANEL_BACKUP"
 msgstr ""
 
-#: install.sh:185
+#: install.sh:188
 msgid "Panel plugin: not built; packages are missing. To install them:"
 msgstr ""
 
-#: install.sh:208
+#: install.sh:211
 msgid "Panel plugin installed. Add it with ./install.sh --panel or in"
 msgstr ""
 
-#: install.sh:209
+#: install.sh:212
 msgid "Panel → Add New Items → xfspaces."
 msgstr ""
 
-#: install.sh:211
+#: install.sh:214
 msgid "Panel plugin installed."
 msgstr ""
 
-#: install.sh:283
+#: install.sh:296
 msgid "The plugin is already on the panel."
 msgstr ""
 
-#: install.sh:287
+#: install.sh:300
 #, sh-format
 msgid "Panel backup: $PANEL_BACKUP"
 msgstr ""
 
-#: install.sh:331
+#: install.sh:344
 #, sh-format
 msgid "Plugin added to $target (plugin-$new)."
 msgstr ""
 
-#: install.sh:333
+#: install.sh:346
 #, sh-format
 msgid "It replaces the XFCE switcher (plugin-$pager)."
 msgstr ""
 
-#: install.sh:359
+#: install.sh:372
 msgid "Migrating the previous installation (sticky-windows)..."
 msgstr ""
 
-#: install.sh:365
+#: install.sh:378
 #, sh-format
 msgid "list of sticky windows → $APP_CONF/sticky.json"
 msgstr ""
 
-#: install.sh:372
+#: install.sh:385
 #, sh-format
 msgid "(files remain in $OLD_CONF; I am not deleting them)"
 msgstr ""
 
-#: install.sh:385
+#: install.sh:398
 #, sh-format
 msgid ""
 "The Generic Monitor icon of xfspaces was removed from the panel: the panel "
 "plugin replaces it (./install.sh --panel). Panel backup: $PANEL_BACKUP"
 msgstr ""
 
-#: install.sh:404
+#: install.sh:418
 #, sh-format
 msgid "Uninstalled. The settings are still in $APP_CONF"
 msgstr ""
 
-#: install.sh:430
+#: install.sh:445
 msgid "Autostart was turned off; I am leaving it off."
 msgstr ""
 
-#: install.sh:443
+#: install.sh:458
 msgid "Not adding the plugin to the panel: install the packages above first."
 msgstr ""
 
-#: install.sh:448
+#: install.sh:463
 #, sh-format
 msgid "Warning: ~/.local/bin is not in your PATH; use $BIN"
 msgstr ""
 
-#: install.sh:450
+#: install.sh:465
 msgid "Done. Turn it on/off in Session and Startup → Application Autostart."
 msgstr ""

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=xfspaces Settings
+Name[es]=Configuración de xfspaces
+GenericName=Workspace improvements
+GenericName[es]=Mejoras para los workspaces
+Comment=Options of xfspaces: applications, desktop, automatic workspaces, actions and shortcuts of each workspace
+Comment[es]=Opciones de xfspaces: aplicaciones, escritorio, workspaces automáticos, acciones y atajos de cada workspace
+Exec=@BIN@ preferences
+Icon=xfspaces
+Terminal=false
+StartupNotify=true
+Categories=Settings;DesktopSettings;X-XFCE-SettingsDialog;X-XFCE-PersonalSettings;
+Keywords=workspace;workspaces;desktop;wallpaper;virtual;espacio;trabajo;escritorio;fondo;
+OnlyShowIn=XFCE;

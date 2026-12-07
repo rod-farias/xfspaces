@@ -31,8 +31,9 @@ def cmd_preferences(args):
 
     from . import actions, applications, desktop, selector, shortcuts, system, workspaces
 
-    # Las pestañas, en orden. Selector, solo con el plugin del panel.
-    pages = [selector, system, applications, desktop, workspaces, actions, shortcuts]
+    # Las pestañas, en orden: lo de los workspaces primero y, al final, lo del
+    # programa mismo (xfspaces). Selector, solo con el plugin del panel.
+    pages = [selector, workspaces, applications, desktop, actions, shortcuts, system]
     # Una sola ventana: si ya está abierta, el segundo proceso solo la trae al frente.
     app = Gtk.Application(application_id="cl.ffr.xfspaces.preferences",
                           flags=Gio.ApplicationFlags.FLAGS_NONE)

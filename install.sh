@@ -28,6 +28,9 @@ XQ="xfconf-query -c xfce4-panel"
 PLUGIN_DESKTOP="${XDG_DATA_HOME:-$HOME/.local/share}/xfce4/panel/plugins/xfspaces.desktop"
 PLUGIN_BUILD="$SRC_DIR/build"
 LOCALE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/locale"
+# El lanzador de Propiedades, en el menú de aplicaciones y en el Gestor de
+# configuración de XFCE (data/xfspaces-preferences.desktop).
+LAUNCHER="${XDG_DATA_HOME:-$HOME/.local/share}/applications/xfspaces-preferences.desktop"
 # El ícono de xfspaces (icons/): a color y simbólico.
 ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
 
@@ -223,6 +226,16 @@ locale_install() {
     done
 }
 
+# El lanzador, con la ruta del programa (el menú de aplicaciones no siempre
+# tiene ~/.local/bin en el PATH).
+launcher_install() {
+    local exe=$BIN
+    case "$exe" in *" "*) exe="\"$exe\"" ;; esac
+    mkdir -p "$(dirname "$LAUNCHER")"
+    sed "s|@BIN@|$exe|" "$SRC_DIR/data/xfspaces-preferences.desktop" > "$LAUNCHER"
+    chmod 644 "$LAUNCHER"
+}
+
 icons_install() {
     local f
     for f in "$SRC_DIR"/icons/*.svg; do
@@ -401,6 +414,7 @@ if [ "${1:-}" = "--remove" ]; then
     plugin_uninstall
     locale_uninstall
     icons_uninstall
+    rm -f "$LAUNCHER"
     echo "$(eval_gettext 'Uninstalled. The settings are still in $APP_CONF')"
     exit 0
 fi
@@ -412,6 +426,7 @@ mkdir -p "$(dirname "$BIN")" "$(dirname "$AUTOSTART")"
 program_install
 locale_install
 icons_install
+launcher_install
 migrate_old
 
 {

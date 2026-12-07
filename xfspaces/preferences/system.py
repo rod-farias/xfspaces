@@ -1,5 +1,5 @@
-"""Propiedades → Sistema: xfspaces activo o en pausa, si se inicia con la
-sesión y su ícono en la bandeja de estado."""
+"""Propiedades → xfspaces, la pestaña del programa mismo: xfspaces activo o
+en pausa, si se inicia con la sesión y su ícono en la bandeja de estado."""
 from gi.repository import Gio, GLib, Gtk
 
 from .. import APP, VERSION
@@ -15,7 +15,7 @@ from .widgets import heading, label, page, switch_row
 
 def build(nb, base, names):
     """La pestaña, en el cuaderno nb (base: el plugin del panel, o None)."""
-    box = page(nb, _("System"))
+    box = page(nb, "xfspaces")         # el programa mismo: no se traduce
     box.pack_start(heading(f"{APP} {VERSION}"), False, False, 0)
 
     # Activo o en pausa: no es una opción que se guarde, sino lo que pasa

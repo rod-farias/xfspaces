@@ -7,6 +7,7 @@ from .commands.workspaces import cmd_insert, cmd_new, cmd_remove
 from .describe import describe_saved
 from .i18n import _
 from .icons import desktop_dir, set_icons_feature, visible_entries
+from .paths import APP, program
 from .process import running_pid
 from .saved import restore_saved
 from .settings import (WALLPAPER_MODES, load_assign, load_features, load_icons, load_saved,
@@ -239,9 +240,35 @@ def build_menu(bold_titles=True):
     # Atajos de teclado de los workspaces (de XFCE): cada uno abre donde se cambia
     keys_item = add(Gtk.MenuItem(label=_("Workspace shortcuts")))
     keys_item.set_submenu(shortcuts_menu(Gtk))
+    add(Gtk.SeparatorMenuItem())
+    add(Gtk.MenuItem(label=_("Properties…"))).connect("activate",
+                                                     lambda *_: open_preferences())
 
     menu.show_all()
     return menu, pause
+
+
+def panel_plugin_base():
+    """El plugin del panel de xfspaces (/plugins/plugin-N), el primero si hay
+    varios, o None: con él, Propiedades muestra también la pestaña Selector."""
+    import re
+
+    from .xfconf import read_channel
+    ids = sorted((int(m.group(1)), prop)
+                 for prop, value in read_channel("xfce4-panel").items()
+                 if value == APP and (m := re.fullmatch(r"/plugins/plugin-(\d+)", prop)))
+    return ids[0][1] if ids else None
+
+
+def open_preferences():
+    """Abre Propiedades en otro proceso (el menú termina al cerrarse); si ya
+    está abierta, la trae al frente."""
+    import subprocess
+    import sys
+    base = panel_plugin_base()
+    subprocess.Popen([sys.executable, program(), "preferences"] + (["--panel-plugin", base] if base else []),
+                     start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def cmd_menu():

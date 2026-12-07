@@ -59,6 +59,7 @@ El instalador:
 
 - copia el programa a `~/.local/bin/xfspaces` y sus módulos a `~/.local/lib/xfspaces/`;
 - instala las traducciones en `~/.local/share/locale` y el ícono de xfspaces en `~/.local/share/icons`;
+- agrega *Configuración de xfspaces* (Propiedades) al menú de aplicaciones y al *Gestor de configuración* de XFCE: `~/.local/share/applications/xfspaces-preferences.desktop`;
 - crea la entrada de Autoarranque `~/.config/autostart/xfspaces.desktop`, respetándola si la habías desactivado;
 - inicia el daemon en la sesión actual;
 - si están los paquetes para compilarlo, compila el plugin del panel y lo instala en `~/.local` (si faltan, dice cuáles y sigue con lo demás);
@@ -74,7 +75,7 @@ Se puede ejecutar de nuevo sin problema: actualiza el programa y no duplica el p
 
 Se abre con un clic en el ícono de xfspaces, en el plugin del panel o en la bandeja de estado. Desde ahí se pausa o reanuda xfspaces, se activa cada característica, se elige el modo de fondos y se olvidan aplicaciones. Al pasar el mouse sobre él se ve el estado de cada característica y el workspace de cada aplicación. Todo lo que se cambia rige al instante, sin reiniciar nada.
 
-Las mismas opciones, y las del selector, están en **Propiedades** (clic derecho en el plugin → *Propiedades*, o `xfspaces preferences`).
+Las mismas opciones, y las del selector, están en **Propiedades**: al final del menú de xfspaces (*Propiedades…*), con clic derecho en el plugin → *Propiedades*, en el menú de aplicaciones y el *Gestor de configuración* de XFCE (*Configuración de xfspaces*), o con `xfspaces preferences`. No hace falta el plugin del panel: sin él, falta solo la pestaña *Selector*.
 
 ### El plugin del panel
 
@@ -84,7 +85,7 @@ A su izquierda, el ícono de xfspaces (cuatro workspaces, el activo relleno) mue
 
 ### El ícono en la bandeja de estado
 
-El ícono de xfspaces también puede ir en la bandeja de estado del panel (el *Complemento de bandeja de estado*, donde están los íconos de la red y el volumen), con o sin el plugin del panel. Actívalo en *Propiedades → Sistema → Mostrar el ícono en la bandeja de estado* o con `xfspaces tray on`. Un clic abre el menú de xfspaces y el clic del medio pausa o reanuda xfspaces; el ícono muestra cuál (el workspace activo relleno, o los cuatro vacíos en pausa). Es un pequeño proceso aparte (`xfspaces tray`) con su propia entrada de Autoarranque, así que también parte con la sesión. Necesita el paquete `gir1.2-ayatanaappindicator3-0.1`.
+El ícono de xfspaces también puede ir en la bandeja de estado del panel (el *Complemento de bandeja de estado*, donde están los íconos de la red y el volumen), con o sin el plugin del panel. Actívalo en *Propiedades → xfspaces → Mostrar el ícono en la bandeja de estado* o con `xfspaces tray on`. Un clic abre el menú de xfspaces y el clic del medio pausa o reanuda xfspaces; el ícono muestra cuál (el workspace activo relleno, o los cuatro vacíos en pausa). Es un pequeño proceso aparte (`xfspaces tray`) con su propia entrada de Autoarranque, así que también parte con la sesión. Necesita el paquete `gir1.2-ayatanaappindicator3-0.1`.
 
 Los dos íconos son independientes: *Mostrar el ícono junto al selector* (el del plugin) y *Mostrar el ícono en la bandeja de estado*.
 
@@ -132,12 +133,12 @@ Si un nombre no cabe (en un panel vertical, con ancho fijo, en una miniatura), s
 | Pestaña | Qué tiene |
 |---|---|
 | **Selector** | El selector (solo con el plugin del panel): mostrarlo, la vista y sus opciones, el ícono de xfspaces a su lado, y abajo, sus colores y su letra |
-| **Sistema** | xfspaces activo o en pausa, iniciarlo con la sesión, y el ícono de xfspaces en la bandeja de estado |
+| **Workspaces** | La lista de tus workspaces, los workspaces automáticos (y el nombre de los nuevos), el nombre en pantalla, la pantalla completa en su propio workspace y recordar la ventana activa de cada workspace (ver abajo) |
 | **Aplicaciones** | El workspace de cada aplicación y abrir donde se lanzó (ver abajo) |
 | **Escritorio** | Los íconos del escritorio por workspace y, abajo, los fondos por workspace |
-| **Workspaces** | Los workspaces automáticos, el nombre en pantalla, la pantalla completa en su propio workspace y recordar la ventana activa de cada workspace (ver abajo) |
 | **Acciones** | Lo que pasa al quedarte en cada workspace (ver abajo) |
 | **Atajos** | Los atajos de teclado de los workspaces, y pasárselos a xfspaces (ver abajo) |
+| **xfspaces** | xfspaces activo o en pausa, iniciarlo con la sesión, y el ícono de xfspaces en la bandeja de estado |
 
 ### Workspace de cada aplicación
 
@@ -365,8 +366,8 @@ Detalles:
 
 ### Activar o desactivar xfspaces
 
-- **De forma permanente:** *Propiedades → Sistema → Iniciar xfspaces al iniciar sesión*, `xfspaces autostart on|off`, o la casilla **"xfspaces"** de *Configuración → Sesión e inicio → Autoarranque de aplicaciones* (las tres son la misma opción). El cambio rige desde el próximo inicio de sesión. Sin ella, xfspaces empieza en pausa: el plugin del panel sigue funcionando como selector, y *Reanudar* en el menú de xfspaces inicia lo demás.
-- **Solo en esta sesión:** *Pausar* en el menú de xfspaces, el botón *Pausar* / *Reanudar* de *Propiedades → Sistema* (que también dice si xfspaces está activo), el clic del medio en el ícono de la bandeja, o `xfspaces stop` y `xfspaces start`. En pausa, las ventanas no se mueven a su workspace y no cambian los fondos, los íconos del escritorio, las acciones ni los workspaces automáticos; el selector sigue funcionando.
+- **De forma permanente:** *Propiedades → xfspaces → Iniciar xfspaces al iniciar sesión*, `xfspaces autostart on|off`, o la casilla **"xfspaces"** de *Configuración → Sesión e inicio → Autoarranque de aplicaciones* (las tres son la misma opción). El cambio rige desde el próximo inicio de sesión. Sin ella, xfspaces empieza en pausa: el plugin del panel sigue funcionando como selector, y *Reanudar* en el menú de xfspaces inicia lo demás.
+- **Solo en esta sesión:** *Pausar* en el menú de xfspaces, el botón *Pausar* / *Reanudar* de *Propiedades → xfspaces* (que también dice si xfspaces está activo), el clic del medio en el ícono de la bandeja, o `xfspaces stop` y `xfspaces start`. En pausa, las ventanas no se mueven a su workspace y no cambian los fondos, los íconos del escritorio, las acciones ni los workspaces automáticos; el selector sigue funcionando.
 - **Una característica:** en el menú de xfspaces o en Propiedades, o con `xfspaces assign on|off`, `xfspaces launch on|off`, `xfspaces wallpaper off`, `xfspaces icons on|off` y `xfspaces auto on|off`.
 
 ### Comandos
