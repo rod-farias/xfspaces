@@ -28,14 +28,13 @@ def build(nb, base, names):
     status_row.pack_start(status, True, True, 0)
     status_row.pack_end(toggle, False, False, 0)
     box.pack_start(status_row, False, False, 0)
-    state = label("", dim=True, wrap=True)
-    box.pack_start(state, False, False, 0)
 
     def show_state(*_args):
         active = running_pid() is not None
         status.set_text(_("xfspaces is active") if active else _("xfspaces is paused"))
         toggle.set_label(_("Pause") if active else _("Resume"))
-        state.set_text(
+        # qué hace xfspaces activo, o qué no pasa en pausa: en el tooltip del botón
+        toggle.set_tooltip_text(
             _("It opens applications on their workspace and changes wallpapers, desktop "
               "icons and actions, along with the other options in these tabs. Pausing it "
               "stops all of that for a while; the switcher keeps working.") if active else

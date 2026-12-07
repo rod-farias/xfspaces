@@ -12,7 +12,7 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 - With automatic workspaces, adding a workspace right after the last fixed one (`xfspaces insert`, the menus) now makes it fixed too, instead of an empty automatic one that would soon be removed.
 
-- *Properties → System*: the *Active* switch is now a status line ("xfspaces is active" / "is paused") with a *Pause* / *Resume* button, since pausing is not a saved setting. It follows the daemon, so it is right even if you pause or resume from the menu, the tray or `xfspaces toggle` while Properties is open.
+- *Properties → System*: the *Active* switch is now a status line ("xfspaces is active" / "is paused") with a *Pause* / *Resume* button, since pausing is not a saved setting. It follows the daemon, so it is right even if you pause or resume from the menu, the tray or `xfspaces toggle` while Properties is open. What it does (or what stops while paused) is in the tooltip of the button.
 
 - Properties: the *General* tab is split in two. *Switcher* (the first tab, only with the panel plugin) has the switcher options and, below them, the colors and font that were in the *Style* tab, which is gone. *System* has xfspaces active or paused, starting it with the session and the icon in the status tray.
 
