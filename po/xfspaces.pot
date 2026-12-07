@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:41-0300\n"
+"POT-Creation-Date: 2026-12-07 11:08-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -752,7 +752,6 @@ msgid "Application workspaces"
 msgstr ""
 
 #: xfspaces/menu.py:95 xfspaces/menu.py:151 xfspaces/menu.py:175
-#: xfspaces/preferences/actions.py:25
 msgid "Enabled"
 msgstr ""
 
@@ -878,80 +877,61 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-#: xfspaces/preferences/actions.py:15
-msgid "Workspace actions"
+#: xfspaces/preferences/actions.py:20
+msgid "Actions on entering and leaving each workspace"
 msgstr ""
 
-#: xfspaces/preferences/actions.py:16
+#: xfspaces/preferences/actions.py:22
 msgid ""
 "What happens when you stay on a workspace. Do not disturb, the keyboard "
 "layout, the audio output and the music go back to how they were when you "
 "leave it."
 msgstr ""
 
-#: xfspaces/preferences/actions.py:36
+#: xfspaces/preferences/actions.py:35
 msgid "Workspace"
 msgstr ""
 
-#: xfspaces/preferences/actions.py:45
+#: xfspaces/preferences/actions.py:50
 #, python-brace-format
 msgid "With automatic workspaces, only the fixed one has actions."
 msgid_plural "With automatic workspaces, only the {n} fixed ones have actions."
 msgstr[0] ""
 msgstr[1] ""
 
-#: xfspaces/preferences/actions.py:89
+#: xfspaces/preferences/actions.py:94
 #, python-brace-format
 msgid "It needs {program} (not installed)."
 msgstr ""
 
-#: xfspaces/preferences/actions.py:91
+#: xfspaces/preferences/actions.py:116
 msgid "Do not disturb"
 msgstr ""
 
-#: xfspaces/preferences/actions.py:94
+#: xfspaces/preferences/actions.py:118
 msgid "Notifications are not shown (they stay in the notification log)."
 msgstr ""
 
-#: xfspaces/preferences/actions.py:97
+#: xfspaces/preferences/actions.py:120
 msgid "Pause music and videos"
 msgstr ""
 
-#: xfspaces/preferences/actions.py:98
+#: xfspaces/preferences/actions.py:122
 msgid ""
 "Players that support it (most of them, also the browser) pause on entering "
 "and resume on leaving."
 msgstr ""
 
-#: xfspaces/preferences/actions.py:104
+#: xfspaces/preferences/actions.py:126
 msgid "Keyboard layout"
 msgstr ""
 
-#: xfspaces/preferences/actions.py:116 xfspaces/preferences/actions.py:139
+#: xfspaces/preferences/actions.py:138 xfspaces/preferences/actions.py:186
 msgid "unchanged"
 msgstr ""
 
-#: xfspaces/preferences/actions.py:125
-msgid "Audio output"
-msgstr ""
-
-#: xfspaces/preferences/actions.py:131
-msgid "pactl or wpctl"
-msgstr ""
-
-#: xfspaces/preferences/actions.py:132
-msgid "If it is not connected (say, headphones), it does not change."
-msgstr ""
-
-#: xfspaces/preferences/actions.py:143
-#, python-brace-format
-msgid "{name} (not connected)"
-msgstr ""
-
-#: xfspaces/preferences/actions.py:152
-msgid ""
-"Not a valid layout. Write its code, like «us», «es» or «us(intl)» with a "
-"variant."
+#: xfspaces/preferences/actions.py:151
+msgid "Clear: the keyboard layout does not change on this workspace"
 msgstr ""
 
 #: xfspaces/preferences/actions.py:155
@@ -960,27 +940,50 @@ msgid ""
 "change."
 msgstr ""
 
-#: xfspaces/preferences/actions.py:161
-msgid "command"
+#: xfspaces/preferences/actions.py:160
+msgid ""
+"Not a valid layout. Write its code, like «us», «es» or «us(intl)» with a "
+"variant."
 msgstr ""
 
-#: xfspaces/preferences/actions.py:166
-msgid "Your own commands"
-msgstr ""
-
-#: xfspaces/preferences/actions.py:167
-msgid "On entering"
-msgstr ""
-
-#: xfspaces/preferences/actions.py:168
-msgid "On leaving"
+#: xfspaces/preferences/actions.py:164
+msgid "Audio output"
 msgstr ""
 
 #: xfspaces/preferences/actions.py:169
+msgid "If it is not connected (say, headphones), it does not change."
+msgstr ""
+
+#: xfspaces/preferences/actions.py:170
+msgid "pactl or wpctl"
+msgstr ""
+
+#: xfspaces/preferences/actions.py:190
+#, python-brace-format
+msgid "{name} (not connected)"
+msgstr ""
+
+#: xfspaces/preferences/actions.py:199
 msgid ""
 "They run with sh, from your home folder, and receive $XFSPACES_WORKSPACE and "
 "$XFSPACES_WORKSPACE_NAME (this workspace), $XFSPACES_FROM and $XFSPACES_TO "
 "(numbers counting from 1). If one fails, the xfspaces log says so."
+msgstr ""
+
+#: xfspaces/preferences/actions.py:213
+msgid "command"
+msgstr ""
+
+#: xfspaces/preferences/actions.py:218
+msgid "Your own commands"
+msgstr ""
+
+#: xfspaces/preferences/actions.py:221
+msgid "On entering"
+msgstr ""
+
+#: xfspaces/preferences/actions.py:222
+msgid "On leaving"
 msgstr ""
 
 #: xfspaces/preferences/applications.py:32
