@@ -73,9 +73,16 @@ It can be run again safely: it updates the program and does not duplicate the pl
 
 ### The xfspaces menu
 
-It opens with a click on the xfspaces icon, in the panel plugin or in the status tray. From there you pause or resume xfspaces, turn each feature on or off, choose the wallpaper mode and forget applications. Hovering over it shows the status of each feature and each application's workspace. Every change takes effect right away, without restarting anything.
+It opens with a click on the xfspaces icon, in the panel plugin or in the status tray. It is short, with what is used most at the top:
 
-The same options, plus the switcher's, are in **Properties**: at the end of the xfspaces menu (*Properties…*), right-click on the plugin → *Properties*, in the applications menu and XFCE's *Settings Manager* (*xfspaces Settings*), or with `xfspaces preferences`. The panel plugin is not needed: without it, only the *Switcher* tab is missing.
+- **Pause xfspaces** (or **Resume xfspaces**).
+- The commands for the current workspace: **Go to an empty workspace**, **Add a workspace after this one** and **Remove this workspace…** (only on an automatic workspace: see [Remove a workspace from the middle](#remove-a-workspace-from-the-middle)); then **Save this workspace and close its windows…** and **Restore**, with the saved ones in a submenu (see [Save a workspace for later](#save-a-workspace-for-later)).
+- A checkbox per feature, to turn it on or off: **Application workspaces**, **Automatic workspaces**, **Per-workspace desktop icons**, **Per-workspace wallpapers** and **Per-workspace actions**.
+- **Workspace shortcuts** and **Properties…**
+
+Every change takes effect right away, without restarting anything. Hovering over the plugin's icon shows the status of each feature and each application's workspace.
+
+The options of each feature (the wallpaper mode, the list of applications, the shared desktop icons…), plus the switcher's, are in **Properties**: at the end of the xfspaces menu (*Properties…*), right-click on the plugin → *Properties*, in the applications menu and XFCE's *Settings Manager* (*xfspaces Settings*), or with `xfspaces preferences`. The panel plugin is not needed: without it, only the *Switcher* tab is missing.
 
 ### The panel plugin
 
@@ -89,7 +96,7 @@ The xfspaces icon can also go in the panel's status tray (the *Status Tray Plugi
 
 Both icons are independent: *Show the icon next to the switcher* (the plugin's) and *Show the icon in the status tray*.
 
-The plugin's menu (right-click on the plugin; in the icons view, outside the icons) has, when you right-click a workspace, **Add a workspace after «NAME»** and **Remove «NAME»…** (see [Remove a workspace from the middle](#remove-a-workspace-from-the-middle); they are also in the menu of each icon), and also **Properties**, **Workspace shortcuts** (see below) and **Workspace settings…**, which opens *Properties → Workspaces* to add, remove, rename or reorder workspaces.
+The plugin's menu (right-click on the plugin; in the icons view, outside the icons) has, when you right-click a workspace, **Add a workspace after «NAME»**, **Remove «NAME»…** (only on an automatic workspace; see [Remove a workspace from the middle](#remove-a-workspace-from-the-middle)) and **Save «NAME» and close its windows…** (see [Save a workspace for later](#save-a-workspace-for-later)); they are also in the menu of each icon. It also has **Properties**, **Workspace shortcuts** (see below) and **Workspace settings…**, which opens *Properties → Workspaces* to add, remove, rename or reorder workspaces.
 
 #### Views
 
@@ -133,12 +140,12 @@ If a name does not fit (on a vertical panel, with a fixed width, in a miniature)
 | Tab | What it has |
 |---|---|
 | **Switcher** | The switcher (only with the panel plugin): showing it, the view and its options, the xfspaces icon next to it, and below, its colors and font |
-| **Workspaces** | The list of your workspaces, automatic workspaces (and the name of new ones), the name on screen, full screen on its own workspace, and remembering the active window of each workspace (see below) |
+| **Workspaces** | The list of your workspaces, automatic workspaces (and the name of new ones), the name on screen, full screen on its own workspace, remembering the active window of each workspace, and the saved workspaces (see below) |
 | **Applications** | Application workspaces and open where launched (see below) |
 | **Desktop** | Per-workspace desktop icons and, below, per-workspace wallpapers |
 | **Actions** | What happens when you stay on each workspace (see below) |
 | **Shortcuts** | The workspace keyboard shortcuts, and giving them to xfspaces (see below) |
-| **xfspaces** | xfspaces active or paused, starting it with the session, and the xfspaces icon in the status tray |
+| **xfspaces** | xfspaces active or paused, starting it with the session, and the xfspaces icon in the status tray; at the bottom, the version, the project's site and what it runs on |
 
 ### Application workspaces
 
@@ -147,7 +154,7 @@ If a name does not fit (on a vertical panel, with a fixed width, in a miniature)
 | An app to open on a workspace | In the icons view, right-click on its icon → *Always open on this workspace*; or *Properties → Applications → Add*; or `xfspaces assign <app> <workspace>` |
 | An app to open always visible (on all workspaces) | In the icons view, right-click on its icon → *Always visible (on all workspaces)* (it also sticks that window); or in *Properties → Applications*, *Always visible* instead of a workspace; or `xfspaces assign <app> always` |
 | To change its workspace | *Properties → Applications*, or the same right-click on the other workspace |
-| It to open again where you launch it | Uncheck that option, *Properties → Applications → Forget*, the xfspaces menu, or `xfspaces assign forget <app>` |
+| It to open again where you launch it | Uncheck that option, *Properties → Applications → Forget*, or `xfspaces assign forget <app>` |
 | To see the list | Hover over the xfspaces icon, or `xfspaces assign list` |
 | Only some windows of an app, by their title (a web app, a document) | *Properties → Applications*: the application and *With the title*; or `xfspaces assign <app> <workspace> --title <text>` (forget it with `xfspaces assign forget <app> --title <text>`) |
 
@@ -160,7 +167,7 @@ If a name does not fit (on a vertical panel, with a fixed width, in a miniature)
 
 ### Open where launched
 
-Turn it on or off in *Properties → Applications*, in the xfspaces menu or with `xfspaces launch on|off`.
+Turn it on or off in *Properties → Applications* or with `xfspaces launch on|off`.
 
 - It also works with a new window of an application that was already open (for example, Thunar from the menu), if you launch it from the panel, a menu or a launcher.
 - It only acts if the window appears within a minute of launching the application.
@@ -203,7 +210,7 @@ For `urgent`, *Properties → Shortcuts → xfspaces commands → Change…*, or
 
 ### Per-workspace wallpapers
 
-Choose a mode in the xfspaces menu (*Per-workspace wallpapers*), in *Properties → Desktop* or with `xfspaces wallpaper`:
+Turn them on or off in the xfspaces menu (*Per-workspace wallpapers*), and choose a mode in *Properties → Desktop* or with `xfspaces wallpaper`. Turning them on again from the menu keeps the mode they had.
 
 | Mode | What happens with each new wallpaper from an external service | Command |
 |---|---|---|
@@ -225,16 +232,16 @@ Details:
 
 ### Per-workspace desktop icons
 
-Turn them on in the xfspaces menu (*Per-workspace desktop icons → Enabled*), in *Properties → Desktop* or with `xfspaces icons on`. The icons already on the desktop stay on the workspace you are on when turning it on; the other workspaces start empty.
+Turn them on in the xfspaces menu (*Per-workspace desktop icons*), in *Properties → Desktop* or with `xfspaces icons on`. The icons already on the desktop stay on the workspace you are on when turning it on; the other workspaces start empty.
 
 From then on, each workspace has its own desktop: what you save, create or drag to the desktop stays on the workspace you are on.
 
 | You want… | Do this |
 |---|---|
-| An icon on all workspaces | xfspaces menu → *Shared by all workspaces*, or `xfspaces icons share NAME` |
-| It to belong only to the current workspace again | Uncheck it in that same menu, or `xfspaces icons unshare NAME` |
+| An icon on all workspaces | *Properties → Desktop → Desktop icons shared by all workspaces*, or `xfspaces icons share NAME` |
+| It to belong only to the current workspace again | Uncheck it in that same list, or `xfspaces icons unshare NAME` |
 | To see how many icons each workspace keeps | `xfspaces icons` |
-| To have everything together again | Uncheck *Enabled*, or `xfspaces icons off`: all icons go back to the desktop |
+| To have everything together again | Uncheck *Per-workspace desktop icons* in the xfspaces menu, or `xfspaces icons off`: all icons go back to the desktop |
 
 Details:
 
@@ -249,7 +256,7 @@ Details:
 
 ### Automatic workspaces
 
-Turn them on in the xfspaces menu (*Automatic workspaces → Enabled*), in *Properties → Workspaces* or with `xfspaces auto on`. The workspaces you have at that moment become the **fixed** ones (they are never added or removed).
+Turn them on in the xfspaces menu (*Automatic workspaces*), in *Properties → Workspaces* or with `xfspaces auto on`. The workspaces you have at that moment become the **fixed** ones (they are never added or removed).
 
 From then on, the switcher shows a **"+"** after the last workspace. It is not a workspace: there is no empty workspace waiting at the end, so XFCE's own "next / previous workspace" shortcuts, the mouse wheel and any other tool never stop at an empty one.
 
@@ -262,7 +269,7 @@ From then on, the switcher shows a **"+"** after the last workspace. It is not a
 | Change their names (AUTO 4 by default)    | *Properties → Workspaces → Name of the automatic ones*, or `xfspaces auto prefix TEXT`: with `NEW_`, NEW_4; without text, just the number |
 | Go to a new workspace                     | Click the "+", the xfspaces menu → *Go to an empty workspace*, or `xfspaces new` |
 | Take the active window to a new workspace | `xfspaces new --move` (for a keyboard shortcut)             |
-| Stop                                      | Uncheck *Enabled*, or `xfspaces auto off`: the workspaces you have stay |
+| Stop                                      | Uncheck *Automatic workspaces* in the xfspaces menu, or `xfspaces auto off`: the workspaces you have stay |
 
 Details:
 
@@ -297,7 +304,15 @@ With *Properties → Workspaces → Full screen windows go to their own workspac
 
 ### Save a workspace for later
 
-From the xfspaces menu (*This workspace → Save this workspace and close its windows…*) or with `xfspaces save`, the applications of the current workspace (or `xfspaces save WS`) are noted and their windows closed. Later, *Restore* in the menu or `xfspaces restore NAME` opens them again on an empty workspace (with `--here`, on the current one) and takes you there; the saved entry is forgotten (with `--keep`, it stays).
+The applications of a workspace are noted and its windows closed, after asking for confirmation:
+
+- the current workspace, from the xfspaces menu (*Save this workspace and close its windows…*) or with `xfspaces save`;
+- any workspace, by right-clicking it in the switcher (*Save «NAME» and close its windows…*), with the *Save* button under the list of *Properties → Workspaces*, or with `xfspaces save WS`.
+
+The option is disabled on a workspace without windows. Later, *Restore* in the xfspaces menu or `xfspaces restore NAME` opens them again on an empty workspace (with `--here`, on the current one) and takes you there; the saved entry is forgotten (with `--keep`, it stays).
+
+**Saved workspaces** in *Properties → Workspaces* lists them, each with its date and applications (hovering one shows the workspace it came from and the title each window had). There you change the name of one with a click, restore it (*Restore*, on an empty workspace, or *Restore here*), or forget it with the trash button. With *Keep it* checked, it stays on the list after restoring it: a way to open the same applications again another time. The list updates itself if you save or restore from the menus or the terminal.
+
 
 - **Only the applications are reopened**, not what they had open: a browser opens a new window, unless it restores its session itself. It is the same as relaunching them from the menu, on the same workspace.
 - Each application is recognized by its `.desktop` (by the window's class, as panels do); one without a `.desktop` is reopened with the same command and folder as its process.
@@ -310,14 +325,18 @@ From the xfspaces menu (*This workspace → Save this workspace and close its wi
 *Properties → Workspaces → Your workspaces* replaces XFCE's workspace settings (*Settings → Workspaces*), which only add or remove at the end and do not reorder:
 
 - **Each row** shows the number and the name, which you change with a click, and below it what it has: windows, applications that open there, fixed wallpaper, desktop icons and actions.
-- **The buttons** add one after the selected one, remove it (with confirmation) or move it up and down. You can also drag it by its handle. Each one carries what is its own, as explained below.
+- **The buttons** add one after the selected one, remove it (with confirmation), move it up and down, or save it for later and close its windows (see [Save a workspace for later](#save-a-workspace-for-later)). You can also drag it by its handle. Each one carries what is its own, as explained below.
 - **With automatic workspaces,** the fixed ones are at the top and the automatic ones below a line, without buttons: they come and go on their own. *Make fixed* (on an automatic one) and *Make automatic* (on the last fixed one) change where the line goes.
 - **The list updates itself** if you change something from the switcher, the menu, the terminal or XFCE's settings.
 - *XFCE options…* opens XFCE's settings, for the margins.
 
 ### Remove a workspace from the middle
 
-From the list in *Properties → Workspaces*, the xfspaces menu (*This workspace → Remove this workspace…*, which asks for confirmation), by right-clicking it in the switcher (*Remove «NAME»…*) or with `xfspaces remove` (the current one) or `xfspaces remove WS`. XFCE only removes the last workspace; xfspaces removes any:
+From the list in *Properties → Workspaces*, the xfspaces menu (*Remove this workspace…*), by right-clicking it in the switcher (*Remove «NAME»…*) or with `xfspaces remove` (the current one) or `xfspaces remove WS`. It always asks for confirmation, except from the terminal. XFCE only removes the last workspace; xfspaces removes any.
+
+The xfspaces menu and the switcher only remove an **automatic** workspace: on a fixed one (or with automatic workspaces off, when all of them are fixed), the option is disabled, so that a click does not remove a workspace you set up. Those are removed from the list in *Properties → Workspaces* or with `xfspaces remove`.
+
+What happens when one is removed:
 
 - **Its windows and desktop icons** go to the workspace before it (after it, if it is the first), and you go there if you were on it.
 - **The workspaces after it move up one place** with everything xfspaces and XFCE keep by number: their windows, names, wallpapers, desktop icons, assigned applications, actions and fixed or interleaved wallpapers. With automatic workspaces, if it was a fixed one, there is one fixed less.
@@ -325,7 +344,7 @@ From the list in *Properties → Workspaces*, the xfspaces menu (*This workspace
 - **Shortcuts are by number:** "go to workspace 3" then goes to the one that is third.
 - xfspaces pauses for a moment while doing it (so that nothing reacts to the halfway changes) and starts again. If it is cut off halfway (the session closes, the computer turns off), it is finished the next time xfspaces starts: the plan is kept in `~/.local/state/xfspaces/renumber.json`.
 
-**Adding a workspace in the middle** works the same way: *This workspace → Add a workspace after this one* in the xfspaces menu, *Add a workspace after «NAME»* when right-clicking one in the switcher, `xfspaces insert` (after the current one) or `xfspaces insert WS`. The new workspace is empty and is named with its number; the ones after it move down one place with everything that is theirs. With automatic workspaces, if it is added among the fixed ones or right after the last one, there is one fixed more.
+**Adding a workspace in the middle** works the same way: *Add a workspace after this one* in the xfspaces menu, *Add a workspace after «NAME»* when right-clicking one in the switcher, `xfspaces insert` (after the current one) or `xfspaces insert WS`. The new workspace is empty and is named with its number; the ones after it move down one place with everything that is theirs. With automatic workspaces, if it is added among the fixed ones or right after the last one, there is one fixed more.
 
 ### Reorder workspaces
 
@@ -367,9 +386,9 @@ Details:
 
 ### Turning xfspaces on or off
 
-- **Permanently:** *Properties → xfspaces → Start xfspaces when logging in*, `xfspaces autostart on|off`, or the **"xfspaces"** checkbox in *Settings → Session and Startup → Application Autostart* (all three are the same setting). The change takes effect from the next login. Without it, xfspaces starts paused: the panel plugin still works as a switcher, and *Resume* in the xfspaces menu starts the rest.
-- **Only in this session:** *Pause* in the xfspaces menu, the *Pause* / *Resume* button in *Properties → xfspaces* (which also says whether xfspaces is active), a middle click on the tray icon, or `xfspaces stop` and `xfspaces start`. Paused, windows are not moved to their workspace and wallpapers, desktop icons, actions and automatic workspaces do not change; the switcher keeps working.
-- **One feature:** in the xfspaces menu or in Properties, or with `xfspaces assign on|off`, `xfspaces launch on|off`, `xfspaces wallpaper off`, `xfspaces icons on|off` and `xfspaces auto on|off`.
+- **Permanently:** *Properties → xfspaces → Start xfspaces when logging in*, `xfspaces autostart on|off`, or the **"xfspaces"** checkbox in *Settings → Session and Startup → Application Autostart* (all three are the same setting). The change takes effect from the next login. Without it, xfspaces starts paused: the panel plugin still works as a switcher, and *Resume xfspaces* in the xfspaces menu starts the rest.
+- **Only in this session:** *Pause xfspaces* in the xfspaces menu, the *Pause* / *Resume* button in *Properties → xfspaces* (which also says whether xfspaces is active), a middle click on the tray icon, or `xfspaces stop` and `xfspaces start`. Paused, windows are not moved to their workspace and wallpapers, desktop icons, actions and automatic workspaces do not change; the switcher keeps working.
+- **One feature:** with its checkbox in the xfspaces menu, in Properties, or with `xfspaces assign on|off`, `xfspaces launch on|off`, `xfspaces wallpaper off`, `xfspaces icons on|off`, `xfspaces auto on|off` and `xfspaces actions on|off`. *Open where launched* is only in *Properties → Applications* and the command.
 
 ### Commands
 
@@ -490,7 +509,7 @@ In [tests/](tests/) (their messages are in Spanish):
 - `test-wallpaper.sh`: the wallpaper modes on a test xfconf channel (it does not touch your wallpaper).
 - `test-assign.py`: application workspaces and always visible applications, with an isolated daemon and its own windows (also that a window's menu does not change the list, and the `sticky.json` migration).
 - `test-icons.py`: per-workspace desktop icons on a fake desktop, with the class directly and with the full daemon (it does not touch your desktop).
-- `menu-test.py`: the xfspaces menu with simulated keyboard and mouse.
+- `menu-test.py`: the xfspaces menu with simulated keyboard and mouse: closing it, and the checkbox of each feature (with an isolated configuration).
 - `test-tray.py`: the icon in the status tray, with an isolated configuration and daemon, through D-Bus as the tray sees it (icon, menu, clicks, turning it off). A second xfspaces icon appears in the tray during the test.
 - `test-tray-restart.py`: the tray icon when the tray goes away and comes back (as when the panel restarts) and when it starts before the tray, on a private D-Bus with a fake tray: no old-style (XEmbed) icon appears and the icon registers again. Your tray is not touched.
 - `test-launch.py`: open where launched, with an isolated daemon and its own windows, also launched from a `.desktop` as from a menu. **It switches workspaces** for a few seconds and at the end goes back to the original one.
@@ -510,7 +529,7 @@ In [tests/](tests/) (their messages are in Spanish):
 - `visual-test.sh`: records the screen while Variety changes the wallpaper and looks for flashes. **It changes your real wallpaper** during the test and at the end asks Variety to put the original image back.
 - `visual-icons.sh`: records the screen while switching workspaces with test icons and measures how long they take to change. Your desktop files are not moved, but **it switches workspaces and hides your windows** for a few seconds.
 
-The tests in [tests/unit/](tests/unit/) need no desktop: they check the renumbering plans, the settings, the application rules, taking over the shortcuts and that the commands do not fail without a display, all on temporary folders.
+The tests in [tests/unit/](tests/unit/) need no desktop: they check the renumbering plans, the settings, the application rules, taking over the shortcuts, that the commands do not fail without a display, and that no function hides the translation function `_()` behind a parameter of the same name, all on temporary folders.
 
 ```sh
 python3 -m unittest discover -s tests/unit

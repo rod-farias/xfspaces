@@ -6,8 +6,9 @@ Ideas grandes para xfspaces que todavía no se empiezan. Ninguna está decidida:
 
 Un workspace "de trabajo" o "de música" que se abre con sus aplicaciones de siempre.
 
-- **Ya existe:** `xfspaces restore NOMBRE --keep` abre las aplicaciones guardadas sin olvidarlas, así que ya funciona como plantilla.
+- **Ya existe:** `xfspaces restore NOMBRE --keep` abre las aplicaciones guardadas sin olvidarlas, así que ya funciona como plantilla. En *Propiedades → Workspaces → Workspaces guardados* se hace lo mismo con *Conservarlo* marcado, y ahí se les cambia el nombre.
 - **Faltaría:**
+  - marcar un guardado como plantilla, para que se conserve siempre al restaurarlo y no dependa de la casilla;
   - mostrarlo en el menú como plantilla, por ejemplo *Abrir TRABAJO*, separado de los workspaces guardados para cerrar;
   - opcionalmente, abrir una plantilla al iniciar sesión.
 
@@ -15,7 +16,7 @@ Un workspace "de trabajo" o "de música" que se abre con sus aplicaciones de sie
 
 Al cerrar sesión se guarda lo que había en cada workspace, y al volver a entrar se reabre cada aplicación en su lugar.
 
-- **Ya existe:** guardar y restaurar un workspace (`xfspaces save` / `restore`, en `saved.json`), que reconoce las aplicaciones por su `.desktop` o por su comando.
+- **Ya existe:** guardar y restaurar un workspace (`xfspaces save` / `restore`, en `saved.json`; desde el menú de xfspaces, el del panel y *Propiedades → Workspaces*), que reconoce las aplicaciones por su `.desktop` o por su comando.
 - **Faltaría:**
   - guardar todos a la vez, y cuándo hacerlo: al cerrar sesión, o cada cierto tiempo por si la sesión se corta;
   - restaurar cada uno en su número de workspace y no en uno vacío;
