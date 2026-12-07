@@ -111,8 +111,9 @@ class Auto:
 
     def name_new(self, _screen, ws):
         """Un workspace nuevo de los automáticos se llama con el prefijo
-        elegido y su número (AUTO4, o solo 4), no "Área de trabajo N". Se escribe en la lista de nombres de xfwm4
-        (xfconf), solo su entrada: renombrarlo con libwnck reescribe la lista
+        elegido y su número (AUTO4, o solo 4), no "Área de trabajo N". Se
+        escribe en la lista de nombres de xfwm4 (xfconf), solo su entrada:
+        renombrarlo con libwnck reescribe la lista
         entera desde su copia, que puede estar atrasada y revertir el nombre
         de otro. Un momento después de crearse, porque xfwm4 le pone el de su
         lista (que guarda los de workspaces ya quitados), y se comprueba otra

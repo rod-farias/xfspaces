@@ -5,9 +5,8 @@ from gi.repository import Gdk, GLib, Gtk
 from ..i18n import _, ngettext
 from ..paths import SHORTCUTS_CHANNEL
 from ..shortcuts import (accel_text, command_shortcut, manage_shortcuts, open_shortcut_settings,
-                         scan_shortcuts, set_command_shortcut, shortcut_group_title,
-                         suggested_key, takeover_shortcuts, takeover_state,
-                         xfspaces_commands)
+                         scan_shortcuts, set_command_shortcut, shortcut_group_title, suggested_key,
+                         takeover_shortcuts, takeover_state, xfspaces_commands)
 from ..xfconf import read_channel
 from .widgets import heading, label, page, scrolled, switch_row
 

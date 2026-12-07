@@ -8,8 +8,8 @@ from ..paths import PREVIOUS_FILE, RENUMBER_FILE
 from ..process import running_pid
 from ..renumber import (insert_mapping, remove_mapping, renumber_paused, renumber_resume,
                         reorder_mapping)
-from ..settings import (actions_limit, auto_name, load_actions, load_auto, load_features,
-                        save_auto, set_auto_prefix, set_feature, workspace_names, ws_label)
+from ..settings import (actions_limit, auto_name, load_actions, load_auto, load_features, save_auto,
+                        set_auto_prefix, set_feature, workspace_names, ws_label)
 from ..shortcuts import ShortcutError, accel_text, bind_command_shortcut
 from ..util import read_json
 from ..x11 import empty_workspace, target_workspace, x11_session
