@@ -34,6 +34,7 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ### Fixed
 
+- *Save this workspace and close its windows…* and *Remove this workspace…* in the xfspaces menu did nothing: their confirmation failed to open (since 0.3). A test now checks that no function hides the translation function `_()` behind a parameter of the same name.
 - The status tray icon is dimmed while xfspaces is paused, like the icon of the panel plugin, instead of only changing its drawing.
 
 ## [0.8] - 2026-12-06

@@ -91,7 +91,7 @@ def build_menu():
     insert_item.connect("activate", lambda *_: cmd_insert([]))
     remove_item = add(Gtk.MenuItem(label=_("Remove this workspace…")))
 
-    def remove_current(*_):
+    def remove_current(*_args):
         n = current_desktop()
         if n is None or not 0 <= n < len(names) or len(names) < 2:
             return
@@ -119,7 +119,7 @@ def build_menu():
     # Este workspace: guardarlo para después y restaurarlo
     save_item = add(Gtk.MenuItem(label=_("Save this workspace and close its windows…")))
 
-    def save_current(*_):
+    def save_current(*_args):
         ask = Gtk.MessageDialog(
             modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE,
             text=_("Save this workspace and close its windows?"))
