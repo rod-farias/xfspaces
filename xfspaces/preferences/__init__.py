@@ -29,12 +29,10 @@ def cmd_preferences(args):
     gi_init()
     from gi.repository import Gio, GLib, Gtk
 
-    from . import (actions, applications, icons, selector, shortcuts, system, wallpapers,
-                   workspaces)
+    from . import actions, applications, desktop, selector, shortcuts, system, workspaces
 
     # Las pestañas, en orden. Selector, solo con el plugin del panel.
-    pages = [selector, system, applications, wallpapers, icons, workspaces, actions,
-             shortcuts]
+    pages = [selector, system, applications, desktop, workspaces, actions, shortcuts]
     # Una sola ventana: si ya está abierta, el segundo proceso solo la trae al frente.
     app = Gtk.Application(application_id="cl.ffr.xfspaces.preferences",
                           flags=Gio.ApplicationFlags.FLAGS_NONE)

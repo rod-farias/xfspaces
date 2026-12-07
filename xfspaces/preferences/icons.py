@@ -1,20 +1,16 @@
-"""Propiedades → Íconos: los íconos por workspace."""
+"""Propiedades → Escritorio, arriba: los íconos por workspace."""
 from gi.repository import Gtk
 
 from ..i18n import _
 from ..icons import IconsError, desktop_dir, set_icons_feature, visible_entries
 from ..settings import load_features, load_icons, toggle_shared
-from .widgets import heading, label, page, scrolled, switch_row
+from .widgets import heading, label, scrolled, switch_row
 
 
-def build(nb, base, names):
-    """La pestaña, en el cuaderno nb (base: el plugin del panel, o None)."""
+def section(box):
+    """La sección, al final de box."""
     f = load_features()
-    box = page(nb, _("Icons"))
     box.pack_start(heading(_("Per-workspace desktop icons")), False, False, 0)
-    box.pack_start(label(_("Each workspace has its own desktop: what you leave on one "
-                           "workspace's desktop does not appear on the others."),
-                         dim=True, wrap=True), False, False, 0)
     warning = label("", wrap=True)
     common = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
     busy = [False]
@@ -31,7 +27,9 @@ def build(nb, base, names):
         warning.set_visible(bool(message))
         common_box.set_sensitive(load_features()["icons"])
 
-    sw = switch_row(box, _("Enabled"), f["icons"], set_on)
+    sw = switch_row(box, _("Enabled"), f["icons"], set_on,
+                    _("Each workspace has its own desktop: what you leave on one "
+                      "workspace's desktop does not appear on the others."))
     box.pack_start(warning, False, False, 0)
 
     common_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)

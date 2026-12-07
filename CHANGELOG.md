@@ -22,6 +22,8 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 - *Properties → Applications*: the explanations are tooltips of their switches; the warning shown with *Only the first window of each application* off is an icon next to it.
 
+- Properties: the *Wallpapers* and *Icons* tabs are now a single *Desktop* tab, with the desktop icons first and the wallpapers below. Their explanations are tooltips: of *Enabled* for the icons, of the *Per-workspace wallpapers* title and of each wallpaper mode.
+
 ### Fixed
 
 - The status tray icon is dimmed while xfspaces is paused, like the icon of the panel plugin, instead of only changing its drawing.

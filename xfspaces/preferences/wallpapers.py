@@ -1,20 +1,22 @@
-"""Propiedades → Fondos: los fondos por workspace."""
+"""Propiedades → Escritorio, abajo: los fondos por workspace."""
 from gi.repository import Gtk
 
 from ..i18n import _
 from ..settings import load_features, load_wallpaper, save_wallpaper, set_wallpaper_mode, ws_label
-from .widgets import heading, indented, label, page
+from .widgets import heading, indented, label
 
 
-def build(nb, base, names):
-    """La pestaña, en el cuaderno nb (base: el plugin del panel, o None)."""
+def section(box, names):
+    """La sección, al final de box (names: los nombres de los workspaces)."""
     f = load_features()
     wp = load_wallpaper()
-    box = page(nb, _("Wallpapers"))
-    box.pack_start(heading(_("Per-workspace wallpapers")), False, False, 0)
-    box.pack_start(label(_("Where each new wallpaper set by an external service (Variety, "
-                           "scripts…) is applied. Your changes in Settings → Desktop are "
-                           "always respected."), dim=True, wrap=True), False, False, 0)
+    # la explicación de la sección, en el tooltip del título; la de cada modo,
+    # en el de su botón
+    section_title = heading(_("Per-workspace wallpapers"))
+    section_title.set_tooltip_text(_("Where each new wallpaper set by an external service "
+                                     "(Variety, scripts…) is applied. Your changes in "
+                                     "Settings → Desktop are always respected."))
+    box.pack_start(section_title, False, False, 0)
     current = wp["mode"] if f["wallpaper"] else "off"
     choices = [("off", _("Off"), _("On all workspaces, as usual")),
                ("per-workspace", _("Per workspace"),
@@ -57,10 +59,10 @@ def build(nb, base, names):
 
     for mode, title, desc in choices:
         radio = Gtk.RadioButton(label=title, group=group, active=mode == current)
+        radio.set_tooltip_text(desc)
         group = group or radio
         radio.connect("toggled", chosen, mode)
         box.pack_start(radio, False, False, 0)
-        box.pack_start(indented(label(desc, dim=True, wrap=True), 2), False, False, 0)
         if mode == "per-workspace":
             box.pack_start(indented(label(_("Fixed workspaces:")), 2), False, False, 0)
             subs[mode] = indented(workspace_checks("fixed", wp["fixed"]), 2)

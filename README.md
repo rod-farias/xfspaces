@@ -134,8 +134,7 @@ If a name does not fit (on a vertical panel, with a fixed width, in a miniature)
 | **Switcher** | The switcher (only with the panel plugin): showing it, the view and its options, the xfspaces icon next to it, and below, its colors and font |
 | **System** | xfspaces active or paused, starting it with the session, and the xfspaces icon in the status tray |
 | **Applications** | Application workspaces and open where launched (see below) |
-| **Wallpapers** | Per-workspace wallpapers |
-| **Icons** | Per-workspace desktop icons |
+| **Desktop** | Per-workspace desktop icons and, below, per-workspace wallpapers |
 | **Workspaces** | Automatic workspaces, the name on screen, full screen on its own workspace, and remembering the active window of each workspace (see below) |
 | **Actions** | What happens when you stay on each workspace (see below) |
 | **Shortcuts** | The workspace keyboard shortcuts, and giving them to xfspaces (see below) |
@@ -203,7 +202,7 @@ For `urgent`, *Properties → Shortcuts → xfspaces commands → Change…*, or
 
 ### Per-workspace wallpapers
 
-Choose a mode in the xfspaces menu (*Per-workspace wallpapers*), in *Properties → Wallpapers* or with `xfspaces wallpaper`:
+Choose a mode in the xfspaces menu (*Per-workspace wallpapers*), in *Properties → Desktop* or with `xfspaces wallpaper`:
 
 | Mode | What happens with each new wallpaper from an external service | Command |
 |---|---|---|
@@ -225,7 +224,7 @@ Details:
 
 ### Per-workspace desktop icons
 
-Turn them on in the xfspaces menu (*Per-workspace desktop icons → Enabled*), in *Properties → Icons* or with `xfspaces icons on`. The icons already on the desktop stay on the workspace you are on when turning it on; the other workspaces start empty.
+Turn them on in the xfspaces menu (*Per-workspace desktop icons → Enabled*), in *Properties → Desktop* or with `xfspaces icons on`. The icons already on the desktop stay on the workspace you are on when turning it on; the other workspaces start empty.
 
 From then on, each workspace has its own desktop: what you save, create or drag to the desktop stays on the workspace you are on.
 

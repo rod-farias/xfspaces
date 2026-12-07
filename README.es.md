@@ -134,8 +134,7 @@ Si un nombre no cabe (en un panel vertical, con ancho fijo, en una miniatura), s
 | **Selector** | El selector (solo con el plugin del panel): mostrarlo, la vista y sus opciones, el ícono de xfspaces a su lado, y abajo, sus colores y su letra |
 | **Sistema** | xfspaces activo o en pausa, iniciarlo con la sesión, y el ícono de xfspaces en la bandeja de estado |
 | **Aplicaciones** | El workspace de cada aplicación y abrir donde se lanzó (ver abajo) |
-| **Fondos** | Los fondos por workspace |
-| **Íconos** | Los íconos del escritorio por workspace |
+| **Escritorio** | Los íconos del escritorio por workspace y, abajo, los fondos por workspace |
 | **Workspaces** | Los workspaces automáticos, el nombre en pantalla, la pantalla completa en su propio workspace y recordar la ventana activa de cada workspace (ver abajo) |
 | **Acciones** | Lo que pasa al quedarte en cada workspace (ver abajo) |
 | **Atajos** | Los atajos de teclado de los workspaces, y pasárselos a xfspaces (ver abajo) |
@@ -202,7 +201,7 @@ Para `urgent`, *Propiedades → Atajos → Comandos de xfspaces → Cambiar…*,
 
 ### Fondos por workspace
 
-Elige un modo en el menú de xfspaces (*Fondos por workspace*), en *Propiedades → Fondos* o con `xfspaces wallpaper`:
+Elige un modo en el menú de xfspaces (*Fondos por workspace*), en *Propiedades → Escritorio* o con `xfspaces wallpaper`:
 
 | Modo | Qué pasa con cada fondo nuevo de un servicio externo | Comando |
 |---|---|---|
@@ -224,7 +223,7 @@ Detalles:
 
 ### Íconos por workspace
 
-Actívalos en el menú de xfspaces (*Íconos por workspace → Activado*), en *Propiedades → Íconos* o con `xfspaces icons on`. Los íconos que ya están en el escritorio quedan en el workspace en que estás al activarlos; los demás workspaces empiezan vacíos.
+Actívalos en el menú de xfspaces (*Íconos por workspace → Activado*), en *Propiedades → Escritorio* o con `xfspaces icons on`. Los íconos que ya están en el escritorio quedan en el workspace en que estás al activarlos; los demás workspaces empiezan vacíos.
 
 Desde entonces, cada workspace tiene su propio escritorio: lo que guardes, crees o arrastres al escritorio queda en el workspace en que estás.
 

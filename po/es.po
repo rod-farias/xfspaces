@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 21:04-0300\n"
+"POT-Creation-Date: 2026-12-06 21:24-0300\n"
 "PO-Revision-Date: 2026-12-05 16:00-0300\n"
 "Last-Translator: xfspaces\n"
 "Language-Team: Spanish\n"
@@ -932,7 +932,7 @@ msgstr "Workspace de cada aplicación"
 
 #: xfspaces/menu.py:95 xfspaces/menu.py:151 xfspaces/menu.py:175
 #: xfspaces/preferences/actions.py:25 xfspaces/preferences/applications.py:34
-#: xfspaces/preferences/icons.py:34
+#: xfspaces/preferences/icons.py:30
 msgid "Enabled"
 msgstr "Activado"
 
@@ -954,11 +954,11 @@ msgstr "Olvidar {app} ({workspace})"
 msgid "None"
 msgstr "Ninguna"
 
-#: xfspaces/menu.py:115 xfspaces/preferences/wallpapers.py:14
+#: xfspaces/menu.py:115 xfspaces/preferences/wallpapers.py:15
 msgid "Per-workspace wallpapers"
 msgstr "Fondos por workspace"
 
-#: xfspaces/menu.py:118 xfspaces/preferences/wallpapers.py:19
+#: xfspaces/menu.py:118 xfspaces/preferences/wallpapers.py:21
 msgid "Off"
 msgstr "Desactivado"
 
@@ -970,15 +970,15 @@ msgstr "Workspaces fijos (por workspace)"
 msgid "Taking part (interleaved)"
 msgstr "Participan (intercalado)"
 
-#: xfspaces/menu.py:150 xfspaces/preferences/icons.py:14
+#: xfspaces/menu.py:150 xfspaces/preferences/icons.py:13
 msgid "Per-workspace desktop icons"
 msgstr "Íconos por workspace"
 
-#: xfspaces/menu.py:159 xfspaces/preferences/icons.py:38
+#: xfspaces/menu.py:159 xfspaces/preferences/icons.py:36
 msgid "Shared by all workspaces"
 msgstr "Comunes a todos los workspaces"
 
-#: xfspaces/menu.py:168 xfspaces/preferences/icons.py:45
+#: xfspaces/menu.py:168 xfspaces/preferences/icons.py:43
 msgid "The desktop is empty"
 msgstr "El escritorio está vacío"
 
@@ -1299,11 +1299,11 @@ msgstr "Aplicación abierta:"
 msgid "With the title:"
 msgstr "Con el título:"
 
-#: xfspaces/preferences/icons.py:13
-msgid "Icons"
-msgstr "Íconos"
+#: xfspaces/preferences/desktop.py:12
+msgid "Desktop"
+msgstr "Escritorio"
 
-#: xfspaces/preferences/icons.py:15
+#: xfspaces/preferences/icons.py:31
 msgid ""
 "Each workspace has its own desktop: what you leave on one workspace's "
 "desktop does not appear on the others."
@@ -1311,7 +1311,7 @@ msgstr ""
 "Cada workspace tiene su propio escritorio: lo que dejas en el de un "
 "workspace no aparece en los demás."
 
-#: xfspaces/preferences/__init__.py:60
+#: xfspaces/preferences/__init__.py:58
 msgid "_Close"
 msgstr "_Cerrar"
 
@@ -1767,11 +1767,7 @@ msgstr "Mostrar el ícono en la bandeja de estado"
 msgid "Needs the package {package}."
 msgstr "Necesita el paquete {package}."
 
-#: xfspaces/preferences/wallpapers.py:13
-msgid "Wallpapers"
-msgstr "Fondos"
-
-#: xfspaces/preferences/wallpapers.py:15
+#: xfspaces/preferences/wallpapers.py:16
 msgid ""
 "Where each new wallpaper set by an external service (Variety, scripts…) is "
 "applied. Your changes in Settings → Desktop are always respected."
@@ -1779,39 +1775,39 @@ msgstr ""
 "Dónde se aplica cada fondo nuevo que pone un servicio externo (Variety, "
 "scripts…). Tus cambios en Configuración → Escritorio se respetan siempre."
 
-#: xfspaces/preferences/wallpapers.py:19
+#: xfspaces/preferences/wallpapers.py:21
 msgid "On all workspaces, as usual"
 msgstr "En todos los workspaces, como siempre"
 
-#: xfspaces/preferences/wallpapers.py:20
+#: xfspaces/preferences/wallpapers.py:22
 msgid "Per workspace"
 msgstr "Por workspace"
 
-#: xfspaces/preferences/wallpapers.py:21
+#: xfspaces/preferences/wallpapers.py:23
 msgid "On all of them, except the fixed workspaces, which keep their wallpaper"
 msgstr "En todos, salvo en los workspaces fijos, que conservan su fondo"
 
-#: xfspaces/preferences/wallpapers.py:22
+#: xfspaces/preferences/wallpapers.py:24
 msgid "Interleaved"
 msgstr "Intercalado"
 
-#: xfspaces/preferences/wallpapers.py:23
+#: xfspaces/preferences/wallpapers.py:25
 msgid "On a single workspace, in turns"
 msgstr "En un solo workspace, por turnos"
 
-#: xfspaces/preferences/wallpapers.py:24
+#: xfspaces/preferences/wallpapers.py:26
 msgid "Only the visible workspace"
 msgstr "Solo el workspace visible"
 
-#: xfspaces/preferences/wallpapers.py:25
+#: xfspaces/preferences/wallpapers.py:27
 msgid "Only on the workspace you are viewing"
 msgstr "Solo en el workspace que estás viendo"
 
-#: xfspaces/preferences/wallpapers.py:65
+#: xfspaces/preferences/wallpapers.py:67
 msgid "Fixed workspaces:"
 msgstr "Workspaces fijos:"
 
-#: xfspaces/preferences/wallpapers.py:69
+#: xfspaces/preferences/wallpapers.py:71
 msgid "Taking part:"
 msgstr "Participan:"
 
@@ -2457,6 +2453,12 @@ msgid "Done. Turn it on/off in Session and Startup → Application Autostart."
 msgstr ""
 "Listo. Actívalo/desactívalo en Sesión e inicio → Autoarranque de "
 "aplicaciones."
+
+#~ msgid "Icons"
+#~ msgstr "Íconos"
+
+#~ msgid "Wallpapers"
+#~ msgstr "Fondos"
 
 #~ msgid "Switcher style"
 #~ msgstr "Estilo del selector"
