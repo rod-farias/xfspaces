@@ -241,6 +241,7 @@ typedef struct
    * clic derecho, o quitarlo (ocultos fuera de los workspaces) */
   GtkWidget       *insert_item;
   GtkWidget       *remove_item;
+  GtkWidget       *save_item;
   GtkWidget       *workspace_sep;
 } Xfspaces;
 

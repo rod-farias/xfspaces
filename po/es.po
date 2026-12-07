@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 15:10-0300\n"
+"POT-Creation-Date: 2026-12-07 15:29-0300\n"
 "PO-Revision-Date: 2026-12-05 16:00-0300\n"
 "Last-Translator: xfspaces\n"
 "Language-Team: Spanish\n"
@@ -27,7 +27,7 @@ msgstr "Inicio con la sesión: {state}"
 #: xfspaces/commands/features.py:190 xfspaces/daemon/core.py:120
 #: xfspaces/describe.py:32 xfspaces/describe.py:43 xfspaces/describe.py:95
 #: xfspaces/describe.py:100 xfspaces/describe.py:103 xfspaces/describe.py:105
-#: xfspaces/tray.py:235
+#: xfspaces/tray.py:241
 msgid "on"
 msgstr "activado"
 
@@ -39,7 +39,7 @@ msgstr "activado"
 #: xfspaces/describe.py:12 xfspaces/describe.py:29 xfspaces/describe.py:40
 #: xfspaces/describe.py:50 xfspaces/describe.py:93 xfspaces/describe.py:95
 #: xfspaces/describe.py:100 xfspaces/describe.py:103 xfspaces/describe.py:105
-#: xfspaces/tray.py:235
+#: xfspaces/tray.py:241
 msgid "off"
 msgstr "desactivado"
 
@@ -931,32 +931,32 @@ msgstr "Aviso: el daemon todavía no termina de juntar los íconos."
 msgid "Configure shortcuts…"
 msgstr "Configurar atajos…"
 
-#: xfspaces/menu.py:82
+#: xfspaces/menu.py:91
 msgid "Pause xfspaces"
 msgstr "Pausar xfspaces"
 
-#: xfspaces/menu.py:82
+#: xfspaces/menu.py:91
 msgid "Resume xfspaces"
 msgstr "Reanudar xfspaces"
 
-#: xfspaces/menu.py:86 xfspaces/shortcuts.py:128 xfspaces/shortcuts.py:174
+#: xfspaces/menu.py:95 xfspaces/shortcuts.py:128 xfspaces/shortcuts.py:174
 msgid "Go to an empty workspace"
 msgstr "Ir a un workspace vacío"
 
-#: xfspaces/menu.py:90 xfspaces/preferences/wslist.py:115
+#: xfspaces/menu.py:99 xfspaces/preferences/wslist.py:116
 msgid "Add a workspace after this one"
 msgstr "Agregar un workspace después de este"
 
-#: xfspaces/menu.py:92 xfspaces/preferences/wslist.py:117
+#: xfspaces/menu.py:101 xfspaces/preferences/wslist.py:118
 msgid "Remove this workspace…"
 msgstr "Quitar este workspace…"
 
-#: xfspaces/menu.py:101 xfspaces/preferences/wslist.py:348
+#: xfspaces/menu.py:110 xfspaces/preferences/wslist.py:358
 #, python-brace-format
 msgid "Remove «{name}»?"
 msgstr "¿Quitar «{name}»?"
 
-#: xfspaces/menu.py:103 xfspaces/preferences/wslist.py:350
+#: xfspaces/menu.py:112 xfspaces/preferences/wslist.py:360
 #, python-brace-format
 msgid ""
 "Its windows and desktop icons go to «{neighbor}». The workspaces after it "
@@ -969,69 +969,79 @@ msgstr ""
 "aplicaciones y acciones; su propio nombre, fondo y acciones se pierden. Los "
 "atajos como \"ir al workspace 3\" llevan después al que quede tercero."
 
-#: xfspaces/menu.py:108 xfspaces/menu.py:130
-#: xfspaces/preferences/applications.py:83 xfspaces/preferences/shortcuts.py:26
-#: xfspaces/preferences/wslist.py:354
+#: xfspaces/menu.py:117 xfspaces/menu.py:144
+#: xfspaces/preferences/applications.py:83
+#: xfspaces/preferences/savedlist.py:174 xfspaces/preferences/shortcuts.py:26
+#: xfspaces/preferences/wslist.py:364 xfspaces/preferences/wslist.py:386
 msgid "_Cancel"
 msgstr "_Cancelar"
 
-#: xfspaces/menu.py:109 xfspaces/preferences/wslist.py:355
+#: xfspaces/menu.py:118 xfspaces/preferences/wslist.py:365
 msgid "_Remove"
 msgstr "_Quitar"
 
-#: xfspaces/menu.py:120
+#: xfspaces/menu.py:128
+msgid ""
+"Only an automatic workspace can be removed from here. Fixed workspaces are "
+"removed in Properties → Workspaces."
+msgstr ""
+"Desde aquí solo se puede quitar un workspace automático. Los fijos se quitan "
+"en Propiedades → Workspaces."
+
+#: xfspaces/menu.py:133 xfspaces/preferences/wslist.py:123
 msgid "Save this workspace and close its windows…"
 msgstr "Guardar este workspace y cerrar sus ventanas…"
 
-#: xfspaces/menu.py:125
+#: xfspaces/menu.py:138
 msgid "Save this workspace and close its windows?"
 msgstr "¿Guardar este workspace y cerrar sus ventanas?"
 
-#: xfspaces/menu.py:127
+#: xfspaces/menu.py:140
 msgid ""
-"Its applications are noted so you can open them again later, from this menu "
-"or with xfspaces restore. Only the applications are reopened: not their "
-"documents or tabs, unless the application restores them itself."
+"Its applications are noted so you can open them again later, from this menu, "
+"Properties → Workspaces or with xfspaces restore. Only the applications are "
+"reopened: not their documents or tabs, unless the application restores them "
+"itself."
 msgstr ""
-"Se anotan sus aplicaciones para volver a abrirlas después, desde este menú o "
-"con xfspaces restore. Solo se vuelven a abrir las aplicaciones: no sus "
-"documentos ni sus pestañas, salvo que la aplicación los restaure por su "
-"cuenta."
+"Se anotan sus aplicaciones para volver a abrirlas después, desde este menú, "
+"Propiedades → Workspaces o con xfspaces restore. Solo se vuelven a abrir las "
+"aplicaciones: no sus documentos ni sus pestañas, salvo que la aplicación los "
+"restaure por su cuenta."
 
-#: xfspaces/menu.py:131
+#: xfspaces/menu.py:145 xfspaces/preferences/wslist.py:387
 msgid "_Save and close"
 msgstr "_Guardar y cerrar"
 
-#: xfspaces/menu.py:139
+#: xfspaces/menu.py:153
 #, python-brace-format
 msgid "Restore ({n})"
 msgstr "Restaurar ({n})"
 
-#: xfspaces/menu.py:159
+#: xfspaces/menu.py:173
 msgid "Application workspaces"
 msgstr "Workspace de cada aplicación"
 
-#: xfspaces/menu.py:160
+#: xfspaces/menu.py:174
 msgid "Automatic workspaces"
 msgstr "Workspaces automáticos"
 
-#: xfspaces/menu.py:161
+#: xfspaces/menu.py:175
 msgid "Per-workspace desktop icons"
 msgstr "Íconos por workspace"
 
-#: xfspaces/menu.py:162
+#: xfspaces/menu.py:176
 msgid "Per-workspace wallpapers"
 msgstr "Fondos por workspace"
 
-#: xfspaces/menu.py:164
+#: xfspaces/menu.py:178
 msgid "Per-workspace actions"
 msgstr "Acciones por workspace"
 
-#: xfspaces/menu.py:168 xfspaces/preferences/shortcuts.py:100
+#: xfspaces/menu.py:182 xfspaces/preferences/shortcuts.py:100
 msgid "Workspace shortcuts"
 msgstr "Atajos de workspaces"
 
-#: xfspaces/menu.py:170
+#: xfspaces/menu.py:184
 msgid "Properties…"
 msgstr "Propiedades…"
 
@@ -1366,6 +1376,86 @@ msgstr "Workspace activo"
 #: xfspaces/preferences/pager.py:63
 msgid "The others"
 msgstr "Los demás"
+
+#: xfspaces/preferences/savedlist.py:21
+#, python-brace-format
+msgid "Saved from «{workspace}»"
+msgstr "Guardado desde «{workspace}»"
+
+#: xfspaces/preferences/savedlist.py:36
+msgid "Saved workspaces"
+msgstr "Workspaces guardados"
+
+#: xfspaces/preferences/savedlist.py:41
+msgid ""
+"Workspaces saved for later, from the xfspaces menu, the panel or with "
+"xfspaces save: only their applications are noted. Click a name to change it."
+msgstr ""
+"Workspaces guardados para después, desde el menú de xfspaces, el panel o con "
+"xfspaces save: solo se anotan sus aplicaciones. Haz clic en un nombre para "
+"cambiarlo."
+
+#: xfspaces/preferences/savedlist.py:44
+msgid ""
+"No saved workspaces. Save one from the xfspaces menu, the panel, or with the "
+"button below the list of your workspaces."
+msgstr ""
+"No hay workspaces guardados. Guarda uno desde el menú de xfspaces, el panel "
+"o con el botón bajo la lista de tus workspaces."
+
+#: xfspaces/preferences/savedlist.py:60
+msgid "Restore"
+msgstr "Restaurar"
+
+#: xfspaces/preferences/savedlist.py:62
+msgid ""
+"Opens its applications on an empty workspace and goes there. Then it is no "
+"longer on this list, unless \"Keep it\" is on."
+msgstr ""
+"Abre sus aplicaciones en un workspace vacío y va a él. Después ya no está en "
+"esta lista, salvo que esté marcado «Conservarlo»."
+
+#: xfspaces/preferences/savedlist.py:66
+msgid "Restore here"
+msgstr "Restaurar aquí"
+
+#: xfspaces/preferences/savedlist.py:67
+msgid "Opens its applications on the current workspace"
+msgstr "Abre sus aplicaciones en el workspace actual"
+
+#: xfspaces/preferences/savedlist.py:71
+msgid "Forget it (its applications stay closed)"
+msgstr "Olvidarlo (sus aplicaciones siguen cerradas)"
+
+#: xfspaces/preferences/savedlist.py:76
+msgid "Keep it"
+msgstr "Conservarlo"
+
+#: xfspaces/preferences/savedlist.py:78
+msgid ""
+"After restoring it, keep it on the list, to open the same applications again "
+"another time"
+msgstr ""
+"Al restaurarlo, conservarlo en la lista, para volver a abrir las mismas "
+"aplicaciones otra vez"
+
+#: xfspaces/preferences/savedlist.py:155
+#, python-brace-format
+msgid "There is already a saved workspace named «{name}»."
+msgstr "Ya hay un workspace guardado con el nombre «{name}»."
+
+#: xfspaces/preferences/savedlist.py:171
+#, python-brace-format
+msgid "Forget «{name}»?"
+msgstr "¿Olvidar «{name}»?"
+
+#: xfspaces/preferences/savedlist.py:172
+msgid "Its applications will no longer be on this list, to open them again."
+msgstr "Sus aplicaciones ya no estarán en esta lista para volver a abrirlas."
+
+#: xfspaces/preferences/savedlist.py:175
+msgid "_Forget"
+msgstr "_Olvidar"
 
 #: xfspaces/preferences/selector.py:17
 msgid "Switcher"
@@ -1860,15 +1950,15 @@ msgstr "Workspaces fijos:"
 msgid "Taking part:"
 msgstr "Participan:"
 
-#: xfspaces/preferences/workspaces.py:15
+#: xfspaces/preferences/workspaces.py:17
 msgid "Workspaces"
 msgstr "Workspaces"
 
-#: xfspaces/preferences/workspaces.py:21
+#: xfspaces/preferences/workspaces.py:23
 msgid "Enable automatic workspaces"
 msgstr "Activar workspaces automáticos"
 
-#: xfspaces/preferences/workspaces.py:23
+#: xfspaces/preferences/workspaces.py:25
 msgid ""
 "The \"+\" of the switcher creates a workspace at the end (you can also drag "
 "a window onto it). When the ones at the end are left empty and you are not "
@@ -1878,7 +1968,7 @@ msgstr ""
 "una ventana hasta él). Cuando los del final quedan vacíos y no estás en "
 "ellos, se quitan después de unos segundos."
 
-#: xfspaces/preferences/workspaces.py:27
+#: xfspaces/preferences/workspaces.py:29
 msgid ""
 "A workspace counts as used while it has windows (also minimized ones, not "
 "those always visible), its own desktop icons, or an application launched "
@@ -1888,21 +1978,21 @@ msgstr ""
 "no las siempre visibles), íconos propios en el escritorio, o una aplicación "
 "lanzada desde él que todavía está cargando."
 
-#: xfspaces/preferences/workspaces.py:35
+#: xfspaces/preferences/workspaces.py:37
 msgid "Show the workspace name on screen when switching"
 msgstr "Al cambiar de workspace, mostrar el nombre en pantalla"
 
-#: xfspaces/preferences/workspaces.py:37
+#: xfspaces/preferences/workspaces.py:39
 msgid ""
 "For a moment, in the middle of the screen, with a dot for each workspace."
 msgstr ""
 "Un momento, en el centro de la pantalla, con un punto por cada workspace."
 
-#: xfspaces/preferences/workspaces.py:39
+#: xfspaces/preferences/workspaces.py:41
 msgid "Full screen windows go to their own workspace"
 msgstr "Las ventanas a pantalla completa van a su propio workspace"
 
-#: xfspaces/preferences/workspaces.py:41
+#: xfspaces/preferences/workspaces.py:43
 msgid ""
 "Like on macOS: a window that goes full screen moves to an empty workspace at "
 "the end, and you go with it; when it leaves full screen, it comes back. If "
@@ -1912,11 +2002,11 @@ msgstr ""
 "vacío al final, y tú con ella; al salir de pantalla completa, vuelve. Si "
 "estaba sola en su workspace, se queda ahí."
 
-#: xfspaces/preferences/workspaces.py:45
+#: xfspaces/preferences/workspaces.py:47
 msgid "Remember the active window of each workspace"
 msgstr "Recordar la ventana activa de cada workspace"
 
-#: xfspaces/preferences/workspaces.py:47
+#: xfspaces/preferences/workspaces.py:49
 msgid ""
 "When you return to a workspace, the window you were using there gets the "
 "focus back and comes to the front, even if you activated an always visible "
@@ -1926,7 +2016,7 @@ msgstr ""
 "al frente, aunque mientras tanto hayas activado una ventana siempre visible "
 "en otro workspace."
 
-#: xfspaces/preferences/workspaces.py:57
+#: xfspaces/preferences/workspaces.py:60
 msgid ""
 "New automatic workspaces are named with this text and their number: with "
 "AUTO, AUTO4; with a space after it, AUTO 4. Empty, just the number. Those "
@@ -1936,15 +2026,15 @@ msgstr ""
 "AUTO, AUTO4; con un espacio después, AUTO 4. Vacío, solo el número. Los que "
 "se llaman así pasan al texto nuevo; los que renombraste conservan su nombre."
 
-#: xfspaces/preferences/workspaces.py:61
+#: xfspaces/preferences/workspaces.py:64
 msgid "Name of the automatic ones"
 msgstr "Nombre de los automáticos"
 
-#: xfspaces/preferences/workspaces.py:63
+#: xfspaces/preferences/workspaces.py:66
 msgid "no prefix"
 msgstr "sin prefijo"
 
-#: xfspaces/preferences/workspaces.py:74
+#: xfspaces/preferences/workspaces.py:77
 #, python-brace-format
 msgid "→ {name}"
 msgstr "→ {name}"
@@ -1980,11 +2070,11 @@ msgstr "acciones"
 msgid "Empty"
 msgstr "Vacío"
 
-#: xfspaces/preferences/wslist.py:83
+#: xfspaces/preferences/wslist.py:84
 msgid "Your workspaces"
 msgstr "Tus workspaces"
 
-#: xfspaces/preferences/wslist.py:86
+#: xfspaces/preferences/wslist.py:87
 msgid ""
 "Click a name to change it. Adding, removing or moving a workspace carries "
 "its windows, wallpaper, desktop icons, applications and actions with it; you "
@@ -1994,31 +2084,31 @@ msgstr ""
 "workspace, se lleva sus ventanas, su fondo, sus íconos del escritorio, sus "
 "aplicaciones y sus acciones; también puedes arrastrarlo por su asa."
 
-#: xfspaces/preferences/wslist.py:119
+#: xfspaces/preferences/wslist.py:120
 msgid "Move up"
 msgstr "Subir"
 
-#: xfspaces/preferences/wslist.py:120
+#: xfspaces/preferences/wslist.py:121
 msgid "Move down"
 msgstr "Bajar"
 
-#: xfspaces/preferences/wslist.py:127
+#: xfspaces/preferences/wslist.py:131
 msgid "XFCE options…"
 msgstr "Opciones de XFCE…"
 
-#: xfspaces/preferences/wslist.py:128
+#: xfspaces/preferences/wslist.py:132
 msgid "The XFCE workspace settings, for the margins"
 msgstr "La configuración de espacios de trabajo de XFCE, para los márgenes"
 
-#: xfspaces/preferences/wslist.py:220
+#: xfspaces/preferences/wslist.py:228
 msgid "Drag to change the order"
 msgstr "Arrastra para cambiar el orden"
 
-#: xfspaces/preferences/wslist.py:261
+#: xfspaces/preferences/wslist.py:269
 msgid "Automatic: they come and go on their own"
 msgstr "Automáticos: aparecen y desaparecen solos"
 
-#: xfspaces/preferences/wslist.py:265
+#: xfspaces/preferences/wslist.py:273
 msgid ""
 "The fixed ones (like HOME and WORK) are at the top of the list and are never "
 "added or removed; the automatic ones come after them. Select one and use "
@@ -2032,29 +2122,46 @@ msgstr ""
 "workspaces vacíos del final: uno que queda vacío en medio sigue ahí hasta "
 "que los de después también estén vacíos."
 
-#: xfspaces/preferences/wslist.py:302
+#: xfspaces/preferences/wslist.py:312
 msgid "Make fixed"
 msgstr "Hacer fijo"
 
-#: xfspaces/preferences/wslist.py:304
+#: xfspaces/preferences/wslist.py:314
 msgid "It stays even when empty, like the ones above"
 msgstr "Se queda aunque esté vacío, como los de arriba"
 
-#: xfspaces/preferences/wslist.py:306
+#: xfspaces/preferences/wslist.py:316
 msgid "It stays even when empty, along with the automatic ones before it"
 msgstr "Se queda aunque esté vacío, junto con los automáticos de antes"
 
-#: xfspaces/preferences/wslist.py:309
+#: xfspaces/preferences/wslist.py:319
 msgid "Make automatic"
 msgstr "Hacer automático"
 
-#: xfspaces/preferences/wslist.py:311
+#: xfspaces/preferences/wslist.py:321
 msgid ""
 "Only the last fixed one can become automatic; if it is empty, it is removed "
 "when you leave it"
 msgstr ""
 "Solo el último fijo puede volverse automático; si está vacío, se quita "
 "cuando sales de él"
+
+#: xfspaces/preferences/wslist.py:379
+#, python-brace-format
+msgid "Save «{name}» and close its windows?"
+msgstr "¿Guardar «{name}» y cerrar sus ventanas?"
+
+#: xfspaces/preferences/wslist.py:382
+msgid ""
+"Its applications are noted so you can open them again later, from the list "
+"of saved workspaces below, the xfspaces menu or with xfspaces restore. Only "
+"the applications are reopened: not their documents or tabs, unless the "
+"application restores them itself."
+msgstr ""
+"Se anotan sus aplicaciones para volver a abrirlas después, desde la lista de "
+"workspaces guardados más abajo, el menú de xfspaces o con xfspaces restore. "
+"Solo se vuelven a abrir las aplicaciones: no sus documentos ni sus pestañas, "
+"salvo que la aplicación los restaure por su cuenta."
 
 #: xfspaces/renumber.py:245
 msgid "resuming an interrupted workspace renumbering"
@@ -2270,7 +2377,7 @@ msgstr "El ícono en la bandeja de estado necesita el paquete {package}."
 msgid "the status tray icon is already running"
 msgstr "el ícono en la bandeja de estado ya está abierto"
 
-#: xfspaces/tray.py:234
+#: xfspaces/tray.py:240
 #, python-brace-format
 msgid "Status tray icon: {state}"
 msgstr "Ícono en la bandeja de estado: {state}"
@@ -2392,15 +2499,37 @@ msgstr ""
 "acciones; su propio nombre, fondo y acciones se pierden. Los atajos como "
 "\"ir al workspace 3\" llevan después al que quede tercero."
 
-#: panel-plugin/menus.c:427
+#: panel-plugin/menus.c:442
+#, c-format
+msgid "Save «%s» and close its windows?"
+msgstr "¿Guardar «%s» y cerrar sus ventanas?"
+
+#: panel-plugin/menus.c:446
+msgid ""
+"Its applications are noted so you can open them again later, from Restore in "
+"the xfspaces menu, in Properties → Workspaces or with xfspaces restore. Only "
+"the applications are reopened: not their documents or tabs, unless the "
+"application restores them itself."
+msgstr ""
+"Se anotan sus aplicaciones para volver a abrirlas después, con Restaurar en "
+"el menú de xfspaces, en Propiedades → Workspaces o con xfspaces restore. "
+"Solo se vuelven a abrir las aplicaciones: no sus documentos ni sus pestañas, "
+"salvo que la aplicación los restaure por su cuenta."
+
+#: panel-plugin/menus.c:490
 #, c-format
 msgid "Add a workspace after «%s»"
 msgstr "Agregar un workspace después de «%s»"
 
-#: panel-plugin/menus.c:430
+#: panel-plugin/menus.c:493
 #, c-format
 msgid "Remove «%s»…"
 msgstr "Quitar «%s»…"
+
+#: panel-plugin/menus.c:503
+#, c-format
+msgid "Save «%s» and close its windows…"
+msgstr "Guardar «%s» y cerrar sus ventanas…"
 
 #: panel-plugin/mini-events.c:220
 msgid "New workspace: click to go to it, or drag a window here"
@@ -2525,6 +2654,27 @@ msgid "Done. Turn it on/off in Session and Startup → Application Autostart."
 msgstr ""
 "Listo. Actívalo/desactívalo en Sesión e inicio → Autoarranque de "
 "aplicaciones."
+
+#~ msgid ""
+#~ "Its applications are noted so you can open them again later, from this "
+#~ "menu or with xfspaces restore. Only the applications are reopened: not "
+#~ "their documents or tabs, unless the application restores them itself."
+#~ msgstr ""
+#~ "Se anotan sus aplicaciones para volver a abrirlas después, desde este "
+#~ "menú o con xfspaces restore. Solo se vuelven a abrir las aplicaciones: no "
+#~ "sus documentos ni sus pestañas, salvo que la aplicación los restaure por "
+#~ "su cuenta."
+
+#~ msgid ""
+#~ "Its applications are noted so you can open them again later, from Restore "
+#~ "in the xfspaces menu or with xfspaces restore. Only the applications are "
+#~ "reopened: not their documents or tabs, unless the application restores "
+#~ "them itself."
+#~ msgstr ""
+#~ "Se anotan sus aplicaciones para volver a abrirlas después, con Restaurar "
+#~ "en el menú de xfspaces o con xfspaces restore. Solo se vuelven a abrir "
+#~ "las aplicaciones: no sus documentos ni sus pestañas, salvo que la "
+#~ "aplicación los restaure por su cuenta."
 
 #~ msgid "Enabled"
 #~ msgstr "Activado"

@@ -1,10 +1,12 @@
 """Propiedades → Workspaces: la lista de workspaces, los automáticos, el
-nombre en pantalla, la pantalla completa y la ventana activa."""
+nombre en pantalla, la pantalla completa, la ventana activa y los workspaces
+guardados."""
 from gi.repository import GLib, Gtk
 
 from ..i18n import _
 from ..settings import (AUTO_PREFIX_MAX, auto_name, load_auto, load_features, set_auto_prefix,
                         set_feature)
+from .savedlist import build_saved
 from .widgets import indented, label, page, switch_row
 from .wslist import build_list
 
@@ -14,6 +16,7 @@ def build(nb, base, names):
     f = load_features()
     box = page(nb, _("Workspaces"), scroll=True)
     build_list(box)
+
     def auto_changed(on):
         set_feature("auto", on)
         prefix_row.set_sensitive(on)
@@ -48,6 +51,7 @@ def build(nb, base, names):
                  "there gets the focus back and comes to the front, even if "
                  "you activated an always visible window on another "
                  "workspace in the meantime."))
+    build_saved(box)
 
 
 def auto_prefix_row():
@@ -71,8 +75,8 @@ def auto_prefix_row():
         return conf["fixed"] or 1
 
     def show_example(*_a):
-        example.set_text(_("→ {name}").format(name=auto_name(next_number(),
-                                                            entry.get_text().lstrip())))
+        name = auto_name(next_number(), entry.get_text().lstrip())
+        example.set_text(_("→ {name}").format(name=name))
 
     def save():
         pending[0] = 0

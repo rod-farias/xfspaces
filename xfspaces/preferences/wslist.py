@@ -79,6 +79,7 @@ class WorkspaceList:
         self.pending = 0
         self.watched = []               # (objeto, id) de las señales de cada workspace y ventana
         self.fixed_count = None
+        self.has_windows = []           # por workspace: ¿tiene ventanas que guardar?
 
         box.pack_start(heading(_("Your workspaces")), False, False, 0)
         self.listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE)
@@ -118,6 +119,9 @@ class WorkspaceList:
                                lambda _b: self.remove())
         self.up_b = button("go-up-symbolic", _("Move up"), lambda _b: self.move(-1))
         self.down_b = button("go-down-symbolic", _("Move down"), lambda _b: self.move(1))
+        self.save_b = button("document-save-symbolic",
+                             _("Save this workspace and close its windows…"),
+                             lambda _b: self.save())
         self.fixed_b = Gtk.Button()
         self.fixed_b.connect("clicked", lambda _b: self.toggle_fixed())
         bar.pack_start(self.fixed_b, False, False, 6)
@@ -171,6 +175,7 @@ class WorkspaceList:
         self.pending = GLib.timeout_add(200, self.refresh)
 
     def refresh(self):
+        from gi.repository import Wnck
         self.pending = 0
         if self.screen is None:
             return GLib.SOURCE_REMOVE
@@ -191,6 +196,9 @@ class WorkspaceList:
         fixed = self.fixed()
         self.fixed_count = min(fixed, count) if fixed is not None else None
         lines = summaries(self.screen, count, fixed)
+        self.has_windows = [any(w.get_workspace() == ws and not w.is_pinned()
+                                and w.get_window_type() == Wnck.WindowType.NORMAL
+                                for w in self.screen.get_windows()) for ws in workspaces]
         for n, ws in enumerate(workspaces):
             row, number, entry, summary = self.rows[n]
             number.set_text(str(n + 1))
@@ -295,6 +303,8 @@ class WorkspaceList:
         self.remove_b.set_sensitive(own and count > 1)
         self.up_b.set_sensitive(own and n > 0)
         self.down_b.set_sensitive(own and n < last)
+        self.save_b.set_sensitive(n is not None and not self.busy and n < len(self.has_windows)
+                                  and self.has_windows[n])
         self.fixed_b.set_visible(fixed is not None)
         if fixed is None or n is None:
             return
@@ -359,8 +369,30 @@ class WorkspaceList:
         if answer == Gtk.ResponseType.OK:
             self.run("remove", n)
 
+    def save(self):
+        n = self.selected()
+        if n is None:
+            return
+        ask = Gtk.MessageDialog(
+            transient_for=self.listbox.get_toplevel(), modal=True,
+            message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE,
+            text=_("Save «{name}» and close its windows?").format(
+                name=self.rows[n][2].get_text()))
+        ask.format_secondary_text(_(
+            "Its applications are noted so you can open them again later, from the list of "
+            "saved workspaces below, the xfspaces menu or with xfspaces restore. Only the "
+            "applications are reopened: not their documents or tabs, unless the application "
+            "restores them itself."))
+        ask.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+        ask.add_button(_("_Save and close"), Gtk.ResponseType.OK)
+        ask.set_default_response(Gtk.ResponseType.OK)
+        answer = ask.run()
+        ask.destroy()
+        if answer == Gtk.ResponseType.OK:
+            self.run("save", n)
+
     def run(self, command, n, to=None):
-        """xfspaces insert / remove / reorder, sin trabar el diálogo; después
+        """xfspaces insert / remove / reorder / save, sin trabar el diálogo; después
         se selecciona el workspace que corresponde."""
         if n is None or self.busy:
             return
@@ -371,7 +403,7 @@ class WorkspaceList:
         except GLib.Error as e:
             self.show_message(e.message)
             return
-        select = {"insert": n + 1, "remove": max(0, n - 1), "reorder": to}[command]
+        select = {"insert": n + 1, "remove": max(0, n - 1), "reorder": to, "save": n}[command]
         self.busy = True
         self.listbox.set_sensitive(False)
         self.update_buttons()

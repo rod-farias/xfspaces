@@ -191,6 +191,12 @@ def run_tray():
             continue
         m.connect("changed", changed)
         monitors.append(m)
+    # y el workspace actual: «Quitar este workspace…» solo vale en uno automático
+    from gi.repository import Wnck
+    screen = Wnck.Screen.get_default()
+    if screen is not None:
+        screen.force_update()
+        screen.connect("active-workspace-changed", changed)
 
     def quit_(*_args):
         Gtk.main_quit()

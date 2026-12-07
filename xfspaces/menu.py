@@ -9,7 +9,7 @@ from .icons import set_icons_feature
 from .paths import APP, program
 from .process import running_pid
 from .saved import restore_saved
-from .settings import (load_features, load_saved, load_wallpaper, set_feature,
+from .settings import (load_auto, load_features, load_saved, load_wallpaper, set_feature,
                        set_wallpaper_mode, workspace_names, ws_label)
 from .shortcuts import open_shortcut_settings, scan_shortcuts, shortcut_group_title
 from .util import log
@@ -58,6 +58,15 @@ def current_desktop():
         return None
 
 
+def removable(n, count):
+    """¿Se puede quitar el workspace n desde el menú? Solo uno automático: los
+    fijos (y todos, sin workspaces automáticos) se quitan en Propiedades."""
+    if n is None or not 0 <= n < count or count < 2 or not load_features()["auto"]:
+        return False
+    fixed = load_auto()["fixed"]
+    return fixed is not None and n >= fixed
+
+
 def build_menu():
     """El menú, armado con el estado de ahora. Devuelve el menú y su ítem
     Pausar/Reanudar."""
@@ -93,7 +102,7 @@ def build_menu():
 
     def remove_current(*_args):
         n = current_desktop()
-        if n is None or not 0 <= n < len(names) or len(names) < 2:
+        if not removable(n, len(names)):
             return
         neighbor = n - 1 if n > 0 else n + 1
         ask = Gtk.MessageDialog(
@@ -113,7 +122,11 @@ def build_menu():
         if answer == Gtk.ResponseType.OK:
             cmd_remove([str(n + 1)])
     remove_item.connect("activate", remove_current)
-    remove_item.set_sensitive(len(names) > 1)
+    remove_item.set_sensitive(removable(current_desktop(), len(names)))
+    if not remove_item.get_sensitive():
+        remove_item.set_tooltip_text(_(
+            "Only an automatic workspace can be removed from here. Fixed workspaces "
+            "are removed in Properties → Workspaces."))
     separator()
 
     # Este workspace: guardarlo para después y restaurarlo
@@ -124,9 +137,10 @@ def build_menu():
             modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE,
             text=_("Save this workspace and close its windows?"))
         ask.format_secondary_text(_(
-            "Its applications are noted so you can open them again later, from this menu "
-            "or with xfspaces restore. Only the applications are reopened: not their "
-            "documents or tabs, unless the application restores them itself."))
+            "Its applications are noted so you can open them again later, from this menu, "
+            "Properties → Workspaces or with xfspaces restore. Only the applications are "
+            "reopened: not their documents or tabs, unless the application restores them "
+            "itself."))
         ask.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
         ask.add_button(_("_Save and close"), Gtk.ResponseType.OK)
         ask.set_default_response(Gtk.ResponseType.OK)
