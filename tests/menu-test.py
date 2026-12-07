@@ -143,55 +143,40 @@ try:
     root.warp_pointer(start.root_x, start.root_y)
     d.sync()
 
-    # Elementos activables, en orden: Reanudar, Activado, Abrir donde se lanzó,
-    # Aplicaciones (workspace de cada aplicación), Desactivado, Por workspace,
-    # Intercalado, Solo el workspace visible.
-    p = open_menu(); key("Down", 6); key("Return")
-    check("Elegir 'Por workspace' cierra el menú", closed(p))
-    check("…y activa los fondos en modo por workspace",
+    # Las casillas, contadas desde abajo (lo de arriba depende de cuántos
+    # workspaces hay y de lo guardado): Propiedades, Atajos, Acciones, Fondos,
+    # Íconos, Workspaces automáticos y Workspace de cada aplicación.
+    p = open_menu(); key("Up", 7); key("Return")
+    check("Desmarcar 'Workspace de cada aplicación' cierra el menú", closed(p))
+    check("…y lo desactiva", conf("features.json").get("assign") is False)
+
+    p = open_menu(); key("Up", 6); key("Return")
+    closed(p)
+    check("Marcar 'Workspaces automáticos' los activa", conf("features.json").get("auto") is True)
+
+    p = open_menu(); key("Up", 5); key("Return")
+    closed(p)
+    check("Marcar 'Íconos por workspace' los activa",
+          conf("features.json").get("icons") is True)
+
+    p = open_menu(); key("Up", 5); key("Return")
+    closed(p)
+    check("Desmarcarlo los desactiva", conf("features.json").get("icons") is False)
+
+    p = open_menu(); key("Up", 4); key("Return")
+    closed(p)
+    check("Marcar 'Fondos por workspace' los activa en modo por workspace",
           conf("features.json").get("wallpaper") is True
           and conf("wallpaper.json").get("mode") == "per-workspace")
 
-    # Workspace de cada aplicación: olvidar una desde su submenú, y desactivarlo.
-    with open(os.path.join(CFG, "assign.json"), "w") as f:
-        json.dump({"gimp": {"name": "GIMP", "workspace": 0}}, f)
-    p = open_menu(); key("Down", 4); key("Right"); key("Return")
+    p = open_menu(); key("Up", 4); key("Return")
     closed(p)
-    check("Olvidar una aplicación de 'Workspace de cada aplicación'", conf("assign.json") == {})
+    check("Desmarcarlo apaga los fondos", conf("features.json").get("wallpaper") is False)
 
-    p = open_menu(); key("Down", 2); key("Return")
+    p = open_menu(); key("Up", 3); key("Return")
     closed(p)
-    check("Desmarcar 'Activado' desactiva el workspace de cada aplicación",
-          conf("features.json").get("assign") is False)
-
-    p = open_menu(); key("Down", 3); key("Return")
-    closed(p)
-    check("Desmarcar 'Abrir donde se lanzó' lo desactiva",
-          conf("features.json").get("launch") is False)
-
-    # Submenú "Workspaces fijos": tras los 4 modos viene ese submenú (sensible ahora).
-    p = open_menu(); key("Down", 9); key("Right"); key("Return")
-    closed(p)
-    check("Marcar el primer workspace como fijo", conf("wallpaper.json").get("fixed") == [0])
-
-    p = open_menu(); key("Down", 5); key("Return")
-    closed(p)
-    check("Elegir 'Desactivado' apaga los fondos", conf("features.json").get("wallpaper") is False)
-
-    # Con los fondos desactivados, sus submenús no son seleccionables: el 9º es
-    # "Activado" de los íconos y el 10º, "Comunes a todos los workspaces".
-    p = open_menu(); key("Down", 9); key("Return")
-    closed(p)
-    check("Marcar 'Activado' activa los íconos por workspace",
-          conf("features.json").get("icons") is True)
-
-    p = open_menu(); key("Down", 10); key("Right"); key("Return")
-    closed(p)
-    check("Marcar un archivo como común a todos", conf("icons.json").get("shared") == ["uno.txt"])
-
-    p = open_menu(); key("Down", 9); key("Return")
-    closed(p)
-    check("Desmarcar 'Activado' desactiva los íconos", conf("features.json").get("icons") is False)
+    check("Desmarcar 'Acciones por workspace' las desactiva",
+          conf("features.json").get("actions") is False)
 finally:
     root.warp_pointer(start.root_x, start.root_y)
     d.sync()

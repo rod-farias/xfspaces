@@ -165,7 +165,7 @@ def run_tray():
         text = _("xfspaces: active") if active else _("xfspaces: paused")
         ind.set_icon_full(ICON_ACTIVE if active else ICON_PAUSED, text)
         ind.set_title(text)
-        menu, pause = build_menu(bold_titles=False)
+        menu, pause = build_menu()
         ind.set_menu(menu)
         ind.set_secondary_activate_target(pause)        # el clic del medio
         old, state["menu"] = state["menu"], menu

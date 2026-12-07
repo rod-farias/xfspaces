@@ -1,21 +1,21 @@
 """El menú de xfspaces: con un clic en el ícono de estado del plugin del panel
 (xfspaces menu) o en el de la bandeja de estado (xfspaces tray)."""
 from .commands.daemon import cmd_toggle
-from .commands.features import assign_forget
 from .commands.saved import cmd_save
 from .commands.workspaces import cmd_insert, cmd_new, cmd_remove
 from .describe import describe_saved
 from .i18n import _
-from .icons import desktop_dir, set_icons_feature, visible_entries
+from .icons import set_icons_feature
 from .paths import APP, program
 from .process import running_pid
 from .saved import restore_saved
-from .settings import (WALLPAPER_MODES, load_assign, load_features, load_icons, load_saved,
-                       load_wallpaper, rule_label, save_wallpaper, set_feature, set_wallpaper_mode,
-                       target_label, toggle_shared, workspace_names, ws_label)
+from .settings import (load_features, load_saved, load_wallpaper, set_feature,
+                       set_wallpaper_mode, workspace_names, ws_label)
 from .shortcuts import open_shortcut_settings, scan_shortcuts, shortcut_group_title
 from .util import log
 from .x11 import gi_init
+
+SEPARATOR_MARGIN = 6   # px, arriba y abajo de cada línea del menú
 
 
 def shortcuts_menu(Gtk):
@@ -58,11 +58,10 @@ def current_desktop():
         return None
 
 
-def build_menu(bold_titles=True):
+def build_menu():
     """El menú, armado con el estado de ahora. Devuelve el menú y su ítem
-    Pausar/Reanudar. bold_titles: los títulos de cada sección en negrita (no
-    en la bandeja de estado, que mostraría las etiquetas)."""
-    from gi.repository import GLib, Gtk
+    Pausar/Reanudar."""
+    from gi.repository import Gtk
 
     names = workspace_names()
     f = load_features()
@@ -74,140 +73,20 @@ def build_menu(bold_titles=True):
         (submenu or menu).append(item)
         return item
 
-    def title(text):
-        item = Gtk.MenuItem(label=text)
-        if bold_titles:
-            item.get_child().set_markup(f"<b>{GLib.markup_escape_text(text)}</b>")
-        item.set_sensitive(False)
-        return item
+    def separator():
+        # con margen arriba y abajo, para que separe los grupos a la vista
+        item = add(Gtk.SeparatorMenuItem())
+        item.set_margin_top(SEPARATOR_MARGIN)
+        item.set_margin_bottom(SEPARATOR_MARGIN)
 
-    def action(fn, *args):
-        def run(*_):
-            fn(*args)
-        return run
-
-    add(title(_("xfspaces: active") if active else _("xfspaces: paused")))
-    pause = add(Gtk.MenuItem(label=_("Pause") if active else _("Resume")))
+    pause = add(Gtk.MenuItem(label=_("Pause xfspaces") if active else _("Resume xfspaces")))
     pause.connect("activate", lambda *_: cmd_toggle())
-    add(Gtk.SeparatorMenuItem())
+    separator()
 
-    # Workspace de cada aplicación
-    add(title(_("Application workspaces")))
-    assign = add(Gtk.CheckMenuItem(label=_("Enabled")))
-    assign.set_active(f["assign"])
-    assign.connect("toggled", lambda w: set_feature("assign", w.get_active()))
-    launch = add(Gtk.CheckMenuItem(label=_("Open where launched")))
-    launch.set_active(f["launch"])
-    launch.connect("toggled", lambda w: set_feature("launch", w.get_active()))
-    rules = load_assign()
-    assigned = add(Gtk.MenuItem(label=_("Applications ({n})").format(n=len(rules))))
-    sub = Gtk.Menu()
-    if rules:
-        for key, rule in sorted(rules.items(), key=lambda kv: rule_label(kv[1]).lower()):
-            item = add(Gtk.MenuItem(label=_("Forget {app} ({workspace})").format(
-                app=rule_label(rule), workspace=target_label(rule["workspace"], names))), sub)
-            item.connect("activate", action(assign_forget, key))
-    else:
-        add(Gtk.MenuItem(label=_("None")), sub).set_sensitive(False)
-    assigned.set_submenu(sub)
-    add(Gtk.SeparatorMenuItem())
-
-    # Fondos por workspace
-    add(title(_("Per-workspace wallpapers")))
-    group = None
-    current = wp["mode"] if f["wallpaper"] else "off"
-    for mode, label in [("off", _("Off"))] + [
-            (m, WALLPAPER_MODES[m].capitalize()) for m in WALLPAPER_MODES]:
-        item = Gtk.RadioMenuItem(label=label, group=group)
-        group = group or item
-        item.set_active(mode == current)
-        item.connect("toggled", lambda w, m=mode: w.get_active() and set_wallpaper_mode(m))
-        add(item)
-
-    def workspace_checks(label, selected, key):
-        parent = add(Gtk.MenuItem(label=label))
-        sub = Gtk.Menu()
-        for n in range(len(names)):
-            item = add(Gtk.CheckMenuItem(label=ws_label(n, names)), sub)
-            item.set_active(n in selected)
-
-            def toggled(w, n=n):
-                conf = load_wallpaper()
-                chosen = set(conf[key] or (range(len(names)) if key == "interleave" else []))
-                chosen = chosen | {n} if w.get_active() else chosen - {n}
-                conf[key] = sorted(chosen)
-                save_wallpaper(conf)
-            item.connect("toggled", toggled)
-        parent.set_submenu(sub)
-        parent.set_sensitive(f["wallpaper"] and wp["mode"] == ("per-workspace" if key == "fixed"
-                                                               else "interleave"))
-
-    workspace_checks(_("Fixed workspaces (per workspace)"), wp["fixed"], "fixed")
-    workspace_checks(_("Taking part (interleaved)"),
-                     wp["interleave"] or range(len(names)), "interleave")
-    add(Gtk.SeparatorMenuItem())
-
-    # Íconos por workspace
-    add(title(_("Per-workspace desktop icons")))
-    icons_on = add(Gtk.CheckMenuItem(label=_("Enabled")))
-    icons_on.set_active(f["icons"])
-
-    def icons_toggled(w):
-        warning = set_icons_feature(w.get_active(), wait=False)
-        if warning:
-            log(warning)
-    icons_on.connect("toggled", icons_toggled)
-    common = add(Gtk.MenuItem(label=_("Shared by all workspaces")))
-    sub = Gtk.Menu()
-    shared = set(load_icons()["shared"])
-    entries = sorted(set(visible_entries(desktop_dir())) | shared, key=str.lower)
-    for name in entries[:40]:
-        item = add(Gtk.CheckMenuItem(label=name), sub)
-        item.set_active(name in shared)
-        item.connect("toggled", lambda w, n=name: toggle_shared(n, w.get_active()))
-    if not entries:
-        add(Gtk.MenuItem(label=_("The desktop is empty")), sub).set_sensitive(False)
-    common.set_submenu(sub)
-    common.set_sensitive(f["icons"])
-    add(Gtk.SeparatorMenuItem())
-
-    # Workspaces automáticos
-    add(title(_("Automatic workspaces")))
-    auto_on = add(Gtk.CheckMenuItem(label=_("Enabled")))
-    auto_on.set_active(f["auto"])
-    auto_on.connect("toggled", lambda w: set_feature("auto", w.get_active()))
     new_item = add(Gtk.MenuItem(label=_("Go to an empty workspace")))
     new_item.connect("activate", lambda *_: cmd_new([]))
-    add(Gtk.SeparatorMenuItem())
 
-    # Este workspace: guardarlo para después, o quitarlo
-    add(title(_("This workspace")))
-    save_item = add(Gtk.MenuItem(label=_("Save this workspace and close its windows…")))
-
-    def save_current(*_):
-        ask = Gtk.MessageDialog(
-            modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE,
-            text=_("Save this workspace and close its windows?"))
-        ask.format_secondary_text(_(
-            "Its applications are noted so you can open them again later, from this menu "
-            "or with xfspaces restore. Only the applications are reopened: not their "
-            "documents or tabs, unless the application restores them itself."))
-        ask.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
-        ask.add_button(_("_Save and close"), Gtk.ResponseType.OK)
-        ask.set_default_response(Gtk.ResponseType.OK)
-        answer = ask.run()
-        ask.destroy()
-        if answer == Gtk.ResponseType.OK:
-            cmd_save([])
-    save_item.connect("activate", save_current)
-    saved = load_saved()
-    restore_item = add(Gtk.MenuItem(label=_("Restore ({n})").format(n=len(saved))))
-    sub = Gtk.Menu()
-    for n, item in enumerate(saved, 1):
-        entry = add(Gtk.MenuItem(label=describe_saved(item)), sub)
-        entry.connect("activate", lambda _w, n=n: restore_saved(str(n)))
-    restore_item.set_submenu(sub)
-    restore_item.set_sensitive(bool(saved))
+    # Este workspace: agregar uno después, o quitarlo
     insert_item = add(Gtk.MenuItem(label=_("Add a workspace after this one")))
     insert_item.connect("activate", lambda *_: cmd_insert([]))
     remove_item = add(Gtk.MenuItem(label=_("Remove this workspace…")))
@@ -235,14 +114,61 @@ def build_menu(bold_titles=True):
             cmd_remove([str(n + 1)])
     remove_item.connect("activate", remove_current)
     remove_item.set_sensitive(len(names) > 1)
-    add(Gtk.SeparatorMenuItem())
+    separator()
+
+    # Este workspace: guardarlo para después y restaurarlo
+    save_item = add(Gtk.MenuItem(label=_("Save this workspace and close its windows…")))
+
+    def save_current(*_):
+        ask = Gtk.MessageDialog(
+            modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE,
+            text=_("Save this workspace and close its windows?"))
+        ask.format_secondary_text(_(
+            "Its applications are noted so you can open them again later, from this menu "
+            "or with xfspaces restore. Only the applications are reopened: not their "
+            "documents or tabs, unless the application restores them itself."))
+        ask.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+        ask.add_button(_("_Save and close"), Gtk.ResponseType.OK)
+        ask.set_default_response(Gtk.ResponseType.OK)
+        answer = ask.run()
+        ask.destroy()
+        if answer == Gtk.ResponseType.OK:
+            cmd_save([])
+    save_item.connect("activate", save_current)
+    saved = load_saved()
+    restore_item = add(Gtk.MenuItem(label=_("Restore ({n})").format(n=len(saved))))
+    sub = Gtk.Menu()
+    for n, item in enumerate(saved, 1):
+        entry = add(Gtk.MenuItem(label=describe_saved(item)), sub)
+        entry.connect("activate", lambda _w, n=n: restore_saved(str(n)))
+    restore_item.set_submenu(sub)
+    restore_item.set_sensitive(bool(saved))
+    separator()
+
+    # Las funciones, una casilla cada una: sus opciones están en Propiedades
+    def feature(label, on, toggled):
+        item = add(Gtk.CheckMenuItem(label=label))
+        item.set_active(on)
+        item.connect("toggled", lambda w: toggled(w.get_active()))
+
+    def icons_toggled(on):
+        warning = set_icons_feature(on, wait=False)
+        if warning:
+            log(warning)
+
+    feature(_("Application workspaces"), f["assign"], lambda on: set_feature("assign", on))
+    feature(_("Automatic workspaces"), f["auto"], lambda on: set_feature("auto", on))
+    feature(_("Per-workspace desktop icons"), f["icons"], icons_toggled)
+    feature(_("Per-workspace wallpapers"), f["wallpaper"],
+            lambda on: set_wallpaper_mode(wp["mode"] if on else "off"))
+    feature(_("Per-workspace actions"), f["actions"], lambda on: set_feature("actions", on))
+    separator()
 
     # Atajos de teclado de los workspaces (de XFCE): cada uno abre donde se cambia
     keys_item = add(Gtk.MenuItem(label=_("Workspace shortcuts")))
     keys_item.set_submenu(shortcuts_menu(Gtk))
-    add(Gtk.SeparatorMenuItem())
     add(Gtk.MenuItem(label=_("Properties…"))).connect("activate",
-                                                     lambda *_: open_preferences())
+                                                      lambda *_: open_preferences())
 
     menu.show_all()
     return menu, pause
@@ -266,7 +192,8 @@ def open_preferences():
     import subprocess
     import sys
     base = panel_plugin_base()
-    subprocess.Popen([sys.executable, program(), "preferences"] + (["--panel-plugin", base] if base else []),
+    plugin = ["--panel-plugin", base] if base else []
+    subprocess.Popen([sys.executable, program(), "preferences"] + plugin,
                      start_new_session=True, stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
