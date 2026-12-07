@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:18-0300\n"
+"POT-Creation-Date: 2026-12-07 10:41-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -752,7 +752,7 @@ msgid "Application workspaces"
 msgstr ""
 
 #: xfspaces/menu.py:95 xfspaces/menu.py:151 xfspaces/menu.py:175
-#: xfspaces/preferences/actions.py:25 xfspaces/preferences/icons.py:30
+#: xfspaces/preferences/actions.py:25
 msgid "Enabled"
 msgstr ""
 
@@ -774,11 +774,11 @@ msgstr ""
 msgid "None"
 msgstr ""
 
-#: xfspaces/menu.py:115 xfspaces/preferences/wallpapers.py:15
+#: xfspaces/menu.py:115
 msgid "Per-workspace wallpapers"
 msgstr ""
 
-#: xfspaces/menu.py:118 xfspaces/preferences/wallpapers.py:21
+#: xfspaces/menu.py:118
 msgid "Off"
 msgstr ""
 
@@ -790,15 +790,15 @@ msgstr ""
 msgid "Taking part (interleaved)"
 msgstr ""
 
-#: xfspaces/menu.py:150 xfspaces/preferences/icons.py:13
+#: xfspaces/menu.py:150
 msgid "Per-workspace desktop icons"
 msgstr ""
 
-#: xfspaces/menu.py:159 xfspaces/preferences/icons.py:41
+#: xfspaces/menu.py:159
 msgid "Shared by all workspaces"
 msgstr ""
 
-#: xfspaces/menu.py:168 xfspaces/preferences/icons.py:48
+#: xfspaces/menu.py:168 xfspaces/preferences/icons.py:49
 msgid "The desktop is empty"
 msgstr ""
 
@@ -1091,15 +1091,23 @@ msgstr ""
 msgid "Desktop"
 msgstr ""
 
-#: xfspaces/preferences/icons.py:31
+#: xfspaces/preferences/icons.py:29
+msgid "Each workspace has its own desktop icons"
+msgstr ""
+
+#: xfspaces/preferences/icons.py:30
 msgid ""
 "Each workspace has its own desktop: what you leave on one workspace's "
 "desktop does not appear on the others."
 msgstr ""
 
-#: xfspaces/preferences/icons.py:36
+#: xfspaces/preferences/icons.py:35
 msgid ""
 "XFCE's own icons (Home, Trash, devices…) always appear on every workspace."
+msgstr ""
+
+#: xfspaces/preferences/icons.py:40
+msgid "Desktop icons shared by all workspaces"
 msgstr ""
 
 #: xfspaces/preferences/__init__.py:58
@@ -1503,45 +1511,53 @@ msgstr ""
 msgid "Needs the package {package}."
 msgstr ""
 
-#: xfspaces/preferences/wallpapers.py:16
-msgid ""
-"Where each new wallpaper set by an external service (Variety, scripts…) is "
-"applied. Your changes in Settings → Desktop are always respected."
-msgstr ""
-
-#: xfspaces/preferences/wallpapers.py:21
-msgid "On all workspaces, as usual"
-msgstr ""
-
-#: xfspaces/preferences/wallpapers.py:22
-msgid "Per workspace"
-msgstr ""
-
 #: xfspaces/preferences/wallpapers.py:23
-msgid "On all of them, except the fixed workspaces, which keep their wallpaper"
+msgid "Per-workspace rotating wallpapers"
 msgstr ""
 
 #: xfspaces/preferences/wallpapers.py:24
-msgid "Interleaved"
-msgstr ""
-
-#: xfspaces/preferences/wallpapers.py:25
-msgid "On a single workspace, in turns"
+msgid ""
+"Off, xfspaces does not intervene: each new wallpaper is applied on all "
+"workspaces, as usual."
 msgstr ""
 
 #: xfspaces/preferences/wallpapers.py:26
+msgid ""
+"Only for wallpapers that an external program changes every so often "
+"(Variety, WallpaperDownloader, a script with xfconf-query…): choose on which "
+"workspaces each new one is applied. The wallpapers you choose yourself in "
+"Settings → Desktop are always respected."
+msgstr ""
+
+#: xfspaces/preferences/wallpapers.py:36
+msgid "Per workspace"
+msgstr ""
+
+#: xfspaces/preferences/wallpapers.py:37
+msgid "On all of them, except the fixed workspaces, which keep their wallpaper"
+msgstr ""
+
+#: xfspaces/preferences/wallpapers.py:38
+msgid "Interleaved"
+msgstr ""
+
+#: xfspaces/preferences/wallpapers.py:39
+msgid "On a single workspace, in turns"
+msgstr ""
+
+#: xfspaces/preferences/wallpapers.py:40
 msgid "Only the visible workspace"
 msgstr ""
 
-#: xfspaces/preferences/wallpapers.py:27
+#: xfspaces/preferences/wallpapers.py:41
 msgid "Only on the workspace you are viewing"
 msgstr ""
 
-#: xfspaces/preferences/wallpapers.py:67
+#: xfspaces/preferences/wallpapers.py:79
 msgid "Fixed workspaces:"
 msgstr ""
 
-#: xfspaces/preferences/wallpapers.py:71
+#: xfspaces/preferences/wallpapers.py:83
 msgid "Taking part:"
 msgstr ""
 

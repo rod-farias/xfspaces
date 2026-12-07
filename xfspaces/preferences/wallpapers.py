@@ -3,23 +3,37 @@ from gi.repository import Gtk
 
 from ..i18n import _
 from ..settings import load_features, load_wallpaper, save_wallpaper, set_wallpaper_mode, ws_label
-from .widgets import heading, indented, label
+from .widgets import indented, label, switch_row
 
 
 def section(box, names):
     """La sección, al final de box (names: los nombres de los workspaces)."""
     f = load_features()
     wp = load_wallpaper()
-    # la explicación de la sección, en el tooltip del título; la de cada modo,
-    # en el de su botón
-    section_title = heading(_("Per-workspace wallpapers"))
-    section_title.set_tooltip_text(_("Where each new wallpaper set by an external service "
-                                     "(Variety, scripts…) is applied. Your changes in "
-                                     "Settings → Desktop are always respected."))
-    box.pack_start(section_title, False, False, 0)
-    current = wp["mode"] if f["wallpaper"] else "off"
-    choices = [("off", _("Off"), _("On all workspaces, as usual")),
-               ("per-workspace", _("Per workspace"),
+    # Un interruptor en negrita activa la característica, con una nota visible
+    # que dice que solo rige para los fondos que cambia un programa externo.
+    # Debajo, con sangría, los modos (la explicación de cada uno, en el tooltip
+    # de su botón); solo se pueden elegir con la característica activada.
+    current_mode = [wp["mode"]]
+
+    def set_on(on):
+        set_wallpaper_mode(current_mode[0] if on else "off")
+        modes.set_sensitive(on)
+
+    switch_row(box, _("Per-workspace rotating wallpapers"), f["wallpaper"], set_on,
+               _("Off, xfspaces does not intervene: each new wallpaper is applied on "
+                 "all workspaces, as usual."), bold=True)
+    box.pack_start(label(_("Only for wallpapers that an external program changes "
+                           "every so often (Variety, WallpaperDownloader, a script "
+                           "with xfconf-query…): choose on which "
+                           "workspaces each new one is applied. The wallpapers you "
+                           "choose yourself in Settings → Desktop are always "
+                           "respected."), dim=True, wrap=True),
+                   False, False, 0)
+    modes = indented(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6))
+    modes.set_sensitive(f["wallpaper"])
+    box.pack_start(modes, False, False, 0)
+    choices = [("per-workspace", _("Per workspace"),
                 _("On all of them, except the fixed workspaces, which keep their wallpaper")),
                ("interleave", _("Interleaved"),
                 _("On a single workspace, in turns")),
@@ -48,28 +62,26 @@ def section(box, names):
         for mode, sub in subs.items():
             sub.set_sensitive(mode == current_mode[0])
 
-    current_mode = [current]
-
     def chosen(w, mode):
         if not w.get_active():
             return
-        set_wallpaper_mode(mode)
         current_mode[0] = mode
+        set_wallpaper_mode(mode)
         update_sensitivity()
 
     for mode, title, desc in choices:
-        radio = Gtk.RadioButton(label=title, group=group, active=mode == current)
+        radio = Gtk.RadioButton(label=title, group=group, active=mode == current_mode[0])
         radio.set_tooltip_text(desc)
         group = group or radio
         radio.connect("toggled", chosen, mode)
-        box.pack_start(radio, False, False, 0)
+        modes.pack_start(radio, False, False, 0)
         if mode == "per-workspace":
-            box.pack_start(indented(label(_("Fixed workspaces:")), 2), False, False, 0)
+            modes.pack_start(indented(label(_("Fixed workspaces:")), 2), False, False, 0)
             subs[mode] = indented(workspace_checks("fixed", wp["fixed"]), 2)
-            box.pack_start(subs[mode], False, False, 0)
+            modes.pack_start(subs[mode], False, False, 0)
         elif mode == "interleave":
-            box.pack_start(indented(label(_("Taking part:")), 2), False, False, 0)
+            modes.pack_start(indented(label(_("Taking part:")), 2), False, False, 0)
             subs[mode] = indented(workspace_checks(
                 "interleave", wp["interleave"] or range(len(names))), 2)
-            box.pack_start(subs[mode], False, False, 0)
+            modes.pack_start(subs[mode], False, False, 0)
     update_sensitivity()

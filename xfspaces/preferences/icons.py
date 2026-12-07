@@ -10,7 +10,6 @@ from .widgets import heading, label, scrolled, switch_row
 def section(box):
     """La sección, al final de box."""
     f = load_features()
-    box.pack_start(heading(_("Per-workspace desktop icons")), False, False, 0)
     warning = label("", wrap=True)
     common = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
     busy = [False]
@@ -27,9 +26,9 @@ def section(box):
         warning.set_visible(bool(message))
         common_box.set_sensitive(load_features()["icons"])
 
-    sw = switch_row(box, _("Enabled"), f["icons"], set_on,
+    sw = switch_row(box, _("Each workspace has its own desktop icons"), f["icons"], set_on,
                     _("Each workspace has its own desktop: what you leave on one "
-                      "workspace's desktop does not appear on the others."))
+                      "workspace's desktop does not appear on the others."), bold=True)
     box.pack_start(warning, False, False, 0)
     # Carpeta personal, Papelera, dispositivos...: los dibuja xfdesktop según
     # su configuración, no son archivos de la carpeta del escritorio.
@@ -38,7 +37,9 @@ def section(box):
                    False, False, 0)
 
     common_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-    common_box.pack_start(heading(_("Shared by all workspaces")), False, False, 6)
+    common_heading = heading(_("Desktop icons shared by all workspaces"))
+    common_heading.set_margin_top(12)
+    common_box.pack_start(common_heading, False, False, 0)
     shared = set(load_icons()["shared"])
     entries = sorted(set(visible_entries(desktop_dir())) | shared, key=str.lower)
     for name in entries:
