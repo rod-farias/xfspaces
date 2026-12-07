@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 11:08-0300\n"
+"POT-Creation-Date: 2026-12-07 11:20-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -247,7 +247,7 @@ msgid "There are no saved workspaces."
 msgstr ""
 
 #: xfspaces/commands/shortcuts.py:26 xfspaces/menu.py:41
-#: xfspaces/preferences/shortcuts.py:184
+#: xfspaces/preferences/shortcuts.py:204
 msgid "There are no workspace shortcuts."
 msgstr ""
 
@@ -805,7 +805,7 @@ msgstr ""
 msgid "Automatic workspaces"
 msgstr ""
 
-#: xfspaces/menu.py:178 xfspaces/shortcuts.py:128 xfspaces/shortcuts.py:168
+#: xfspaces/menu.py:178 xfspaces/shortcuts.py:128 xfspaces/shortcuts.py:174
 msgid "Go to an empty workspace"
 msgstr ""
 
@@ -829,7 +829,7 @@ msgid ""
 msgstr ""
 
 #: xfspaces/menu.py:194 xfspaces/menu.py:228
-#: xfspaces/preferences/applications.py:83 xfspaces/preferences/shortcuts.py:23
+#: xfspaces/preferences/applications.py:83 xfspaces/preferences/shortcuts.py:26
 #: xfspaces/preferences/wslist.py:341
 msgid "_Cancel"
 msgstr ""
@@ -869,7 +869,7 @@ msgstr ""
 msgid "_Remove"
 msgstr ""
 
-#: xfspaces/menu.py:240 xfspaces/preferences/shortcuts.py:79
+#: xfspaces/menu.py:240 xfspaces/preferences/shortcuts.py:100
 msgid "Workspace shortcuts"
 msgstr ""
 
@@ -1356,81 +1356,94 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: xfspaces/preferences/shortcuts.py:22
+#: xfspaces/preferences/shortcuts.py:25
 msgid "Shortcut"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:28
+#: xfspaces/preferences/shortcuts.py:31
 msgid "Press the new key combination, or Escape to cancel."
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:78
+#: xfspaces/preferences/shortcuts.py:36
+#, python-brace-format
+msgid "Suggestion, not in use: {keys}"
+msgstr ""
+
+#: xfspaces/preferences/shortcuts.py:38
+msgid "Use it"
+msgstr ""
+
+#: xfspaces/preferences/shortcuts.py:94
 msgid "Shortcuts"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:80
+#: xfspaces/preferences/shortcuts.py:96
 msgid ""
 "The XFCE keyboard shortcuts related to workspaces. Those of the window "
 "manager are changed in Settings → Window Manager → Keyboard; the commands, "
 "in Settings → Keyboard → Application Shortcuts."
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:96
+#: xfspaces/preferences/shortcuts.py:115
 msgid "Change…"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:99
+#: xfspaces/preferences/shortcuts.py:118
 msgid "Remove the shortcut"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:125
-msgid ""
-"The shortcut of the workspace you are on takes you back to the previous one"
-msgstr ""
-
-#: xfspaces/preferences/shortcuts.py:127
-msgid "Moving the window to another workspace takes you with it"
-msgstr ""
-
-#: xfspaces/preferences/shortcuts.py:130
+#: xfspaces/preferences/shortcuts.py:143
 msgid ""
 "They use the same keys, which then run xfspaces go and xfspaces move: "
 "turning them off gives the shortcuts back to the window manager."
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:138
+#: xfspaces/preferences/shortcuts.py:147
+msgid ""
+"The shortcut of the workspace you are on takes you back to the previous one"
+msgstr ""
+
+#: xfspaces/preferences/shortcuts.py:149
+msgid "Moving the window with its shortcut takes you with it"
+msgstr ""
+
+#: xfspaces/preferences/shortcuts.py:156
 msgid ""
 "Adding a workspace next to the current one or removing the current one keeps "
 "what belongs to each workspace in order"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:145
+#: xfspaces/preferences/shortcuts.py:164
 msgid ""
 "With the window manager's shortcuts, the wallpapers, desktop icons, "
 "applications and actions of the following workspaces stay in their old "
 "place: they end up on the wrong workspace."
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:187
+#: xfspaces/preferences/shortcuts.py:207
 #, python-brace-format
-msgid "{n} more shortcut is for a workspace that does not exist."
-msgid_plural "{n} more shortcuts are for workspaces that do not exist."
+msgid ""
+"Not shown: {n} shortcut for a workspace you don't have yet. It will work if "
+"you add more workspaces."
+msgid_plural ""
+"Not shown: {n} shortcuts for workspaces you don't have yet. They will work "
+"if you add more workspaces."
 msgstr[0] ""
 msgstr[1] ""
 
-#: xfspaces/preferences/shortcuts.py:196
+#: xfspaces/preferences/shortcuts.py:218
 msgid "no shortcut"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:210
+#: xfspaces/preferences/shortcuts.py:234
 msgid "xfspaces commands"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:217
+#: xfspaces/preferences/shortcuts.py:241
 msgid "Window manager shortcuts…"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:218
+#: xfspaces/preferences/shortcuts.py:242
 msgid "Application shortcuts…"
 msgstr ""
 
@@ -1852,7 +1865,7 @@ msgstr ""
 msgid "Always on visible workspace (on / off)"
 msgstr ""
 
-#: xfspaces/shortcuts.py:106 xfspaces/shortcuts.py:166
+#: xfspaces/shortcuts.py:106 xfspaces/shortcuts.py:172
 msgid "Back to the previous workspace"
 msgstr ""
 
@@ -1866,42 +1879,42 @@ msgstr ""
 msgid "{action} (again: back)"
 msgstr ""
 
-#: xfspaces/shortcuts.py:122 xfspaces/shortcuts.py:167
+#: xfspaces/shortcuts.py:122 xfspaces/shortcuts.py:173
 msgid "Go to the window that needs attention"
 msgstr ""
 
-#: xfspaces/shortcuts.py:127 xfspaces/shortcuts.py:170
+#: xfspaces/shortcuts.py:127 xfspaces/shortcuts.py:176
 msgid "Move the window to an empty workspace"
 msgstr ""
 
-#: xfspaces/shortcuts.py:197 xfspaces/shortcuts.py:253
-#: xfspaces/shortcuts.py:349
+#: xfspaces/shortcuts.py:203 xfspaces/shortcuts.py:264
+#: xfspaces/shortcuts.py:360
 msgid "Could not read the XFCE keyboard shortcuts."
 msgstr ""
 
-#: xfspaces/shortcuts.py:199 xfspaces/shortcuts.py:258
+#: xfspaces/shortcuts.py:205 xfspaces/shortcuts.py:269
 msgid ""
 "Custom application shortcuts are turned off: add it in Settings → Keyboard → "
 "Application Shortcuts."
 msgstr ""
 
-#: xfspaces/shortcuts.py:207
+#: xfspaces/shortcuts.py:213
 #, python-brace-format
 msgid "{keys} is already used by: {what}"
 msgstr ""
 
-#: xfspaces/shortcuts.py:218 xfspaces/shortcuts.py:270
-#: xfspaces/shortcuts.py:361
+#: xfspaces/shortcuts.py:224 xfspaces/shortcuts.py:281
+#: xfspaces/shortcuts.py:372
 msgid "Could not save the shortcut."
 msgstr ""
 
-#: xfspaces/shortcuts.py:262
+#: xfspaces/shortcuts.py:273
 msgid ""
 "The proposed keys are all taken: add it in Settings → Keyboard → Application "
 "Shortcuts."
 msgstr ""
 
-#: xfspaces/shortcuts.py:352
+#: xfspaces/shortcuts.py:363
 msgid "Custom shortcuts are turned off in XFCE's keyboard settings."
 msgstr ""
 

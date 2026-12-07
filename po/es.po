@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 11:08-0300\n"
+"POT-Creation-Date: 2026-12-07 11:20-0300\n"
 "PO-Revision-Date: 2026-12-05 16:00-0300\n"
 "Last-Translator: xfspaces\n"
 "Language-Team: Spanish\n"
@@ -245,7 +245,7 @@ msgid "There are no saved workspaces."
 msgstr "No hay workspaces guardados."
 
 #: xfspaces/commands/shortcuts.py:26 xfspaces/menu.py:41
-#: xfspaces/preferences/shortcuts.py:184
+#: xfspaces/preferences/shortcuts.py:204
 msgid "There are no workspace shortcuts."
 msgstr "No hay atajos de workspaces."
 
@@ -984,7 +984,7 @@ msgstr "El escritorio está vacío"
 msgid "Automatic workspaces"
 msgstr "Workspaces automáticos"
 
-#: xfspaces/menu.py:178 xfspaces/shortcuts.py:128 xfspaces/shortcuts.py:168
+#: xfspaces/menu.py:178 xfspaces/shortcuts.py:128 xfspaces/shortcuts.py:174
 msgid "Go to an empty workspace"
 msgstr "Ir a un workspace vacío"
 
@@ -1012,7 +1012,7 @@ msgstr ""
 "cuenta."
 
 #: xfspaces/menu.py:194 xfspaces/menu.py:228
-#: xfspaces/preferences/applications.py:83 xfspaces/preferences/shortcuts.py:23
+#: xfspaces/preferences/applications.py:83 xfspaces/preferences/shortcuts.py:26
 #: xfspaces/preferences/wslist.py:341
 msgid "_Cancel"
 msgstr "_Cancelar"
@@ -1056,7 +1056,7 @@ msgstr ""
 msgid "_Remove"
 msgstr "_Quitar"
 
-#: xfspaces/menu.py:240 xfspaces/preferences/shortcuts.py:79
+#: xfspaces/menu.py:240 xfspaces/preferences/shortcuts.py:100
 msgid "Workspace shortcuts"
 msgstr "Atajos de workspaces"
 
@@ -1611,19 +1611,28 @@ msgstr[1] ""
 "En este panel ({size} píxeles) caben {n} filas con esta apariencia: se usan "
 "esas."
 
-#: xfspaces/preferences/shortcuts.py:22
+#: xfspaces/preferences/shortcuts.py:25
 msgid "Shortcut"
 msgstr "Atajo"
 
-#: xfspaces/preferences/shortcuts.py:28
+#: xfspaces/preferences/shortcuts.py:31
 msgid "Press the new key combination, or Escape to cancel."
 msgstr "Presiona la nueva combinación de teclas, o Escape para cancelar."
 
-#: xfspaces/preferences/shortcuts.py:78
+#: xfspaces/preferences/shortcuts.py:36
+#, python-brace-format
+msgid "Suggestion, not in use: {keys}"
+msgstr "Sugerencia, sin usar: {keys}"
+
+#: xfspaces/preferences/shortcuts.py:38
+msgid "Use it"
+msgstr "Usarla"
+
+#: xfspaces/preferences/shortcuts.py:94
 msgid "Shortcuts"
 msgstr "Atajos"
 
-#: xfspaces/preferences/shortcuts.py:80
+#: xfspaces/preferences/shortcuts.py:96
 msgid ""
 "The XFCE keyboard shortcuts related to workspaces. Those of the window "
 "manager are changed in Settings → Window Manager → Keyboard; the commands, "
@@ -1634,24 +1643,15 @@ msgstr ""
 "Teclado; los de comandos, en Configuración → Teclado → Atajos de "
 "aplicaciones."
 
-#: xfspaces/preferences/shortcuts.py:96
+#: xfspaces/preferences/shortcuts.py:115
 msgid "Change…"
 msgstr "Cambiar…"
 
-#: xfspaces/preferences/shortcuts.py:99
+#: xfspaces/preferences/shortcuts.py:118
 msgid "Remove the shortcut"
 msgstr "Quitar el atajo"
 
-#: xfspaces/preferences/shortcuts.py:125
-msgid ""
-"The shortcut of the workspace you are on takes you back to the previous one"
-msgstr "El atajo del workspace en que estás te devuelve al anterior"
-
-#: xfspaces/preferences/shortcuts.py:127
-msgid "Moving the window to another workspace takes you with it"
-msgstr "Mover la ventana a otro workspace te lleva con ella"
-
-#: xfspaces/preferences/shortcuts.py:130
+#: xfspaces/preferences/shortcuts.py:143
 msgid ""
 "They use the same keys, which then run xfspaces go and xfspaces move: "
 "turning them off gives the shortcuts back to the window manager."
@@ -1659,7 +1659,16 @@ msgstr ""
 "Usan las mismas teclas, que pasan a ejecutar xfspaces go y xfspaces move: al "
 "desactivarlos, los atajos vuelven al gestor de ventanas."
 
-#: xfspaces/preferences/shortcuts.py:138
+#: xfspaces/preferences/shortcuts.py:147
+msgid ""
+"The shortcut of the workspace you are on takes you back to the previous one"
+msgstr "El atajo del workspace en que estás te devuelve al anterior"
+
+#: xfspaces/preferences/shortcuts.py:149
+msgid "Moving the window with its shortcut takes you with it"
+msgstr "Mover la ventana con su atajo te lleva con ella"
+
+#: xfspaces/preferences/shortcuts.py:156
 msgid ""
 "Adding a workspace next to the current one or removing the current one keeps "
 "what belongs to each workspace in order"
@@ -1667,7 +1676,7 @@ msgstr ""
 "Agregar un workspace junto al actual o quitar el actual deja en orden lo de "
 "cada workspace"
 
-#: xfspaces/preferences/shortcuts.py:145
+#: xfspaces/preferences/shortcuts.py:164
 msgid ""
 "With the window manager's shortcuts, the wallpapers, desktop icons, "
 "applications and actions of the following workspaces stay in their old "
@@ -1677,26 +1686,34 @@ msgstr ""
 "aplicaciones y acciones de los workspaces siguientes se quedan en su lugar "
 "antiguo: terminan en el workspace equivocado."
 
-#: xfspaces/preferences/shortcuts.py:187
+#: xfspaces/preferences/shortcuts.py:207
 #, python-brace-format
-msgid "{n} more shortcut is for a workspace that does not exist."
-msgid_plural "{n} more shortcuts are for workspaces that do not exist."
-msgstr[0] "Hay {n} atajo más de un workspace que no existe."
-msgstr[1] "Hay {n} atajos más de workspaces que no existen."
+msgid ""
+"Not shown: {n} shortcut for a workspace you don't have yet. It will work if "
+"you add more workspaces."
+msgid_plural ""
+"Not shown: {n} shortcuts for workspaces you don't have yet. They will work "
+"if you add more workspaces."
+msgstr[0] ""
+"No se muestra: {n} atajo para un workspace que aún no tienes. Funcionará si "
+"agregas más workspaces."
+msgstr[1] ""
+"No se muestran: {n} atajos para workspaces que aún no tienes. Funcionarán si "
+"agregas más workspaces."
 
-#: xfspaces/preferences/shortcuts.py:196
+#: xfspaces/preferences/shortcuts.py:218
 msgid "no shortcut"
 msgstr "sin atajo"
 
-#: xfspaces/preferences/shortcuts.py:210
+#: xfspaces/preferences/shortcuts.py:234
 msgid "xfspaces commands"
 msgstr "Comandos de xfspaces"
 
-#: xfspaces/preferences/shortcuts.py:217
+#: xfspaces/preferences/shortcuts.py:241
 msgid "Window manager shortcuts…"
 msgstr "Atajos del gestor de ventanas…"
 
-#: xfspaces/preferences/shortcuts.py:218
+#: xfspaces/preferences/shortcuts.py:242
 msgid "Application shortcuts…"
 msgstr "Atajos de aplicaciones…"
 
@@ -2163,7 +2180,7 @@ msgstr "Quitar el workspace actual"
 msgid "Always on visible workspace (on / off)"
 msgstr "Siempre en el workspace visible (activar o desactivar)"
 
-#: xfspaces/shortcuts.py:106 xfspaces/shortcuts.py:166
+#: xfspaces/shortcuts.py:106 xfspaces/shortcuts.py:172
 msgid "Back to the previous workspace"
 msgstr "Volver al workspace anterior"
 
@@ -2177,20 +2194,20 @@ msgstr "{action}, y ir con ella"
 msgid "{action} (again: back)"
 msgstr "{action} (otra vez: volver)"
 
-#: xfspaces/shortcuts.py:122 xfspaces/shortcuts.py:167
+#: xfspaces/shortcuts.py:122 xfspaces/shortcuts.py:173
 msgid "Go to the window that needs attention"
 msgstr "Ir a la ventana que pide atención"
 
-#: xfspaces/shortcuts.py:127 xfspaces/shortcuts.py:170
+#: xfspaces/shortcuts.py:127 xfspaces/shortcuts.py:176
 msgid "Move the window to an empty workspace"
 msgstr "Mover la ventana a un workspace vacío"
 
-#: xfspaces/shortcuts.py:197 xfspaces/shortcuts.py:253
-#: xfspaces/shortcuts.py:349
+#: xfspaces/shortcuts.py:203 xfspaces/shortcuts.py:264
+#: xfspaces/shortcuts.py:360
 msgid "Could not read the XFCE keyboard shortcuts."
 msgstr "No se pudieron leer los atajos de teclado de XFCE."
 
-#: xfspaces/shortcuts.py:199 xfspaces/shortcuts.py:258
+#: xfspaces/shortcuts.py:205 xfspaces/shortcuts.py:269
 msgid ""
 "Custom application shortcuts are turned off: add it in Settings → Keyboard → "
 "Application Shortcuts."
@@ -2198,17 +2215,17 @@ msgstr ""
 "Los atajos de aplicaciones personalizados están desactivados: agrégalo en "
 "Configuración → Teclado → Atajos de aplicaciones."
 
-#: xfspaces/shortcuts.py:207
+#: xfspaces/shortcuts.py:213
 #, python-brace-format
 msgid "{keys} is already used by: {what}"
 msgstr "{keys} ya la usa: {what}"
 
-#: xfspaces/shortcuts.py:218 xfspaces/shortcuts.py:270
-#: xfspaces/shortcuts.py:361
+#: xfspaces/shortcuts.py:224 xfspaces/shortcuts.py:281
+#: xfspaces/shortcuts.py:372
 msgid "Could not save the shortcut."
 msgstr "No se pudo guardar el atajo."
 
-#: xfspaces/shortcuts.py:262
+#: xfspaces/shortcuts.py:273
 msgid ""
 "The proposed keys are all taken: add it in Settings → Keyboard → Application "
 "Shortcuts."
@@ -2216,7 +2233,7 @@ msgstr ""
 "Las teclas propuestas están todas ocupadas: agrégalo en Configuración → "
 "Teclado → Atajos de aplicaciones."
 
-#: xfspaces/shortcuts.py:352
+#: xfspaces/shortcuts.py:363
 msgid "Custom shortcuts are turned off in XFCE's keyboard settings."
 msgstr ""
 "Los atajos personalizados están desactivados en la configuración del teclado "
@@ -2494,6 +2511,15 @@ msgid "Done. Turn it on/off in Session and Startup → Application Autostart."
 msgstr ""
 "Listo. Actívalo/desactívalo en Sesión e inicio → Autoarranque de "
 "aplicaciones."
+
+#~ msgid "Moving the window to another workspace takes you with it"
+#~ msgstr "Mover la ventana a otro workspace te lleva con ella"
+
+#, python-brace-format
+#~ msgid "{n} more shortcut is for a workspace that does not exist."
+#~ msgid_plural "{n} more shortcuts are for workspaces that do not exist."
+#~ msgstr[0] "Hay {n} atajo más de un workspace que no existe."
+#~ msgstr[1] "Hay {n} atajos más de workspaces que no existen."
 
 #~ msgid "Workspace actions"
 #~ msgstr "Acciones de los workspaces"

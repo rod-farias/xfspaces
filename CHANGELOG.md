@@ -26,6 +26,8 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 - *Properties → Actions*: the *Workspace actions* title is gone: its switch, in bold, now reads *Actions on entering and leaving each workspace*. The explanations are tooltips: of that switch, of each action and of *Your own commands*. When the program an action needs is missing, or the keyboard layout is not valid, a warning icon next to it says so in its tooltip. The keyboard layout has a small clear button in its field, to go back to leaving it unchanged. The keyboard layout field is a bit wider, *unchanged* in the audio output is dimmed like an empty field, and the *On entering* and *On leaving* fields are aligned. The actions of the chosen workspace are inside a border, right below the workspace list.
 
+- *Properties → Shortcuts*: the explanations are tooltips: of the shortcut list and its title, and of the two switches that give the shortcuts to xfspaces. The warning of *Adding a workspace next to the current one…* is an icon next to it. The note about the shortcuts not listed is clearer: they are for workspaces you do not have yet, and work if you add more. The window to choose a command's shortcut suggests a key combination not in use (Super+N for *Go to an empty workspace*, Super+U for *Go to the window that needs attention*…), chosen with *Use it*. *Moving the window to another workspace takes you with it* now reads *Moving the window with its shortcut takes you with it*, since it only changes the keyboard shortcuts.
+
 ### Fixed
 
 - The status tray icon is dimmed while xfspaces is paused, like the icon of the panel plugin, instead of only changing its drawing.

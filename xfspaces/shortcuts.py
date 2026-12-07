@@ -155,6 +155,12 @@ def accel_id(accel):
 
 # Las teclas para xfspaces urgent, igual que las de back.
 URGENT_KEYS = ["<Super>u", "<Primary><Super>u", "<Alt><Super>u"]
+# Las que se sugieren al elegir el atajo de cada comando en Propiedades (la
+# primera libre), igual que las de back.
+NEW_KEYS = ["<Super>n", "<Primary><Super>n", "<Alt><Super>n"]
+NEW_MOVE_KEYS = ["<Shift><Super>n", "<Primary><Shift><Super>n", "<Alt><Shift><Super>n"]
+SUGGESTED_KEYS = {"back": BACK_KEYS, "urgent": URGENT_KEYS, "new": NEW_KEYS,
+                  "new-move": NEW_MOVE_KEYS}
 # Los comandos de xfspaces con un atajo propuesto: (expresión, comando, teclas)
 BINDABLE = {"back": (BACK_COMMAND_RE, "back", BACK_KEYS),
             "urgent": (URGENT_COMMAND_RE, "urgent", URGENT_KEYS)}
@@ -237,6 +243,11 @@ def free_key(keys, props=None):
     used = {accel_id(prop[len(prefix):]) for prop in props for prefix in SHORTCUT_SETS
             if prop.startswith(prefix) and prop != prefix + "override"}
     return next((k for k in keys if accel_id(k) not in used), None)
+
+
+def suggested_key(which, props=None):
+    """Una combinación libre para el atajo del comando which, o None."""
+    return free_key(SUGGESTED_KEYS.get(which, []), props)
 
 
 class ShortcutError(str):
