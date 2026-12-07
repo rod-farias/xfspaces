@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 15:29-0300\n"
+"POT-Creation-Date: 2026-12-07 16:06-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -247,7 +247,7 @@ msgid "There are no saved workspaces."
 msgstr ""
 
 #: xfspaces/commands/shortcuts.py:26 xfspaces/menu.py:42
-#: xfspaces/preferences/shortcuts.py:204
+#: xfspaces/preferences/shortcuts.py:203
 msgid "There are no workspace shortcuts."
 msgstr ""
 
@@ -784,7 +784,7 @@ msgstr ""
 
 #: xfspaces/menu.py:117 xfspaces/menu.py:144
 #: xfspaces/preferences/applications.py:83
-#: xfspaces/preferences/savedlist.py:174 xfspaces/preferences/shortcuts.py:26
+#: xfspaces/preferences/savedlist.py:183 xfspaces/preferences/shortcuts.py:25
 #: xfspaces/preferences/wslist.py:364 xfspaces/preferences/wslist.py:386
 msgid "_Cancel"
 msgstr ""
@@ -844,7 +844,7 @@ msgstr ""
 msgid "Per-workspace actions"
 msgstr ""
 
-#: xfspaces/menu.py:182 xfspaces/preferences/shortcuts.py:100
+#: xfspaces/menu.py:182 xfspaces/preferences/shortcuts.py:99
 msgid "Workspace shortcuts"
 msgstr ""
 
@@ -1165,53 +1165,53 @@ msgid ""
 "button below the list of your workspaces."
 msgstr ""
 
-#: xfspaces/preferences/savedlist.py:60
+#: xfspaces/preferences/savedlist.py:62
 msgid "Restore"
 msgstr ""
 
-#: xfspaces/preferences/savedlist.py:62
+#: xfspaces/preferences/savedlist.py:64
 msgid ""
 "Opens its applications on an empty workspace and goes there. Then it is no "
 "longer on this list, unless \"Keep it\" is on."
 msgstr ""
 
-#: xfspaces/preferences/savedlist.py:66
+#: xfspaces/preferences/savedlist.py:68
 msgid "Restore here"
 msgstr ""
 
-#: xfspaces/preferences/savedlist.py:67
+#: xfspaces/preferences/savedlist.py:69
 msgid "Opens its applications on the current workspace"
 msgstr ""
 
-#: xfspaces/preferences/savedlist.py:71
+#: xfspaces/preferences/savedlist.py:73
 msgid "Forget it (its applications stay closed)"
 msgstr ""
 
-#: xfspaces/preferences/savedlist.py:76
+#: xfspaces/preferences/savedlist.py:78
 msgid "Keep it"
 msgstr ""
 
-#: xfspaces/preferences/savedlist.py:78
+#: xfspaces/preferences/savedlist.py:80
 msgid ""
 "After restoring it, keep it on the list, to open the same applications again "
 "another time"
 msgstr ""
 
-#: xfspaces/preferences/savedlist.py:155
+#: xfspaces/preferences/savedlist.py:164
 #, python-brace-format
 msgid "There is already a saved workspace named «{name}»."
 msgstr ""
 
-#: xfspaces/preferences/savedlist.py:171
+#: xfspaces/preferences/savedlist.py:180
 #, python-brace-format
 msgid "Forget «{name}»?"
 msgstr ""
 
-#: xfspaces/preferences/savedlist.py:172
+#: xfspaces/preferences/savedlist.py:181
 msgid "Its applications will no longer be on this list, to open them again."
 msgstr ""
 
-#: xfspaces/preferences/savedlist.py:175
+#: xfspaces/preferences/savedlist.py:184
 msgid "_Forget"
 msgstr ""
 
@@ -1418,71 +1418,71 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: xfspaces/preferences/shortcuts.py:25
+#: xfspaces/preferences/shortcuts.py:24
 msgid "Shortcut"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:31
+#: xfspaces/preferences/shortcuts.py:30
 msgid "Press the new key combination, or Escape to cancel."
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:36
+#: xfspaces/preferences/shortcuts.py:35
 #, python-brace-format
 msgid "Suggestion, not in use: {keys}"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:38
+#: xfspaces/preferences/shortcuts.py:37
 msgid "Use it"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:94
+#: xfspaces/preferences/shortcuts.py:93
 msgid "Shortcuts"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:96
+#: xfspaces/preferences/shortcuts.py:95
 msgid ""
 "The XFCE keyboard shortcuts related to workspaces. Those of the window "
 "manager are changed in Settings → Window Manager → Keyboard; the commands, "
 "in Settings → Keyboard → Application Shortcuts."
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:115
+#: xfspaces/preferences/shortcuts.py:114
 msgid "Change…"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:118
+#: xfspaces/preferences/shortcuts.py:117
 msgid "Remove the shortcut"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:143
+#: xfspaces/preferences/shortcuts.py:142
 msgid ""
 "They use the same keys, which then run xfspaces go and xfspaces move: "
 "turning them off gives the shortcuts back to the window manager."
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:147
+#: xfspaces/preferences/shortcuts.py:146
 msgid ""
 "The shortcut of the workspace you are on takes you back to the previous one"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:149
+#: xfspaces/preferences/shortcuts.py:148
 msgid "Moving the window with its shortcut takes you with it"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:156
+#: xfspaces/preferences/shortcuts.py:155
 msgid ""
 "Adding a workspace next to the current one or removing the current one keeps "
 "what belongs to each workspace in order"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:164
+#: xfspaces/preferences/shortcuts.py:163
 msgid ""
 "With the window manager's shortcuts, the wallpapers, desktop icons, "
 "applications and actions of the following workspaces stay in their old "
 "place: they end up on the wrong workspace."
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:207
+#: xfspaces/preferences/shortcuts.py:206
 #, python-brace-format
 msgid ""
 "Not shown: {n} shortcut for a workspace you don't have yet. It will work if "
@@ -1493,19 +1493,19 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: xfspaces/preferences/shortcuts.py:218
+#: xfspaces/preferences/shortcuts.py:217
 msgid "no shortcut"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:234
+#: xfspaces/preferences/shortcuts.py:233
 msgid "xfspaces commands"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:241
+#: xfspaces/preferences/shortcuts.py:240
 msgid "Window manager shortcuts…"
 msgstr ""
 
-#: xfspaces/preferences/shortcuts.py:242
+#: xfspaces/preferences/shortcuts.py:241
 msgid "Application shortcuts…"
 msgstr ""
 
@@ -1543,54 +1543,68 @@ msgstr ""
 msgid "Text color"
 msgstr ""
 
-#: xfspaces/preferences/system.py:34
+#: xfspaces/preferences/system.py:35
 msgid "xfspaces is active"
 msgstr ""
 
-#: xfspaces/preferences/system.py:34
+#: xfspaces/preferences/system.py:35
 msgid "xfspaces is paused"
 msgstr ""
 
-#: xfspaces/preferences/system.py:35
+#: xfspaces/preferences/system.py:36
 msgid "Pause"
 msgstr ""
 
-#: xfspaces/preferences/system.py:35
+#: xfspaces/preferences/system.py:36
 msgid "Resume"
 msgstr ""
 
-#: xfspaces/preferences/system.py:38
+#: xfspaces/preferences/system.py:39
 msgid ""
 "It opens applications on their workspace and changes wallpapers, desktop "
 "icons and actions, along with the other options in these tabs. Pausing it "
 "stops all of that for a while; the switcher keeps working."
 msgstr ""
 
-#: xfspaces/preferences/system.py:41
+#: xfspaces/preferences/system.py:42
 msgid ""
 "Windows are not moved to their workspace, and wallpapers, desktop icons, "
 "actions and automatic workspaces do not change. The switcher keeps working. "
 "It starts again at the next login if it starts with the session."
 msgstr ""
 
-#: xfspaces/preferences/system.py:80
+#: xfspaces/preferences/system.py:81
 msgid "Start xfspaces when logging in"
 msgstr ""
 
-#: xfspaces/preferences/system.py:83
+#: xfspaces/preferences/system.py:84
 msgid ""
 "The same as the «xfspaces» entry in Settings → Session and Startup → "
 "Application Autostart. Without it, xfspaces starts paused: resume it from "
 "its menu when you want it."
 msgstr ""
 
-#: xfspaces/preferences/system.py:97
+#: xfspaces/preferences/system.py:98
 msgid "Show the icon in the status tray"
 msgstr ""
 
-#: xfspaces/preferences/system.py:103
+#: xfspaces/preferences/system.py:104
 #, python-brace-format
 msgid "Needs the package {package}."
+msgstr ""
+
+#: xfspaces/preferences/system.py:122
+msgid ""
+"For XFCE in an X11 session: it does not work on Wayland. It does not modify "
+"XFCE: it works alongside xfwm4, xfdesktop and the panel through their "
+"settings (xfconf) and the window manager standards (EWMH)."
+msgstr ""
+
+#: xfspaces/preferences/system.py:126
+#, python-brace-format
+msgid ""
+"Made with Python {python}, GTK {gtk} and libwnck {wnck}; the panel plugin is "
+"written in C."
 msgstr ""
 
 #: xfspaces/preferences/wallpapers.py:23
@@ -1647,71 +1661,71 @@ msgstr ""
 msgid "Workspaces"
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:23
+#: xfspaces/preferences/workspaces.py:24
 msgid "Enable automatic workspaces"
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:25
+#: xfspaces/preferences/workspaces.py:26
 msgid ""
 "The \"+\" of the switcher creates a workspace at the end (you can also drag "
 "a window onto it). When the ones at the end are left empty and you are not "
 "on them, they are removed after a few seconds."
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:29
+#: xfspaces/preferences/workspaces.py:30
 msgid ""
 "A workspace counts as used while it has windows (also minimized ones, not "
 "those always visible), its own desktop icons, or an application launched "
 "from it that is still loading."
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:37
+#: xfspaces/preferences/workspaces.py:38
 msgid "Show the workspace name on screen when switching"
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:39
+#: xfspaces/preferences/workspaces.py:40
 msgid ""
 "For a moment, in the middle of the screen, with a dot for each workspace."
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:41
+#: xfspaces/preferences/workspaces.py:42
 msgid "Full screen windows go to their own workspace"
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:43
+#: xfspaces/preferences/workspaces.py:44
 msgid ""
 "Like on macOS: a window that goes full screen moves to an empty workspace at "
 "the end, and you go with it; when it leaves full screen, it comes back. If "
 "it was alone on its workspace, it stays there."
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:47
+#: xfspaces/preferences/workspaces.py:48
 msgid "Remember the active window of each workspace"
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:49
+#: xfspaces/preferences/workspaces.py:50
 msgid ""
 "When you return to a workspace, the window you were using there gets the "
 "focus back and comes to the front, even if you activated an always visible "
 "window on another workspace in the meantime."
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:60
+#: xfspaces/preferences/workspaces.py:61
 msgid ""
 "New automatic workspaces are named with this text and their number: with "
 "AUTO, AUTO4; with a space after it, AUTO 4. Empty, just the number. Those "
 "named this way take the new text; those you renamed keep their name."
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:64
+#: xfspaces/preferences/workspaces.py:65
 msgid "Name of the automatic ones"
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:66
+#: xfspaces/preferences/workspaces.py:67
 msgid "no prefix"
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:77
+#: xfspaces/preferences/workspaces.py:79
 #, python-brace-format
 msgid "→ {name}"
 msgstr ""

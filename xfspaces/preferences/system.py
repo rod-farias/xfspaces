@@ -1,8 +1,9 @@
 """Propiedades → xfspaces, la pestaña del programa mismo: xfspaces activo o
-en pausa, si se inicia con la sesión y su ícono en la bandeja de estado."""
+en pausa, si se inicia con la sesión, su ícono en la bandeja de estado y, al
+pie, la versión, el sitio y sobre qué funciona."""
 from gi.repository import Gio, GLib, Gtk
 
-from .. import APP, VERSION
+from .. import APP, HOMEPAGE, VERSION
 from ..autostart import daemon_autostart, set_daemon_autostart
 from ..i18n import _
 from ..paths import PID_FILE
@@ -16,14 +17,13 @@ from .widgets import heading, label, page, switch_row
 def build(nb, base, names):
     """La pestaña, en el cuaderno nb (base: el plugin del panel, o None)."""
     box = page(nb, "xfspaces")         # el programa mismo: no se traduce
-    box.pack_start(heading(f"{APP} {VERSION}"), False, False, 0)
 
     # Activo o en pausa: no es una opción que se guarde, sino lo que pasa
     # ahora (al iniciar sesión manda «Iniciar xfspaces al iniciar sesión").
     # Se sigue el archivo de PID, por si se pausa o se reanuda desde el menú,
     # la bandeja o xfspaces toggle con Propiedades abierto.
     status_row = Gtk.Box(spacing=12)
-    status = label("")
+    status = heading("")
     toggle = Gtk.Button(valign=Gtk.Align.CENTER)
     status_row.pack_start(status, True, True, 0)
     status_row.pack_end(toggle, False, False, 0)
@@ -31,7 +31,8 @@ def build(nb, base, names):
 
     def show_state(*_args):
         active = running_pid() is not None
-        status.set_text(_("xfspaces is active") if active else _("xfspaces is paused"))
+        status.set_markup("<b>{}</b>".format(GLib.markup_escape_text(
+            _("xfspaces is active") if active else _("xfspaces is paused"))))
         toggle.set_label(_("Pause") if active else _("Resume"))
         # qué hace xfspaces activo, o qué no pasa en pausa: en el tooltip del botón
         toggle.set_tooltip_text(
@@ -102,3 +103,33 @@ def build(nb, base, names):
         tray.set_sensitive(tray.get_active())     # para poder apagarlo, si quedó encendido
         tray_note.set_text(_("Needs the package {package}.").format(package=TRAY_PACKAGE))
         tray_note.set_visible(True)
+
+    about(box)
+
+
+def about(box):
+    """Al pie de la pestaña, tras una línea: la versión, el sitio del proyecto
+    y sobre qué funciona."""
+    import platform
+
+    from gi.repository import Wnck
+    footer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+    footer.pack_start(heading(f"{APP} {VERSION}"), False, False, 0)
+    url = GLib.markup_escape_text(HOMEPAGE)
+    link = Gtk.Label(xalign=0)
+    link.set_markup(f'<a href="{url}">{url}</a>')       # alineado con el texto, no un botón
+    footer.pack_start(link, False, False, 0)
+    footer.pack_start(label(_("For XFCE in an X11 session: it does not work on Wayland. It does "
+                              "not modify XFCE: it works alongside xfwm4, xfdesktop and the "
+                              "panel through their settings (xfconf) and the window manager "
+                              "standards (EWMH)."), dim=True, wrap=True), False, False, 0)
+    versions = _("Made with Python {python}, GTK {gtk} and libwnck {wnck}; the panel plugin "
+                 "is written in C.").format(
+        python=platform.python_version(),
+        gtk="{}.{}.{}".format(Gtk.get_major_version(), Gtk.get_minor_version(),
+                              Gtk.get_micro_version()),
+        wnck="{}.{}.{}".format(Wnck.MAJOR_VERSION, Wnck.MINOR_VERSION, Wnck.MICRO_VERSION))
+    footer.pack_start(label(versions, dim=True, wrap=True), False, False, 0)
+    footer.set_margin_top(6)
+    box.pack_end(footer, False, False, 0)
+    box.pack_end(Gtk.Separator(), False, False, 0)
