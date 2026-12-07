@@ -114,6 +114,14 @@ class Features(unittest.TestCase):
         self.assertEqual(run("auto", "fixed", "0").returncode, 2)
         run("auto", "on")
         self.assertTrue(_env.read("features.json")["auto"])
+        # (fijos 2: el tercero, OCIO, no tiene nombre de automático; no se renombra nada)
+        r = run("auto", "prefix", "AUTO")
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("AUTO3", r.stdout)
+        self.assertEqual(_env.read("auto.json"), {"fixed": 2, "prefix": "AUTO"})
+        self.assertEqual(run("auto", "prefix").returncode, 0)
+        self.assertEqual(_env.read("auto.json")["prefix"], "")
+        self.assertEqual(run("auto", "prefix", "A", "B").returncode, 2)
 
     def test_autostart(self):
         entry = os.path.join(_env.ENV["XFSPACES_AUTOSTART"], "xfspaces.desktop")

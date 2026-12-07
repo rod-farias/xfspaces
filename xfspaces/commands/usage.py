@@ -83,6 +83,9 @@ Usage:
     xfspaces auto on | off                    turn automatic workspaces on / off
                                               (a new one with "+")
     xfspaces auto fixed N                     the first N workspaces are fixed
+    xfspaces auto prefix [TEXT]               name the automatic ones TEXT and
+                                              their number (AUTO4); without
+                                              TEXT, just the number
     xfspaces new [--move]                     go to an empty workspace (with
                                               --move, taking the active window)
     xfspaces remove [WS]                      remove a workspace (the current one),

@@ -6,7 +6,8 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ### Added
 
-- *Properties → Workspaces → Your workspaces*: a list of the workspaces that replaces XFCE's workspace settings. Rename one with a click, add one after it, remove it (with confirmation), move it up or down or drag it by its handle; each one carries its windows, wallpaper, desktop icons, applications and actions. Each row also says what the workspace has. With automatic workspaces, the fixed ones are on top and the automatic ones below a line; *Keep as fixed* and *Make automatic* replace the *Fixed workspaces* number. The list follows changes made anywhere else.
+- **A prefix for the names of automatic workspaces:** new ones are named with it and their number, *AUTO 4* by default, instead of just the number (still possible with an empty prefix). In *Properties → Workspaces → Name of the automatic ones* or `xfspaces auto prefix TEXT`. Changing it renames the automatic workspaces that had the old automatic name, not the ones you renamed by hand; an automatic workspace that changes number (removing, adding or reordering workspaces) changes its name too.
+- *Properties → Workspaces → Your workspaces*: a list of the workspaces that replaces XFCE's workspace settings. Rename one with a click, add one after it, remove it (with confirmation), move it up or down or drag it by its handle; each one carries its windows, wallpaper, desktop icons, applications and actions. Each row also says what the workspace has. With automatic workspaces, the fixed ones are on top and the automatic ones below a line; *Make fixed* and *Make automatic* replace the *Fixed workspaces* number. The list follows changes made anywhere else, and is tall enough to show four workspaces.
 
 ### Changed
 

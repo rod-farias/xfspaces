@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 11:20-0300\n"
+"POT-Creation-Date: 2026-12-07 11:46-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -105,7 +105,7 @@ msgid "Per-workspace desktop icons: {state}"
 msgstr ""
 
 #: xfspaces/commands/daemon.py:51 xfspaces/commands/workspaces.py:241
-#: xfspaces/commands/workspaces.py:249 xfspaces/describe.py:98
+#: xfspaces/commands/workspaces.py:255 xfspaces/describe.py:98
 #, python-brace-format
 msgid "Automatic workspaces: {state}"
 msgstr ""
@@ -115,7 +115,7 @@ msgstr ""
 msgid "Remember the active window: {state}"
 msgstr ""
 
-#: xfspaces/commands/daemon.py:54 xfspaces/commands/workspaces.py:258
+#: xfspaces/commands/daemon.py:54 xfspaces/commands/workspaces.py:264
 #: xfspaces/describe.py:101
 #, python-brace-format
 msgid "Workspace actions: {state}"
@@ -364,6 +364,10 @@ msgid ""
 "                                              (a new one with \"+\")\n"
 "    xfspaces auto fixed N                     the first N workspaces are "
 "fixed\n"
+"    xfspaces auto prefix [TEXT]               name the automatic ones TEXT "
+"and\n"
+"                                              their number (AUTO4); without\n"
+"                                              TEXT, just the number\n"
 "    xfspaces new [--move]                     go to an empty workspace "
 "(with\n"
 "                                              --move, taking the active "
@@ -490,7 +494,12 @@ msgstr ""
 msgid "«{name}» is now workspace {n}."
 msgstr ""
 
-#: xfspaces/commands/workspaces.py:264
+#: xfspaces/commands/workspaces.py:250
+#, python-brace-format
+msgid "New automatic workspaces are named like {example}."
+msgstr ""
+
+#: xfspaces/commands/workspaces.py:270
 msgid "(inactive: not a fixed workspace)"
 msgstr ""
 
@@ -830,7 +839,7 @@ msgstr ""
 
 #: xfspaces/menu.py:194 xfspaces/menu.py:228
 #: xfspaces/preferences/applications.py:83 xfspaces/preferences/shortcuts.py:26
-#: xfspaces/preferences/wslist.py:341
+#: xfspaces/preferences/wslist.py:354
 msgid "_Cancel"
 msgstr ""
 
@@ -843,20 +852,20 @@ msgstr ""
 msgid "Restore ({n})"
 msgstr ""
 
-#: xfspaces/menu.py:210 xfspaces/preferences/wslist.py:111
+#: xfspaces/menu.py:210 xfspaces/preferences/wslist.py:115
 msgid "Add a workspace after this one"
 msgstr ""
 
-#: xfspaces/menu.py:212 xfspaces/preferences/wslist.py:113
+#: xfspaces/menu.py:212 xfspaces/preferences/wslist.py:117
 msgid "Remove this workspace…"
 msgstr ""
 
-#: xfspaces/menu.py:221 xfspaces/preferences/wslist.py:335
+#: xfspaces/menu.py:221 xfspaces/preferences/wslist.py:348
 #, python-brace-format
 msgid "Remove «{name}»?"
 msgstr ""
 
-#: xfspaces/menu.py:223 xfspaces/preferences/wslist.py:337
+#: xfspaces/menu.py:223 xfspaces/preferences/wslist.py:350
 #, python-brace-format
 msgid ""
 "Its windows and desktop icons go to «{neighbor}». The workspaces after it "
@@ -865,7 +874,7 @@ msgid ""
 "to workspace 3\" then go to the one that is third."
 msgstr ""
 
-#: xfspaces/menu.py:229 xfspaces/preferences/wslist.py:342
+#: xfspaces/menu.py:229 xfspaces/preferences/wslist.py:355
 msgid "_Remove"
 msgstr ""
 
@@ -1577,57 +1586,77 @@ msgstr ""
 msgid "Taking part:"
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:12
+#: xfspaces/preferences/workspaces.py:15
 msgid "Workspaces"
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:14
+#: xfspaces/preferences/workspaces.py:21
 msgid "Enable automatic workspaces"
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:16
+#: xfspaces/preferences/workspaces.py:23
 msgid ""
 "The \"+\" of the switcher creates a workspace at the end (you can also drag "
 "a window onto it). When the ones at the end are left empty and you are not "
 "on them, they are removed after a few seconds."
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:20
+#: xfspaces/preferences/workspaces.py:27
 msgid ""
 "A workspace counts as used while it has windows (also minimized ones, not "
 "those always visible), its own desktop icons, or an application launched "
 "from it that is still loading."
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:25
+#: xfspaces/preferences/workspaces.py:35
 msgid "Show the workspace name on screen when switching"
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:27
+#: xfspaces/preferences/workspaces.py:37
 msgid ""
 "For a moment, in the middle of the screen, with a dot for each workspace."
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:29
+#: xfspaces/preferences/workspaces.py:39
 msgid "Full screen windows go to their own workspace"
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:31
+#: xfspaces/preferences/workspaces.py:41
 msgid ""
 "Like on macOS: a window that goes full screen moves to an empty workspace at "
 "the end, and you go with it; when it leaves full screen, it comes back. If "
 "it was alone on its workspace, it stays there."
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:35
+#: xfspaces/preferences/workspaces.py:45
 msgid "Remember the active window of each workspace"
 msgstr ""
 
-#: xfspaces/preferences/workspaces.py:37
+#: xfspaces/preferences/workspaces.py:47
 msgid ""
 "When you return to a workspace, the window you were using there gets the "
 "focus back and comes to the front, even if you activated an always visible "
 "window on another workspace in the meantime."
+msgstr ""
+
+#: xfspaces/preferences/workspaces.py:57
+msgid ""
+"New automatic workspaces are named with this text and their number: with "
+"AUTO, AUTO4; with a space after it, AUTO 4. Empty, just the number. Those "
+"named this way take the new text; those you renamed keep their name."
+msgstr ""
+
+#: xfspaces/preferences/workspaces.py:61
+msgid "Name of the automatic ones"
+msgstr ""
+
+#: xfspaces/preferences/workspaces.py:63
+msgid "no prefix"
+msgstr ""
+
+#: xfspaces/preferences/workspaces.py:74
+#, python-brace-format
+msgid "→ {name}"
 msgstr ""
 
 #: xfspaces/preferences/wslist.py:56
@@ -1672,62 +1701,62 @@ msgid ""
 "can also drag it by its handle."
 msgstr ""
 
-#: xfspaces/preferences/wslist.py:115
+#: xfspaces/preferences/wslist.py:119
 msgid "Move up"
 msgstr ""
 
-#: xfspaces/preferences/wslist.py:116
+#: xfspaces/preferences/wslist.py:120
 msgid "Move down"
 msgstr ""
 
-#: xfspaces/preferences/wslist.py:123
+#: xfspaces/preferences/wslist.py:127
 msgid "XFCE options…"
 msgstr ""
 
-#: xfspaces/preferences/wslist.py:124
+#: xfspaces/preferences/wslist.py:128
 msgid "The XFCE workspace settings, for the margins"
 msgstr ""
 
-#: xfspaces/preferences/wslist.py:216
+#: xfspaces/preferences/wslist.py:220
 msgid "Drag to change the order"
 msgstr ""
 
-#: xfspaces/preferences/wslist.py:257
+#: xfspaces/preferences/wslist.py:261
 msgid "Automatic: they come and go on their own"
 msgstr ""
 
-#: xfspaces/preferences/wslist.py:261
+#: xfspaces/preferences/wslist.py:265
 msgid ""
 "The fixed ones (like HOME and WORK) are at the top of the list and are never "
 "added or removed; the automatic ones come after them. Select one and use "
-"\"Keep as fixed\" or \"Make automatic\" to change where the line goes. Only "
+"\"Make fixed\" or \"Make automatic\" to change where the line goes. Only "
 "empty workspaces at the end are removed: one left empty in between stays "
 "until the ones after it are empty too."
 msgstr ""
 
-#: xfspaces/preferences/wslist.py:289
-msgid "Keep as fixed"
+#: xfspaces/preferences/wslist.py:302
+msgid "Make fixed"
 msgstr ""
 
-#: xfspaces/preferences/wslist.py:291
+#: xfspaces/preferences/wslist.py:304
 msgid "It stays even when empty, like the ones above"
 msgstr ""
 
-#: xfspaces/preferences/wslist.py:293
+#: xfspaces/preferences/wslist.py:306
 msgid "It stays even when empty, along with the automatic ones before it"
 msgstr ""
 
-#: xfspaces/preferences/wslist.py:296
+#: xfspaces/preferences/wslist.py:309
 msgid "Make automatic"
 msgstr ""
 
-#: xfspaces/preferences/wslist.py:298
+#: xfspaces/preferences/wslist.py:311
 msgid ""
 "Only the last fixed one can become automatic; if it is empty, it is removed "
 "when you leave it"
 msgstr ""
 
-#: xfspaces/renumber.py:235
+#: xfspaces/renumber.py:245
 msgid "resuming an interrupted workspace renumbering"
 msgstr ""
 

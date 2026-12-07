@@ -219,16 +219,62 @@ def toggle_shared(name, on):
 # ================================================================ workspaces automáticos
 
 
+AUTO_PREFIX_MAX = 20
+# El prefijo si nunca se eligió uno: el 4º se llama "AUTO 4". Vacío ("")
+# quiere decir solo el número.
+AUTO_PREFIX_DEFAULT = "AUTO "
+
+
+def clean_auto_prefix(prefix):
+    """El prefijo de los nombres de los automáticos: sin espacios al
+    principio ni saltos de línea, de AUTO_PREFIX_MAX letras como mucho. Los
+    espacios del final se conservan: "AUTO " da "AUTO 4"."""
+    if not isinstance(prefix, str):
+        return ""
+    return " ".join(prefix.splitlines()).lstrip()[:AUTO_PREFIX_MAX]
+
+
 def load_auto():
     """Workspaces automáticos: {"fixed": cuántos son fijos (al menos 1), o
-    None si todavía no se eligió}."""
-    fixed = read_json(AUTO_FILE).get("fixed")
+    None si todavía no se eligió; "prefix": lo que va antes del número en el
+    nombre de cada automático ("": solo el número; AUTO_PREFIX_DEFAULT si
+    nunca se eligió)}."""
+    data = read_json(AUTO_FILE)
+    fixed = data.get("fixed")
     ok = isinstance(fixed, int) and not isinstance(fixed, bool) and fixed >= 1
-    return {"fixed": fixed if ok else None}
+    return {"fixed": fixed if ok else None,
+            "prefix": clean_auto_prefix(data.get("prefix", AUTO_PREFIX_DEFAULT))}
 
 
 def save_auto(conf):
-    write_json(AUTO_FILE, conf)
+    """Guarda lo que trae conf ("fixed", "prefix") y conserva lo demás."""
+    data = read_json(AUTO_FILE)
+    data.update(conf)
+    write_json(AUTO_FILE, data)
+
+
+def auto_name(n, prefix=None):
+    """El nombre de un workspace automático nuevo, el n (desde 0): el prefijo
+    y su número, como en el panel (AUTO4)."""
+    prefix = load_auto()["prefix"] if prefix is None else prefix
+    return f"{prefix}{n + 1}"
+
+
+def set_auto_prefix(prefix):
+    """Cambia el prefijo de los nombres de los automáticos. Los automáticos
+    que tienen el nombre que les dio el prefijo anterior pasan al nuevo; los
+    que renombraste a mano quedan como están. Devuelve el prefijo guardado."""
+    from .xfconf import set_workspace_name
+    conf = load_auto()
+    old, new = conf["prefix"], clean_auto_prefix(prefix)
+    if new == old:
+        return new
+    save_auto({"prefix": new})
+    if load_features()["auto"] and conf["fixed"] is not None:
+        for n, name in enumerate(workspace_names()):
+            if n >= conf["fixed"] and name == auto_name(n, old):
+                set_workspace_name(n, auto_name(n, new))
+    return new
 
 # ================================================================ acciones
 

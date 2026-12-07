@@ -3,7 +3,7 @@
 escritorio real: agrega tres workspaces al final (A, B, C) y, desde la lista,
 cambia un nombre, sube uno, agrega uno, lo quita y reordena; con los
 workspaces automáticos, mira la línea entre fijos y automáticos y los botones
-Dejar fijo / Dejar automático. Configuración aislada; tus workspaces no se
+Hacer fijo / Hacer automático. Configuración aislada; tus workspaces no se
 tocan. Tu daemon (si está corriendo) se pausa durante la prueba y se vuelve a
 iniciar al final, que deja la cantidad de workspaces, sus nombres y el
 workspace activo como estaban.
@@ -165,7 +165,7 @@ try:
     check("un automático no se agrega ni se quita",
           not wl.add_b.get_sensitive() and not wl.remove_b.get_sensitive())
     check("ni se le cambia el nombre", not wl.rows[S + 2][2].get_editable())
-    check("Keep as fixed", wl.fixed_b.get_label() == "Keep as fixed"
+    check("Make fixed", wl.fixed_b.get_label() == "Make fixed"
           and wl.fixed_b.get_sensitive(), wl.fixed_b.get_label())
     wl.listbox.select_row(wl.rows[S][0])
     pump(0.2)

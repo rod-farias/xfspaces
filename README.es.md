@@ -256,7 +256,8 @@ Desde entonces, el selector muestra un **"+"** después del último workspace. N
 
 | Quieres…                                   | Haz esto                                                    |
 |--------------------------------------------|-------------------------------------------------------------|
-| Cambiar cuántos son fijos                  | En la lista de *Propiedades → Workspaces*, *Dejar fijo* o *Dejar automático*; o `xfspaces auto fixed N` |
+| Cambiar cuántos son fijos                  | En la lista de *Propiedades → Workspaces*, *Hacer fijo* o *Hacer automático*; o `xfspaces auto fixed N` |
+| Cambiar cómo se llaman (de fábrica, AUTO 4) | *Propiedades → Workspaces → Nombre de los automáticos*, o `xfspaces auto prefix TEXTO`: con `NUEVO_`, NUEVO_4; sin texto, solo el número |
 | Ir a un workspace nuevo                    | Clic en el "+", menú de xfspaces → *Ir a un workspace vacío*, o `xfspaces new` |
 | Llevar la ventana activa a un workspace nuevo | `xfspaces new --move` (para un atajo de teclado)         |
 | Dejar de usarlos                           | Desmarca *Activado*, o `xfspaces auto off`: los workspaces que haya se quedan |
@@ -265,7 +266,7 @@ Detalles:
 
 - **Un workspace cuenta como usado** mientras tiene ventanas (también minimizadas; no las siempre visibles), íconos propios en el escritorio (con los íconos por workspace activados) o una aplicación lanzada desde él que todavía está cargando.
 - **Solo se quitan los vacíos del final.** Uno que queda vacío en medio se mantiene hasta que los que siguen también estén vacíos. Así ningún workspace cambia de número, y su fondo, sus íconos y sus aplicaciones asignadas quedan donde estaban.
-- **Los workspaces nuevos se llaman con su número** ("4", "5"…), no "Área de trabajo 4". En el selector el "+" es angosto; con el botón único, va a su lado (y *+ Workspace nuevo* al final de su lista).
+- **Los workspaces nuevos se llaman "AUTO" y su número** ("AUTO 4", "AUTO 5"…), no "Área de trabajo 4". El prefijo se cambia en *Propiedades → Workspaces*; vacío, se llaman solo con su número ("4"). Al cambiar el prefijo, los que se llamaban así pasan al nuevo; los que renombraste a mano conservan su nombre. Si quitas, agregas o reordenas workspaces y un automático cambia de número, su nombre también cambia (AUTO5 pasa a AUTO4). En el selector el "+" es angosto; con el botón único, va a su lado (y *+ Workspace nuevo* al final de su lista).
 - **Para agregar o quitar workspaces a mano**, usa la lista de *Propiedades → Workspaces*, que trabaja junto con los automáticos. En la configuración de workspaces de XFCE, desactívalos primero: si no, xfspaces vuelve a ajustarlos en unos segundos.
 - **Un workspace que se vuelve a crear conserva su fondo** de la última vez que existió, si tenía uno propio (xfdesktop lo guarda por número).
 - `xfspaces new` también funciona sin workspaces automáticos: va al último workspace si está vacío, o agrega uno. Con ellos, siempre usa uno después de los fijos.
@@ -308,7 +309,7 @@ Desde el menú de xfspaces (*Este workspace → Guardar este workspace y cerrar 
 
 - **Cada fila** muestra el número y el nombre, que cambias con un clic, y debajo lo que tiene: ventanas, aplicaciones que abren ahí, fondo fijo, íconos del escritorio y acciones.
 - **Los botones** agregan uno después del elegido, lo quitan (con confirmación) o lo suben y bajan. También puedes arrastrarlo por su asa. Cada uno se lleva lo suyo, como se explica abajo.
-- **Con los workspaces automáticos,** los fijos van arriba y los automáticos debajo de una línea, sin botones: aparecen y desaparecen solos. *Dejar fijo* (en un automático) y *Dejar automático* (en el último fijo) cambian dónde va la línea.
+- **Con los workspaces automáticos,** los fijos van arriba y los automáticos debajo de una línea, sin botones: aparecen y desaparecen solos. *Hacer fijo* (en un automático) y *Hacer automático* (en el último fijo) cambian dónde va la línea.
 - **La lista se actualiza sola** si cambias algo desde el selector, el menú, la terminal o la configuración de XFCE.
 - *Opciones de XFCE…* abre la configuración de XFCE, para los márgenes.
 
@@ -497,7 +498,7 @@ En [tests/](tests/):
 - `test-remove.py`: quitar un workspace del medio. Agrega tres workspaces al final con ventanas de prueba, fondos en un canal xfconf de prueba, carpetas de íconos falsas y configuración aislada, y quita el del medio; el cambio se corta a propósito a la mitad y lo retoma el daemon aislado. Tus workspaces no se tocan; tu daemon se pausa durante la prueba y se vuelve a iniciar al final.
 - `test-insert.py`: agregar un workspace en el medio, igual que `test-remove.py` (tres workspaces agregados al final, uno nuevo insertado después del primero de ellos, cortado a la mitad y retomado). Tus workspaces no se tocan.
 - `test-reorder.py`: reordenar workspaces, igual que `test-remove.py` (tres workspaces agregados al final, el último llevado al lugar del primero). Tus workspaces no se tocan.
-- `test-workspace-list.py`: la lista de *Propiedades → Workspaces*, en el escritorio real (tres workspaces agregados al final): cambiar un nombre, subir, agregar, quitar y reordenar desde la lista, y, con los workspaces automáticos, la línea entre fijos y automáticos y *Dejar fijo* / *Dejar automático*. Tus workspaces no se tocan.
+- `test-workspace-list.py`: la lista de *Propiedades → Workspaces*, en el escritorio real (tres workspaces agregados al final): cambiar un nombre, subir, agregar, quitar y reordenar desde la lista, y, con los workspaces automáticos, la línea entre fijos y automáticos y *Hacer fijo* / *Hacer automático*. Tus workspaces no se tocan.
 - `test-shortcuts.py`: poner, cambiar y quitar los atajos de los comandos de xfspaces, desde el código y desde Propiedades (con eventos de teclado sintéticos de GTK), en un canal xfconf de prueba (tus atajos no se tocan).
 - `test-fullscreen.py`: la pantalla completa en su propio workspace, con un daemon aislado y ventanas propias. **Agrega y quita un workspace al final.** Tu daemon se pausa durante la prueba y se vuelve a iniciar al final, que deja la cantidad de workspaces, sus nombres y el activo como estaban.
 - `test-save.py`: guardar y restaurar un workspace, con ventanas propias (un `.desktop` de prueba en un `XDG_DATA_HOME` propio, y una que se reconoce por su comando). Trabaja en el último workspace si está vacío, o en uno nuevo al final que después quita. Tu daemon se pausa durante la prueba y se vuelve a iniciar al final.

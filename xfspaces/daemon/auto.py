@@ -12,7 +12,7 @@ from gi.repository import GLib
 
 from ..i18n import _
 from ..paths import AUTO_RUNTIME
-from ..settings import load_auto, save_auto
+from ..settings import auto_name, load_auto, save_auto
 from ..util import log, remove_file
 from ..x11 import window_on
 from ..xfconf import set_workspace_name
@@ -110,8 +110,8 @@ class Auto:
             GLib.idle_add(self.check)
 
     def name_new(self, _screen, ws):
-        """Un workspace nuevo de los automáticos se llama con su número, no
-        "Área de trabajo N". Se escribe en la lista de nombres de xfwm4
+        """Un workspace nuevo de los automáticos se llama con el prefijo
+        elegido y su número (AUTO4, o solo 4), no "Área de trabajo N". Se escribe en la lista de nombres de xfwm4
         (xfconf), solo su entrada: renombrarlo con libwnck reescribe la lista
         entera desde su copia, que puede estar atrasada y revertir el nombre
         de otro. Un momento después de crearse, porque xfwm4 le pone el de su
@@ -123,7 +123,7 @@ class Auto:
             if (not self.d.features["auto"] or n < self.fixed()
                     or n >= self.d.screen.get_workspace_count()):
                 return False
-            set_workspace_name(n, str(n + 1))
+            set_workspace_name(n, auto_name(n))
             if tries > 1:
                 GLib.timeout_add(400, rename, tries - 1)
             return False

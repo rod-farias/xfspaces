@@ -8,8 +8,8 @@ from ..paths import PREVIOUS_FILE, RENUMBER_FILE
 from ..process import running_pid
 from ..renumber import (insert_mapping, remove_mapping, renumber_paused, renumber_resume,
                         reorder_mapping)
-from ..settings import (actions_limit, load_actions, load_features, save_auto, set_feature,
-                        workspace_names, ws_label)
+from ..settings import (actions_limit, auto_name, load_actions, load_auto, load_features,
+                        save_auto, set_auto_prefix, set_feature, workspace_names, ws_label)
 from ..shortcuts import ShortcutError, accel_text, bind_command_shortcut
 from ..util import read_json
 from ..x11 import empty_workspace, target_workspace, x11_session
@@ -244,6 +244,12 @@ def cmd_auto(args):
         set_feature("auto", args[0] == "on")
     elif len(args) == 2 and args[0] == "fixed" and args[1].isdigit() and int(args[1]) >= 1:
         save_auto({"fixed": int(args[1])})
+    elif args[:1] == ["prefix"] and len(args) <= 2:
+        prefix = set_auto_prefix(args[1] if len(args) == 2 else "")
+        fixed = load_auto()["fixed"] or max(1, len(workspace_names()))
+        print(_("New automatic workspaces are named like {example}.").format(
+            example=auto_name(fixed, prefix)))
+        return 0
     else:
         return usage_error()
     print(_("Automatic workspaces: {state}").format(state=describe_auto()))

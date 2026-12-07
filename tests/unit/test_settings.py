@@ -1,5 +1,6 @@
 """La lectura de la configuración: archivos que faltan, rotos o con valores
 equivocados, y las reglas del workspace de cada aplicación."""
+import json
 import os
 import unittest
 
@@ -148,6 +149,39 @@ class Others(unittest.TestCase):
         self.assertIsNone(s.load_auto()["fixed"])
         _env.write("auto.json", {"fixed": 3})
         self.assertEqual(s.load_auto()["fixed"], 3)
+
+    def test_auto_prefix(self):
+        self.assertEqual(s.load_auto()["prefix"], "AUTO ")          # el de fábrica
+        self.assertEqual(s.auto_name(3), "AUTO 4")
+        _env.write("auto.json", {"prefix": ""})                       # elegido: ninguno
+        self.assertEqual(s.auto_name(3), "4")
+        for raw, clean in (("AUTO", "AUTO"), ("AUTO ", "AUTO "), ("  AUTO", "AUTO"),
+                           ("A\nB", "A B"), (7, ""), (None, ""), ("X" * 40, "X" * 20)):
+            _env.write("auto.json", {"prefix": raw})
+            self.assertEqual(s.load_auto()["prefix"], clean, raw)
+        self.assertEqual(s.auto_name(3, "AUTO "), "AUTO 4")
+        # guardar una parte conserva lo demás
+        _env.write("auto.json", {"fixed": 2, "prefix": "AUTO"})
+        s.save_auto({"fixed": 3})
+        self.assertEqual(s.load_auto(), {"fixed": 3, "prefix": "AUTO"})
+
+    def test_set_auto_prefix_renames_only_auto_named(self):
+        from unittest import mock
+        _env.write("features.json", {"auto": True})
+        _env.write("auto.json", {"fixed": 1, "prefix": ""})
+        names = ["CASA", "2", "MIO", "4"]          # MIO lo renombraste a mano
+        with open(_env.NAMES_FILE, "w") as f:
+            json.dump({"names": names}, f)
+        with mock.patch("xfspaces.xfconf.set_workspace_name") as set_name:
+            self.assertEqual(s.set_auto_prefix("AUTO"), "AUTO")
+        self.assertEqual(set_name.call_args_list, [mock.call(1, "AUTO2"), mock.call(3, "AUTO4")])
+        self.assertEqual(s.load_auto()["prefix"], "AUTO")
+        # con los automáticos apagados, solo se guarda
+        _env.write("features.json", {"auto": False})
+        with mock.patch("xfspaces.xfconf.set_workspace_name") as set_name:
+            s.set_auto_prefix("WS")
+        set_name.assert_not_called()
+        self.assertEqual(s.load_auto()["prefix"], "WS")
 
     def test_saved(self):
         _env.write("saved.json", {"saved": [{"name": "A", "apps": []}, {"name": 3},

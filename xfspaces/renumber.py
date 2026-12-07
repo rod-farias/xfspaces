@@ -7,8 +7,8 @@ from .i18n import _
 from .icons import DesktopIcons
 from .paths import ACTIONS_FILE, DESKTOP_CHANNEL, PREVIOUS_FILE, RENUMBER_FILE, WALLPAPER_FILE
 from .process import start_daemon, stop_daemon
-from .settings import (load_actions, load_assign, load_auto, load_wallpaper, save_assign, save_auto,
-                       save_wallpaper)
+from .settings import (auto_name, load_actions, load_assign, load_auto, load_features,
+                       load_wallpaper, save_assign, save_auto, save_wallpaper)
 from .util import log, read_json, remove_file, write_json
 from .x11 import wait_for_count, x11_session
 from .xfconf import xfconf_call
@@ -114,6 +114,16 @@ def renumber_plan(screen, mapping, removed, new_count):
         fixed = max(1, fixed - sum(1 for r in removed if r < fixed)
                     + sum(1 for n in inserted if n <= fixed))
     plan["fixed"] = fixed
+    if fixed is not None and load_features()["auto"]:
+        # los automáticos que se corren llevan el nombre de su número nuevo
+        # (AUTO5 pasa a AUTO4), salvo los renombrados a mano
+        prefix = load_auto()["prefix"]
+        for o in kept:
+            if mapping[o] >= fixed and names[o] == auto_name(o, prefix):
+                plan["names"][mapping[o]] = auto_name(mapping[o], prefix)
+        for n in inserted:
+            if n >= fixed:
+                plan["names"][n] = auto_name(n, prefix)
     return plan
 
 

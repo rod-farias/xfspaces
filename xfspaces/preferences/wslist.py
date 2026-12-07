@@ -99,6 +99,10 @@ class WorkspaceList:
                                 shadow_type=Gtk.ShadowType.IN)
         sc.add(self.listbox)
         box.pack_start(sc, False, False, 0)
+        # Alta para que se vean 4 workspaces completos (con la línea de los
+        # automáticos, si cae entre ellos): se mide, porque depende del tema y
+        # de la letra. 230 hasta que la lista tenga tamaño.
+        self.listbox.connect("size-allocate", lambda lb, _a: self.fit_height(sc))
 
         bar = Gtk.Box(spacing=4)
 
@@ -260,7 +264,7 @@ class WorkspaceList:
                 h.set_tooltip_text(
                     _("The fixed ones (like HOME and WORK) are at the top of the list "
                       "and are never added or removed; the automatic ones come after "
-                      "them. Select one and use \"Keep as fixed\" or \"Make "
+                      "them. Select one and use \"Make fixed\" or \"Make "
                       "automatic\" to change where the line goes. Only empty "
                       "workspaces at the end are removed: one left empty in between "
                       "stays until the ones after it are empty too."))
@@ -271,6 +275,15 @@ class WorkspaceList:
                 row.set_header(box)
         else:
             row.set_header(None)
+
+    def fit_height(self, sc, visible=4):
+        rows = self.listbox.get_children()[:visible]
+        if not rows:
+            return
+        last = rows[-1].get_allocation()
+        height = last.y + last.height + 2                   # +2: el borde
+        if last.height > 1 and height != sc.get_min_content_height():
+            sc.set_min_content_height(height)
 
     def update_buttons(self):
         n = self.selected()
@@ -286,7 +299,7 @@ class WorkspaceList:
         if fixed is None or n is None:
             return
         if n >= fixed:
-            self.fixed_b.set_label(_("Keep as fixed"))
+            self.fixed_b.set_label(_("Make fixed"))
             self.fixed_b.set_tooltip_text(
                 _("It stays even when empty, like the ones above")
                 if n == fixed else
