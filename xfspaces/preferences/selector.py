@@ -43,6 +43,11 @@ def build(nb, base, names):
     show_pager.connect("notify::active",
                        lambda w, _p: panel_set(f"{base}/show-pager", w.get_active()))
     grid_row(_("Show the workspace switcher"), show_pager)
+    # La opción principal: en negrita y un poco separada de las demás.
+    pager_label = grid.get_child_at(0, row - 1)
+    pager_label.set_markup(f"<b>{GLib.markup_escape_text(pager_label.get_text())}</b>")
+    pager_label.set_margin_bottom(6)
+    show_pager.set_margin_bottom(6)
 
     # Lo común a todas las vistas, arriba.
     separators = Gtk.Switch(active=conf["separators"])

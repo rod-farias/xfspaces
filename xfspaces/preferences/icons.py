@@ -31,6 +31,11 @@ def section(box):
                     _("Each workspace has its own desktop: what you leave on one "
                       "workspace's desktop does not appear on the others."))
     box.pack_start(warning, False, False, 0)
+    # Carpeta personal, Papelera, dispositivos...: los dibuja xfdesktop según
+    # su configuración, no son archivos de la carpeta del escritorio.
+    box.pack_start(label(_("XFCE's own icons (Home, Trash, devices…) always "
+                           "appear on every workspace."), dim=True, wrap=True),
+                   False, False, 0)
 
     common_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
     common_box.pack_start(heading(_("Shared by all workspaces")), False, False, 6)

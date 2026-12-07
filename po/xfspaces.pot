@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 21:25-0300\n"
+"POT-Creation-Date: 2026-12-07 10:18-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -747,17 +747,16 @@ msgstr ""
 msgid "Resume"
 msgstr ""
 
-#: xfspaces/menu.py:94 xfspaces/preferences/applications.py:33
+#: xfspaces/menu.py:94
 msgid "Application workspaces"
 msgstr ""
 
 #: xfspaces/menu.py:95 xfspaces/menu.py:151 xfspaces/menu.py:175
-#: xfspaces/preferences/actions.py:25 xfspaces/preferences/applications.py:34
-#: xfspaces/preferences/icons.py:30
+#: xfspaces/preferences/actions.py:25 xfspaces/preferences/icons.py:30
 msgid "Enabled"
 msgstr ""
 
-#: xfspaces/menu.py:98 xfspaces/preferences/applications.py:89
+#: xfspaces/menu.py:98
 msgid "Open where launched"
 msgstr ""
 
@@ -771,7 +770,7 @@ msgstr ""
 msgid "Forget {app} ({workspace})"
 msgstr ""
 
-#: xfspaces/menu.py:110 xfspaces/preferences/applications.py:101
+#: xfspaces/menu.py:110 xfspaces/preferences/applications.py:111
 msgid "None"
 msgstr ""
 
@@ -795,11 +794,11 @@ msgstr ""
 msgid "Per-workspace desktop icons"
 msgstr ""
 
-#: xfspaces/menu.py:159 xfspaces/preferences/icons.py:36
+#: xfspaces/menu.py:159 xfspaces/preferences/icons.py:41
 msgid "Shared by all workspaces"
 msgstr ""
 
-#: xfspaces/menu.py:168 xfspaces/preferences/icons.py:43
+#: xfspaces/menu.py:168 xfspaces/preferences/icons.py:48
 msgid "The desktop is empty"
 msgstr ""
 
@@ -831,7 +830,7 @@ msgid ""
 msgstr ""
 
 #: xfspaces/menu.py:194 xfspaces/menu.py:228
-#: xfspaces/preferences/applications.py:76 xfspaces/preferences/shortcuts.py:23
+#: xfspaces/preferences/applications.py:83 xfspaces/preferences/shortcuts.py:23
 #: xfspaces/preferences/wslist.py:341
 msgid "_Cancel"
 msgstr ""
@@ -985,11 +984,14 @@ msgid ""
 msgstr ""
 
 #: xfspaces/preferences/applications.py:32
-#: xfspaces/preferences/applications.py:99
 msgid "Applications"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:35
+#: xfspaces/preferences/applications.py:38
+msgid "Open applications on specific workspaces"
+msgstr ""
+
+#: xfspaces/preferences/applications.py:40
 msgid ""
 "Each application in the list opens on its workspace, even if you launch it "
 "from another one or it starts on its own at login, or always visible, on all "
@@ -998,69 +1000,77 @@ msgid ""
 "window's menu applies only to that window."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:46
+#: xfspaces/preferences/applications.py:53
 msgid "Only the first window of each application"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:49
+#: xfspaces/preferences/applications.py:56
 msgid "The application's next windows stay where you open them."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:50
+#: xfspaces/preferences/applications.py:57
 msgid "Always visible applications are so with all their windows."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:56
+#: xfspaces/preferences/applications.py:63
 msgid ""
 "All windows of these applications go to their workspace, even those you open "
 "on another one on purpose: it may cause unwanted window behavior."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:71
+#: xfspaces/preferences/applications.py:78
 msgid "Unchecking this option may cause unwanted window behavior"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:73
+#: xfspaces/preferences/applications.py:80
 msgid ""
 "Each new window of the applications in the list will be moved to its "
 "workspace, even those you open on another one on purpose (for example, a "
 "second Firefox window)."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:77
+#: xfspaces/preferences/applications.py:84
 msgid "_Uncheck"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:91
+#: xfspaces/preferences/applications.py:96
+msgid "Open unmanaged applications on the workspace where they were launched"
+msgstr ""
+
+#: xfspaces/preferences/applications.py:99
 msgid ""
 "If you launch an application and switch workspaces while it loads, its "
 "window opens on the workspace where you launched it (not the one you are "
 "viewing). The applications in the list below go to their workspace."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:95
+#: xfspaces/preferences/applications.py:103
 msgid ""
 "It does not work with Flatpak applications, nor with a new window of an "
 "application that was already open if you request it from a terminal."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:112
+#: xfspaces/preferences/applications.py:109
+msgid "Applications assigned to workspaces"
+msgstr ""
+
+#: xfspaces/preferences/applications.py:122
 msgid "Always visible"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:129
+#: xfspaces/preferences/applications.py:139
 msgid "Forget"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:155
+#: xfspaces/preferences/applications.py:165
 msgid "Add"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:156
+#: xfspaces/preferences/applications.py:166
 msgid "Any title"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:158
+#: xfspaces/preferences/applications.py:168
 msgid ""
 "Only the windows whose title contains this text (upper or lower case does "
 "not matter), for example a web application that the browser opens with its "
@@ -1069,11 +1079,11 @@ msgid ""
 "often changes while it loads."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:163
+#: xfspaces/preferences/applications.py:173
 msgid "Open application:"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:167
+#: xfspaces/preferences/applications.py:177
 msgid "With the title:"
 msgstr ""
 
@@ -1085,6 +1095,11 @@ msgstr ""
 msgid ""
 "Each workspace has its own desktop: what you leave on one workspace's "
 "desktop does not appear on the others."
+msgstr ""
+
+#: xfspaces/preferences/icons.py:36
+msgid ""
+"XFCE's own icons (Home, Trash, devices…) always appear on every workspace."
 msgstr ""
 
 #: xfspaces/preferences/__init__.py:58
@@ -1135,65 +1150,65 @@ msgstr ""
 msgid "Show the workspace switcher"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:51
+#: xfspaces/preferences/selector.py:56
 msgid "Separators between workspaces"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:53
+#: xfspaces/preferences/selector.py:58
 msgid ""
 "A thin, faint line in the panel text color between the workspaces and at the "
 "edges of the plugin (on a horizontal panel, the left and right ones; on a "
 "vertical one, the top and bottom ones)."
 msgstr ""
 
-#: xfspaces/preferences/selector.py:62
+#: xfspaces/preferences/selector.py:67
 msgid "Switch workspaces with the mouse wheel"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:63
+#: xfspaces/preferences/selector.py:68
 msgid "After the last one, go back to the first"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:64
+#: xfspaces/preferences/selector.py:69
 msgid "Mark workspaces with windows that need attention"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:67
+#: xfspaces/preferences/selector.py:72
 msgid ""
 "A dot on the workspace (in the icon view, on the application's icon) when "
 "one of its windows asks for attention, for example a new message. Only on "
 "workspaces you are not viewing."
 msgstr ""
 
-#: xfspaces/preferences/selector.py:81
+#: xfspaces/preferences/selector.py:86
 msgid "Show the icon next to the switcher"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:85
+#: xfspaces/preferences/selector.py:90
 msgid "Buttons"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:86
+#: xfspaces/preferences/selector.py:91
 msgid "Miniatures"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:87
+#: xfspaces/preferences/selector.py:92
 msgid "Window icons"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:88
+#: xfspaces/preferences/selector.py:93
 msgid "Single button (the active workspace)"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:95
+#: xfspaces/preferences/selector.py:100
 msgid "Appearance"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:109
+#: xfspaces/preferences/selector.py:114
 msgid "Show the workspace name"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:118
+#: xfspaces/preferences/selector.py:123
 #, python-brace-format
 msgid ""
 "Some names are long or end in a number, like «{name}». If they do not fit in "
@@ -1202,113 +1217,113 @@ msgid ""
 "change them in the Workspaces tab."
 msgstr ""
 
-#: xfspaces/preferences/selector.py:124
+#: xfspaces/preferences/selector.py:129
 msgid "Show the workspace number"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:133
+#: xfspaces/preferences/selector.py:138
 msgid "Go to the next workspace"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:134
+#: xfspaces/preferences/selector.py:139
 msgid "Show the list of workspaces"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:138
+#: xfspaces/preferences/selector.py:143
 msgid "On click"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:146
+#: xfspaces/preferences/selector.py:151
 msgid "Number of rows"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:152
+#: xfspaces/preferences/selector.py:157
 msgid "Number of columns"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:167
+#: xfspaces/preferences/selector.py:172
 msgid "Text position"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:170
+#: xfspaces/preferences/selector.py:175
 msgid ""
 "Inline: over the miniature, or to the left of the icons. Automatic: above if "
 "it fits in the panel height, inline on a thin panel; on a vertical panel, "
 "above."
 msgstr ""
 
-#: xfspaces/preferences/selector.py:177
+#: xfspaces/preferences/selector.py:182
 msgid "Show the wallpaper in the miniatures"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:183
+#: xfspaces/preferences/selector.py:188
 msgid "All icons in a single row"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:189
+#: xfspaces/preferences/selector.py:194
 msgid "Hide icons of always visible windows"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:195
+#: xfspaces/preferences/selector.py:200
 msgid "Hide icons of minimized windows"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:197
+#: xfspaces/preferences/selector.py:202
 msgid "If not hidden, they are dimmed."
 msgstr ""
 
-#: xfspaces/preferences/selector.py:202
+#: xfspaces/preferences/selector.py:207
 msgid "Reserve space for icons"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:208
+#: xfspaces/preferences/selector.py:213
 msgid ""
 "Each workspace keeps room for that many icons even with fewer applications, "
 "so the switcher does not change size, nor move the rest of the panel, every "
 "time an application opens or closes. It only grows when a workspace has more."
 msgstr ""
 
-#: xfspaces/preferences/selector.py:212
+#: xfspaces/preferences/selector.py:217
 msgid "Icons per workspace"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:230
+#: xfspaces/preferences/selector.py:235
 msgid "Right-click on an icon: window options"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:236
+#: xfspaces/preferences/selector.py:241
 msgid "Dragging an icon to another workspace moves its window"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:239
+#: xfspaces/preferences/selector.py:244
 msgid ""
 "Without this option an icon cannot be dragged, so a window is not moved by "
 "accident when clicking."
 msgstr ""
 
-#: xfspaces/preferences/selector.py:242
+#: xfspaces/preferences/selector.py:247
 msgid ""
 "Minimize, maximize, move to another workspace, close… Outside the icons, "
 "right-click still opens the panel menu."
 msgstr ""
 
-#: xfspaces/preferences/selector.py:245
+#: xfspaces/preferences/selector.py:250
 msgid "Fixed button width"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:250
+#: xfspaces/preferences/selector.py:255
 msgid "Width (pixels)"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:258
+#: xfspaces/preferences/selector.py:263
 msgid "Button text"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:274
+#: xfspaces/preferences/selector.py:279
 msgid "Spacing between workspaces (pixels)"
 msgstr ""
 
-#: xfspaces/preferences/selector.py:346
+#: xfspaces/preferences/selector.py:351
 #, python-brace-format
 msgid ""
 "On this panel ({size} pixels) {n} column fits with this appearance: that one "
@@ -1319,7 +1334,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: xfspaces/preferences/selector.py:351
+#: xfspaces/preferences/selector.py:356
 #, python-brace-format
 msgid ""
 "On this panel ({size} pixels) {n} row fits with this appearance: that one is "

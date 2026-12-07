@@ -29,12 +29,13 @@ def page(notebook, title, scroll=False):
     return box
 
 
-def switch_row(box, text, active, on_change, tooltip=None):
-    """Un texto con un interruptor; tooltip: la explicación, en toda la fila."""
+def switch_row(box, text, active, on_change, tooltip=None, bold=False):
+    """Un texto con un interruptor; tooltip: la explicación, en toda la fila;
+    bold: el texto en negrita, como el de una opción principal."""
     row = Gtk.Box(spacing=12)
     if tooltip:
         row.set_tooltip_text(tooltip)
-    row.pack_start(label(text), True, True, 0)
+    row.pack_start(heading(text) if bold else label(text), True, True, 0)
     sw = Gtk.Switch(active=active, valign=Gtk.Align.CENTER)
     sw.connect("notify::active", lambda w, _p: on_change(w.get_active()))
     row.pack_end(sw, False, False, 0)

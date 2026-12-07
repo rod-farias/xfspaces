@@ -30,19 +30,26 @@ def build(nb, base, names):
     """La pestaña, en el cuaderno nb (base: el plugin del panel, o None)."""
     f = load_features()
     box = page(nb, _("Applications"))
-    box.pack_start(heading(_("Application workspaces")), False, False, 0)
-    switch_row(box, _("Enabled"), f["assign"], lambda on: set_feature("assign", on),
+
+    def assign_changed(on):
+        set_feature("assign", on)
+        first_row.set_sensitive(on)
+
+    switch_row(box, _("Open applications on specific workspaces"), f["assign"],
+               assign_changed,
                _("Each application in the list opens on its workspace, even if "
                  "you launch it from another one or it starts on its own at "
                  "login, or always visible, on all workspaces. The workspace can "
                  "also be chosen by right-clicking an icon in the switcher (icons "
                  "view). Checking «Always on Visible Workspace» in a window's "
-                 "menu applies only to that window."))
+                 "menu applies only to that window."), bold=True)
 
     # Solo la primera ventana: desmarcarlo lleva también las ventanas que abras
     # a propósito en otro workspace; se pide confirmar y queda una advertencia,
-    # un ícono junto al interruptor con el texto en el tooltip.
-    first_row = Gtk.Box(spacing=12)
+    # un ícono junto al interruptor con el texto en el tooltip. Va bajo la
+    # característica, con sangría, y solo se puede cambiar con ella activada.
+    first_row = indented(Gtk.Box(spacing=12))
+    first_row.set_sensitive(f["assign"])
     first_row.pack_start(label(_("Only the first window of each application")),
                          True, True, 0)
     first_row.set_tooltip_text("\n\n".join((
@@ -86,7 +93,8 @@ def build(nb, base, names):
         set_feature("assign-first-only", w.get_active())
         first_warning.set_visible(not w.get_active())
     first_only.connect("notify::active", first_only_changed)
-    switch_row(box, _("Open where launched"), f["launch"],
+    switch_row(box, _("Open unmanaged applications on the workspace where they were launched"),
+               f["launch"],
                lambda on: set_feature("launch", on), "\n\n".join((
                    _("If you launch an application and switch workspaces while it loads, "
                      "its window opens on the workspace where you launched it (not the "
@@ -96,7 +104,9 @@ def build(nb, base, names):
                      "of an application that was already open if you request it from a "
                      "terminal."))))
 
-    box.pack_start(heading(_("Applications")), False, False, 6)
+    # La lista, bajo una línea que la separa de las opciones.
+    box.pack_start(Gtk.Separator(margin_top=12, margin_bottom=6), False, False, 0)
+    box.pack_start(heading(_("Applications assigned to workspaces")), False, False, 0)
     listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
     placeholder = label(_("None"), dim=True)
     placeholder.set_margin_start(6)
