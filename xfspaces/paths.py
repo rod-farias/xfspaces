@@ -95,5 +95,5 @@ def program():
 
 def xfspaces_program():
     """Cómo llamar a xfspaces en un atajo: sin ruta si está en el PATH (como
-    en el README); si no, completa."""
+    en la guía); si no, completa."""
     return APP if shutil.which(APP) else program()
