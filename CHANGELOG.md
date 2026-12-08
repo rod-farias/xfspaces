@@ -1,8 +1,12 @@
 # Changelog
 
-All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bump-version.sh` changes it everywhere.
+All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bump-version.sh` changes it everywhere. Each version starts with a short summary: it becomes the text of its GitHub release, followed by a link to this file.
 
 ## [Unreleased]
+
+## [0.9.1] - 2026-12-08
+
+xfspaces now starts the first time you add the panel plugin or open *xfspaces Settings* after installing the package, and says "not started yet" instead of "paused" until then. Also fixes the warning about workspace names in *Properties → Switcher*.
 
 ### Changed
 
@@ -157,7 +161,8 @@ First version.
 - English interface translated with gettext; Spanish translation included.
 - `install.sh` installs the program, the translations, the Autostart entry and the panel plugin, and migrates `sticky-windows` installations.
 
-[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.9...HEAD
+[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/rod-farias/xfspaces/compare/v0.9...v0.9.1
 [0.9]: https://github.com/rod-farias/xfspaces/compare/v0.8...v0.9
 [0.8]: https://github.com/rod-farias/xfspaces/compare/v0.7...v0.8
 [0.7]: https://github.com/rod-farias/xfspaces/compare/v0.6...v0.7

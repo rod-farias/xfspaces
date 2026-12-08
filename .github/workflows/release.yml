@@ -38,12 +38,19 @@ jobs:
       - name: Notas (CHANGELOG.md)
         run: |
           version=$(cat VERSION)
-          # la sección de la versión, sin su título, hasta la siguiente
+          # Solo lo esencial: el resumen al comienzo de la sección de la
+          # versión (hasta su primer ###), la instalación y el enlace al
+          # CHANGELOG, donde está el detalle.
           awk -v v="$version" '
             index($0, "## [" v "]") == 1 { on = 1; next }
-            on && /^## \[/ { exit }
-            on { print }' CHANGELOG.md > notes.md
-          [ -s notes.md ] || echo "See CHANGELOG.md." > notes.md
+            on && /^##/ { exit }
+            on { print }' CHANGELOG.md | sed '/./,$!d' > notes.md
+          {
+            echo
+            echo "Install: \`sudo apt install ./xfspaces_${version}_amd64.deb\` (Ubuntu 24.04+, Debian 13+)."
+            echo
+            echo "All changes: [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md#$(echo "$version" | tr -d .)---$(grep -o "^## \[$version\] - [0-9-]*" CHANGELOG.md | sed 's/.* - //'))"
+          } >> notes.md
 
       - name: Release
         env:

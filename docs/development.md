@@ -27,7 +27,7 @@ The interface (the menu, the Properties dialog, the panel plugin and the command
 
 ## Versions
 
-The version is in [VERSION](../VERSION) and the changes in [CHANGELOG.md](../CHANGELOG.md), under *Unreleased* until the next version. To release one, `tools/bump-version.sh 0.2` changes it everywhere (the file, the program, the translation catalog) and moves the *Unreleased* changes to the new version, and adds the version to `debian/changelog`; then commit and create the tag (`git tag -a v0.2`). Pushing the tag (`git push origin v0.2`) makes GitHub build the .deb and publish it in a [Release](https://github.com/rod-farias/xfspaces/releases), with the notes of that version from the CHANGELOG ([release.yml](../.github/workflows/release.yml)).
+The version is in [VERSION](../VERSION) and the changes in [CHANGELOG.md](../CHANGELOG.md), under *Unreleased* until the next version. To release one, `tools/bump-version.sh 0.2` changes it everywhere (the file, the program, the translation catalog) and moves the *Unreleased* changes to the new version, and adds the version to `debian/changelog`; then commit and create the tag (`git tag -a v0.2`). Pushing the tag (`git push origin v0.2`) makes GitHub build the .deb and publish it in a [Release](https://github.com/rod-farias/xfspaces/releases), with the short summary at the start of that version in the CHANGELOG, the install command and a link to the CHANGELOG ([release.yml](../.github/workflows/release.yml)). Write that summary (a sentence or two, before the first `###`) before tagging.
 
 ## Tests
 
