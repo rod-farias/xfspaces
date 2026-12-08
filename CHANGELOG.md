@@ -4,6 +4,14 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+### Changed
+
+- **Right after installing the package, xfspaces is no longer shown as paused.** The package cannot start it in your session, so it used to look paused until the next login. Now the menu, the tray icon, the panel plugin's tooltip, *Properties → xfspaces* and `xfspaces status` say it has not been started yet, and offer *Start xfspaces*. It also starts on its own the first time you add the plugin to a panel or open *xfspaces Settings*, if it starts with the session. Once it has been started, pausing it is respected.
+
+### Fixed
+
+- Two xfspaces daemons could run at once if they started at the same moment (for example, the Autostart entry and the panel plugin at the first login after installing). Now the second one exits.
+
 ## [0.9] - 2026-12-07
 
 ### Added

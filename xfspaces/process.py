@@ -6,7 +6,7 @@ import sys
 import time
 
 from . import APP
-from .paths import PID_FILE, TRAY_PID_FILE, program
+from .paths import CONFIG_DIR, PID_FILE, TRAY_PID_FILE, program
 
 
 def _running(pid_file, command):
@@ -32,6 +32,21 @@ def running_pid():
 def running_tray_pid():
     """El PID del ícono de la bandeja de estado, si está corriendo."""
     return _running(TRAY_PID_FILE, "tray")
+
+
+def never_started():
+    """¿Nunca se ha iniciado xfspaces? El daemon crea su carpeta de
+    configuración al arrancar: sin ella, recién se instaló (el paquete no puede
+    iniciarlo en la sesión) y no está en pausa."""
+    return not os.path.isdir(CONFIG_DIR) and running_pid() is None
+
+
+def start_first_time():
+    """Recién instalado, inicia el daemon si se inicia con la sesión (si se
+    apagó eso, se respeta). Lo hacen Propiedades y el plugin del panel al
+    abrirse: quien los abre quiere usar xfspaces. ¿Lo inició?"""
+    from .autostart import daemon_autostart
+    return never_started() and daemon_autostart() and start_daemon()
 
 
 def start_daemon():

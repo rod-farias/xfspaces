@@ -6,8 +6,9 @@ from ..autostart import daemon_autostart
 from ..describe import (describe_actions, describe_auto, describe_icons, describe_wallpaper,
                         status_lines)
 from ..i18n import _, ngettext
-from ..process import running_pid, start_daemon, stop_daemon
+from ..process import never_started, running_pid, start_daemon, start_first_time, stop_daemon
 from ..settings import load_assign, load_features
+from .usage import usage_error
 
 
 def cmd_daemon():
@@ -15,7 +16,13 @@ def cmd_daemon():
     return run_daemon()
 
 
-def cmd_start():
+def cmd_start(args):
+    if args == ["--first-time"]:
+        # el plugin del panel, al cargarse: solo si xfspaces recién se instaló
+        start_first_time()
+        return 0
+    if args:
+        return usage_error()
     if running_pid():
         print(_("The daemon is already running."))
         return 0
@@ -38,7 +45,8 @@ def cmd_status():
     pid = running_pid()
     f = load_features()
     print(_("Daemon: {state}").format(
-        state=_("running (pid {pid})").format(pid=pid) if pid else _("stopped")))
+        state=_("running (pid {pid})").format(pid=pid) if pid else
+        _("not started yet (xfspaces start)") if never_started() else _("stopped")))
     print(_("Start with the session: {state}").format(
         state=_("on") if daemon_autostart() else _("off")))
     n = len(load_assign())
@@ -60,11 +68,11 @@ def cmd_status():
 
 
 def cmd_toggle():
-    rc = cmd_stop() if running_pid() else cmd_start()
+    rc = cmd_stop() if running_pid() else cmd_start([])
     return rc
 
 
 def cmd_tooltip():
     """El tooltip del indicador de estado del plugin del panel, en texto plano."""
-    print("\n".join(status_lines(running_pid() is not None)))
+    print("\n".join(status_lines(running_pid() is not None, never_started())))
     return 0

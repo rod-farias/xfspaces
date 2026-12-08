@@ -39,8 +39,8 @@ It installs the program (`/usr/bin/xfspaces`, with its modules in `/usr/lib/xfsp
 
 After installing it:
 
-- start xfspaces with `xfspaces start`, or log out and in again;
-- to use the switcher, restart the panel (`xfce4-panel -r`) and add it in *Panel → Add New Items… → xfspaces*; you can then remove XFCE's *Workspace Switcher*.
+- to use the switcher, restart the panel (`xfce4-panel -r`) and add it in *Panel → Add New Items… → xfspaces*; you can then remove XFCE's *Workspace Switcher*;
+- xfspaces starts on its own the first time you add the plugin or open *xfspaces Settings*, and from then on at every login. Until then the menu and *Properties → xfspaces* say it has not been started yet, with a button to start it; `xfspaces start` does the same.
 
 A newer version is installed the same way, over the old one. **If you used install.sh before**, run `./install.sh --remove` after installing the package: it only removes the copy in `~/.local`, keeps the plugin on the panel and your settings, and starts the package's xfspaces.
 

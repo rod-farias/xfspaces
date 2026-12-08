@@ -7,7 +7,7 @@ from .. import APP, HOMEPAGE, VERSION
 from ..autostart import daemon_autostart, set_daemon_autostart
 from ..i18n import _
 from ..paths import PID_FILE
-from ..process import running_pid, start_daemon, stop_daemon
+from ..process import never_started, running_pid, start_daemon, stop_daemon
 from ..settings import load_features
 from ..tray import PACKAGE as TRAY_PACKAGE
 from ..tray import set_tray, tray_available
@@ -31,14 +31,20 @@ def build(nb, base, names):
 
     def show_state(*_args):
         active = running_pid() is not None
+        new = not active and never_started()
         status.set_markup("<b>{}</b>".format(GLib.markup_escape_text(
-            _("xfspaces is active") if active else _("xfspaces is paused"))))
-        toggle.set_label(_("Pause") if active else _("Resume"))
+            _("xfspaces is active") if active else
+            _("xfspaces has not been started yet") if new else _("xfspaces is paused"))))
+        toggle.set_label(_("Pause") if active else _("Start") if new else _("Resume"))
         # qué hace xfspaces activo, o qué no pasa en pausa: en el tooltip del botón
         toggle.set_tooltip_text(
             _("It opens applications on their workspace and changes wallpapers, desktop "
               "icons and actions, along with the other options in these tabs. Pausing it "
               "stops all of that for a while; the switcher keeps working.") if active else
+            _("Start it to open applications on their workspace and change wallpapers, "
+              "desktop icons and actions, along with the other options in these tabs. "
+              "From then on it also starts on its own at login, if it starts with the "
+              "session.") if new else
             _("Windows are not moved to their workspace, and wallpapers, desktop icons, "
               "actions and automatic workspaces do not change. The switcher keeps working. "
               "It starts again at the next login if it starts with the session."))

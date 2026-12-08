@@ -79,10 +79,17 @@ def describe_saved(item):
         apps=", ".join(a.get("name", "?") for a in item["apps"]))
 
 
-def status_lines(active):
-    """Estado de xfspaces para un tooltip (el ícono de estado del plugin)."""
+def state_text(active, new):
+    """«xfspaces: activo», «en pausa» o, recién instalado, «no iniciado»."""
+    return (_("xfspaces: active") if active else
+            _("xfspaces: not started") if new else _("xfspaces: paused"))
+
+
+def status_lines(active, new=False):
+    """Estado de xfspaces para un tooltip (el ícono de estado del plugin); new:
+    nunca se ha iniciado."""
     f = load_features()
-    lines = [_("xfspaces: active") if active else _("xfspaces: paused"), ""]
+    lines = [state_text(active, new), ""]
     if f["assign"]:
         names = workspace_names()
         rules = sorted(load_assign().values(), key=lambda r: rule_label(r).lower())

@@ -10,7 +10,7 @@ from .usage import USAGE, usage_error
 # necesita (GTK, libwnck).
 COMMANDS = {
     "daemon": (".daemon", "cmd_daemon", False),
-    "start": (".daemon", "cmd_start", False),
+    "start": (".daemon", "cmd_start", True),
     "stop": (".daemon", "cmd_stop", False),
     "status": (".daemon", "cmd_status", False),
     "toggle": (".daemon", "cmd_toggle", False),

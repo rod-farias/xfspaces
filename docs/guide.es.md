@@ -39,8 +39,8 @@ Instala el programa (`/usr/bin/xfspaces`, con sus módulos en `/usr/lib/xfspaces
 
 Después de instalarlo:
 
-- inicia xfspaces con `xfspaces start`, o cierra la sesión y vuelve a entrar;
-- para usar el selector, reinicia el panel (`xfce4-panel -r`) y agrégalo en *Panel → Añadir nuevos elementos… → xfspaces*; después puedes quitar el *Selector de áreas de trabajo* de XFCE.
+- para usar el selector, reinicia el panel (`xfce4-panel -r`) y agrégalo en *Panel → Añadir nuevos elementos… → xfspaces*; después puedes quitar el *Selector de áreas de trabajo* de XFCE;
+- xfspaces se inicia solo la primera vez que agregas el plugin o abres *Configuración de xfspaces*, y desde entonces en cada inicio de sesión. Hasta entonces, el menú y *Propiedades → xfspaces* dicen que aún no se ha iniciado, con un botón para iniciarlo; `xfspaces start` hace lo mismo.
 
 Una versión nueva se instala igual, sobre la anterior. **Si antes usabas install.sh**, ejecuta `./install.sh --remove` después de instalar el paquete: solo quita la copia de `~/.local`, deja el plugin en el panel y tu configuración, e inicia el xfspaces del paquete.
 

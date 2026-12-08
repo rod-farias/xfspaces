@@ -37,6 +37,9 @@ AUTO_RUNTIME = _runtime("-auto", ".auto")
 # Lo que las acciones de los workspaces cambiaron y cómo estaba antes, para
 # deshacerlo aunque el daemon se reinicie.
 ACTIONS_RUNTIME = _runtime("-actions.json", ".actions")
+# Lo toma el daemon mientras corre (flock): dos que arrancan a la vez, como el
+# Autoarranque y el plugin del panel al primer inicio de sesión, no pasan los dos.
+DAEMON_LOCK = _runtime("-daemon.lock", ".lock")
 # El PID del ícono de la bandeja de estado (xfspaces tray).
 TRAY_PID_FILE = _runtime("-tray.pid", ".tray")
 

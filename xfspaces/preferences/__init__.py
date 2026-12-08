@@ -4,6 +4,7 @@ import sys
 
 from ..commands.usage import usage_error
 from ..i18n import _
+from ..process import start_first_time
 from ..settings import workspace_names
 from ..x11 import gi_init
 
@@ -26,6 +27,9 @@ def cmd_preferences(args):
             return usage_error()
         del args[:2]
 
+    # Recién instalado, xfspaces aún no corre (el paquete no puede iniciarlo en
+    # la sesión): quien abre Propiedades quiere usarlo.
+    start_first_time()
     gi_init()
     from gi.repository import Gio, GLib, Gtk
 

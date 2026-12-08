@@ -62,8 +62,9 @@ Cada característica se activa por separado, desde el menú de xfspaces o *Propi
 
 ```sh
 sudo apt install ./xfspaces_*_amd64.deb
-xfspaces start
 ```
+
+Después agrega *xfspaces* a un panel o abre *Configuración de xfspaces*: xfspaces se inicia la primera vez que lo haces, y desde entonces en cada inicio de sesión.
 
 **Desde el código**, solo para tu usuario, en `~/.local`:
 

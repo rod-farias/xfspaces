@@ -112,6 +112,28 @@ xfspaces_find_program (void)
   return path;
 }
 
+/* Recién instalado, xfspaces aún no corre: el paquete no puede iniciarlo en la
+ * sesión. Quien agrega el plugin al panel quiere usarlo, así que se inicia
+ * ("xfspaces start --first-time", si se inicia con la sesión). Sin la carpeta
+ * de configuración, que el daemon crea al arrancar, nunca se ha iniciado. */
+static void
+xfspaces_start_first_time (void)
+{
+  gchar *dir = g_build_filename (g_get_user_config_dir (), "xfspaces", NULL);
+  gchar *program;
+
+  if (!g_file_test (dir, G_FILE_TEST_IS_DIR) && (program = xfspaces_find_program ()) != NULL)
+    {
+      gchar *argv[] = { program, "start", "--first-time", NULL };
+
+      g_spawn_async (NULL, argv, NULL,
+                     G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL,
+                     NULL, NULL, NULL, NULL);
+      g_free (program);
+    }
+  g_free (dir);
+}
+
 /* Abre Propiedades; en la pestaña page (el nombre de su módulo, como
  * "workspaces"), si no es NULL. */
 static void
@@ -341,6 +363,7 @@ xfspaces_construct (XfcePanelPlugin *plugin)
   g_signal_connect (plugin, "free-data", G_CALLBACK (xfspaces_free), xs);
 
   xfspaces_rebuild (xs);
+  xfspaces_start_first_time ();
 }
 
 XFCE_PANEL_PLUGIN_REGISTER (xfspaces_construct);

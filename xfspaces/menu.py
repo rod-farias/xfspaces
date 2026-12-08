@@ -7,7 +7,7 @@ from .describe import describe_saved
 from .i18n import _
 from .icons import set_icons_feature
 from .paths import APP, program
-from .process import running_pid
+from .process import never_started, running_pid
 from .saved import restore_saved
 from .settings import (load_auto, load_features, load_saved, load_wallpaper, set_feature,
                        set_wallpaper_mode, workspace_names, ws_label)
@@ -88,7 +88,8 @@ def build_menu():
         item.set_margin_top(SEPARATOR_MARGIN)
         item.set_margin_bottom(SEPARATOR_MARGIN)
 
-    pause = add(Gtk.MenuItem(label=_("Pause xfspaces") if active else _("Resume xfspaces")))
+    pause = add(Gtk.MenuItem(label=_("Pause xfspaces") if active else
+                             _("Start xfspaces") if never_started() else _("Resume xfspaces")))
     pause.connect("activate", lambda *_: cmd_toggle())
     separator()
 

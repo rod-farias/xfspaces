@@ -12,10 +12,11 @@ import subprocess
 import sys
 
 from . import APP
+from .describe import state_text
 from .i18n import _
 from .icons import desktop_dir
 from .paths import CONFIG_DIR, NAMES_FILE, PID_FILE, TRAY_AUTOSTART, TRAY_PID_FILE, program
-from .process import running_pid, running_tray_pid
+from .process import never_started, running_pid, running_tray_pid
 from .settings import load_features, set_feature
 from .util import log, remove_file
 from .x11 import gi_init
@@ -162,7 +163,7 @@ def run_tray():
         if ind is None:
             return False
         active = running_pid() is not None
-        text = _("xfspaces: active") if active else _("xfspaces: paused")
+        text = state_text(active, never_started())
         ind.set_icon_full(ICON_ACTIVE if active else ICON_PAUSED, text)
         ind.set_title(text)
         menu, pause = build_menu()
