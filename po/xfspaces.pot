@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: xfspaces 0.8\n"
+"Project-Id-Version: xfspaces 0.9\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 16:37-0300\n"
+"POT-Creation-Date: 2026-12-07 21:05-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2236,89 +2236,89 @@ msgstr ""
 msgid "Panel plugin: not built; packages are missing. To install them:"
 msgstr ""
 
-#: install.sh:211
+#: install.sh:217
 msgid "Panel plugin installed. Add it with ./install.sh --panel or in"
 msgstr ""
 
-#: install.sh:212
+#: install.sh:218
 msgid "Panel → Add New Items → xfspaces."
 msgstr ""
 
-#: install.sh:214
+#: install.sh:220
 msgid "Panel plugin installed."
 msgstr ""
 
-#: install.sh:296
+#: install.sh:302
 msgid "The plugin is already on the panel."
 msgstr ""
 
-#: install.sh:300
+#: install.sh:306
 #, sh-format
 msgid "Panel backup: $PANEL_BACKUP"
 msgstr ""
 
-#: install.sh:344
+#: install.sh:350
 #, sh-format
 msgid "Plugin added to $target (plugin-$new)."
 msgstr ""
 
-#: install.sh:346
+#: install.sh:352
 #, sh-format
 msgid "It replaces the XFCE switcher (plugin-$pager)."
 msgstr ""
 
-#: install.sh:372
+#: install.sh:378
 msgid "Migrating the previous installation (sticky-windows)..."
 msgstr ""
 
-#: install.sh:378
+#: install.sh:384
 #, sh-format
 msgid "list of sticky windows → $APP_CONF/sticky.json"
 msgstr ""
 
-#: install.sh:385
+#: install.sh:391
 #, sh-format
 msgid "(files remain in $OLD_CONF; I am not deleting them)"
 msgstr ""
 
-#: install.sh:398
+#: install.sh:404
 #, sh-format
 msgid ""
 "The Generic Monitor icon of xfspaces was removed from the panel: the panel "
 "plugin replaces it (./install.sh --panel). Panel backup: $PANEL_BACKUP"
 msgstr ""
 
-#: install.sh:427
+#: install.sh:433
 msgid ""
 "Removed the installation in ~/.local; the xfspaces package stays. Restart "
 "the panel (xfce4-panel -r) to load its plugin."
 msgstr ""
 
-#: install.sh:432
+#: install.sh:438
 msgid ""
 "xfspaces is installed as a package (.deb). Use only one: update it with a "
 "newer package, or uninstall it (sudo apt remove xfspaces) before using "
 "install.sh."
 msgstr ""
 
-#: install.sh:453
+#: install.sh:459
 #, sh-format
 msgid "Uninstalled. The settings are still in $APP_CONF"
 msgstr ""
 
-#: install.sh:480
+#: install.sh:486
 msgid "Autostart was turned off; I am leaving it off."
 msgstr ""
 
-#: install.sh:493
+#: install.sh:499
 msgid "Not adding the plugin to the panel: install the packages above first."
 msgstr ""
 
-#: install.sh:498
+#: install.sh:504
 #, sh-format
 msgid "Warning: ~/.local/bin is not in your PATH; use $BIN"
 msgstr ""
 
-#: install.sh:500
+#: install.sh:506
 msgid "Done. Turn it on/off in Session and Startup → Application Autostart."
 msgstr ""

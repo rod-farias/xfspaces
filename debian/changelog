@@ -1,6 +1,6 @@
-xfspaces (0.8) unstable; urgency=medium
+xfspaces (0.9) unstable; urgency=medium
 
   * First Debian package: the program, the panel plugin, the icons, the
     translations, the Properties launcher and the Autostart entry.
 
- -- rod-farias <rodrigo@ffr.cl>  Mon, 07 Dec 2026 16:35:41 -0300
+ -- rod-farias <rodrigo@ffr.cl>  Mon, 07 Dec 2026 21:05:18 -0300

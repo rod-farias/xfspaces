@@ -4,6 +4,8 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+## [0.9] - 2026-12-07
+
 ### Added
 
 - **A .deb package** (Ubuntu 24.04 or later, Debian 13 or later): it installs xfspaces for every user, in `/usr`, with the panel plugin, the icons, the translations, *xfspaces Settings* and an Autostart entry in `/etc/xdg/autostart` that each user can turn off. Pushing a version tag makes GitHub build it and publish it in a Release; `tools/build-deb.sh` builds it locally. `meson install` now installs the whole program (option `program`). `install.sh` stops if the package is installed, and `install.sh --remove` only removes the copy in `~/.local` when moving to the package.
@@ -16,25 +18,15 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 ### Changed
 
 - *Properties → xfspaces*: the status line (*xfspaces is active* / *is paused*) is in bold and comes first; the version moved to the bottom, below a line, with the project's site and what xfspaces runs on (X11 only, not Wayland; the versions of Python, GTK and libwnck in use).
-
 - The xfspaces menu (from the panel plugin's status icon or the status tray icon) is much shorter and reordered. The *xfspaces: active* line and the section titles are gone. First comes *Pause xfspaces* / *Resume xfspaces*, then the commands (go to an empty workspace, add one after this one, remove this one; save this one and restore), then one checkbox per feature: *Application workspaces*, *Automatic workspaces*, *Per-workspace desktop icons*, *Per-workspace wallpapers* and *Per-workspace actions* (new in the menu), and last *Workspace shortcuts* and *Properties…*. The options of each feature (open where launched, the list of applications, the wallpaper modes and their workspaces, the shared desktop icons) are now only in Properties. Turning the wallpapers back on keeps the mode they had. *Remove this workspace…* only works on an automatic workspace; on a fixed one (or with automatic workspaces off) it is disabled, and its tooltip says to remove it in *Properties → Workspaces*. The same goes for *Remove «name»…* in the right-click menus of the panel plugin (also while xfspaces is paused). The lines between groups have some space above and below (not in the status tray, which draws the menu with its own style).
-
 - With automatic workspaces, adding a workspace right after the last fixed one (`xfspaces insert`, the menus) now makes it fixed too, instead of an empty automatic one that would soon be removed.
-
 - *Properties → xfspaces*: the *Active* switch is now a status line ("xfspaces is active" / "is paused") with a *Pause* / *Resume* button, since pausing is not a saved setting. It follows the daemon, so it is right even if you pause or resume from the menu, the tray or `xfspaces toggle` while Properties is open. What it does (or what stops while paused) is in the tooltip of the button.
-
 - Properties: the *General* tab is split in two. *Switcher* (the first tab, only with the panel plugin) has the switcher options and, below them, the colors and font that were in the *Style* tab, which is gone. *xfspaces* (the tab of the program itself) has xfspaces active or paused, starting it with the session and the icon in the status tray. The tabs are now in this order: *Switcher*, *Workspaces*, *Applications*, *Desktop*, *Actions*, *Shortcuts* and, last, *xfspaces*.
-
 - *Properties → Switcher*: the options shared by every view (separators, the mouse wheel, going back to the first, attention, the icon next to the switcher) come first, right after *Show the workspace switcher*, which is in bold with a small gap below it. A line separates them from the view options, which start with *Appearance* (in bold), followed by *Show the workspace name* (on and disabled, instead of hidden, in the views that always show it) and *Show the workspace number*. The *System* / *Custom* choice of the style is now a *Custom style* switch. The explanations are tooltips now: the notes about names and rows that do not fit are an icon next to their option. The *Workspace settings…* button is gone (the workspaces are managed in *Properties → Workspaces*).
-
 - Panel plugin: *Workspace settings…* in the plugin menu and in each icon's menu now opens *Properties → Workspaces* instead of XFCE's workspace settings. If Properties is already open, it switches to that tab.
-
 - *Properties → Applications*: the explanations are tooltips of their switches; the warning shown with *Only the first window of each application* off is an icon next to it. The *Application workspaces* title is gone: its switch, in bold, now reads *Open applications on specific workspaces*, and *Only the first window of each application* is indented below it and disabled while it is off. *Open where launched* reads *Open unmanaged applications on the workspace where they were launched*. A line and some space separate the options from the list, now titled *Applications assigned to workspaces*.
-
 - Properties: the *Wallpapers* and *Icons* tabs are now a single *Desktop* tab, with the desktop icons first and the wallpapers below. Their explanations are tooltips: of the icons switch, of the wallpapers switch and of each wallpaper mode. A short note under the icons switch says that XFCE's own icons (Home, Trash, devices…) always appear on every workspace. The *Per-workspace desktop icons* title is gone: its switch, in bold, now reads *Each workspace has its own desktop icons*, and the list below, with some space above it, *Desktop icons shared by all workspaces*. The wallpapers section starts with a bold switch, *Per-workspace rotating wallpapers*, instead of an *Off* mode; the modes are indented below it and disabled while it is off. A note below the switch says that it only applies to wallpapers changed every so often by an external program (Variety, WallpaperDownloader, a script with xfconf-query…), and that the ones you choose yourself are always respected.
-
 - *Properties → Actions*: the *Workspace actions* title is gone: its switch, in bold, now reads *Actions on entering and leaving each workspace*. The explanations are tooltips: of that switch, of each action and of *Your own commands*. When the program an action needs is missing, or the keyboard layout is not valid, a warning icon next to it says so in its tooltip. The keyboard layout has a small clear button in its field, to go back to leaving it unchanged. The keyboard layout field is a bit wider, *unchanged* in the audio output is dimmed like an empty field, and the *On entering* and *On leaving* fields are aligned. The actions of the chosen workspace are inside a border, right below the workspace list.
-
 - *Properties → Shortcuts*: the explanations are tooltips: of the shortcut list and its title, and of the two switches that give the shortcuts to xfspaces. The warning of *Adding a workspace next to the current one…* is an icon next to it. The note about the shortcuts not listed is clearer: they are for workspaces you do not have yet, and work if you add more. The window to choose a command's shortcut suggests a key combination not in use (Super+N for *Go to an empty workspace*, Super+U for *Go to the window that needs attention*…), chosen with *Use it*. *Moving the window to another workspace takes you with it* now reads *Moving the window with its shortcut takes you with it*, since it only changes the keyboard shortcuts.
 
 ### Fixed
@@ -156,7 +148,8 @@ First version.
 - English interface translated with gettext; Spanish translation included.
 - `install.sh` installs the program, the translations, the Autostart entry and the panel plugin, and migrates `sticky-windows` installations.
 
-[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.8...HEAD
+[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.9...HEAD
+[0.9]: https://github.com/rod-farias/xfspaces/compare/v0.8...v0.9
 [0.8]: https://github.com/rod-farias/xfspaces/compare/v0.7...v0.8
 [0.7]: https://github.com/rod-farias/xfspaces/compare/v0.6...v0.7
 [0.6]: https://github.com/rod-farias/xfspaces/compare/v0.5...v0.6
