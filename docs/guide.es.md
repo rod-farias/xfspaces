@@ -82,6 +82,8 @@ Todo lo que se cambia rige al instante, sin reiniciar nada. Al pasar el mouse so
 
 Las opciones de cada característica (el modo de los fondos, la lista de aplicaciones, los íconos comunes…), y las del selector, están en **Propiedades**: al final del menú de xfspaces (*Propiedades…*), con clic derecho en el plugin → *Propiedades*, en el menú de aplicaciones y el *Gestor de configuración* de XFCE (*Configuración de xfspaces*), o con `xfspaces preferences`. No hace falta el plugin del panel: sin él, falta solo la pestaña *Selector*.
 
+![El menú de xfspaces, abierto desde el selector](images/xfspaces-windows-icons-menu.png)
+
 ### El plugin del panel
 
 Un selector de workspaces como el *Selector de áreas de trabajo* de XFCE: un clic cambia de workspace y la rueda del mouse los recorre. Agrégalo con `./install.sh --panel` o en *Panel → Añadir nuevos elementos… → xfspaces*. Al agregarlo copia la configuración del selector de XFCE que ya tengas, así que se ve igual desde el principio.
@@ -107,6 +109,16 @@ Se elige en *Propiedades → Selector → Apariencia*:
 | **Íconos** | Un ícono por aplicación en cada workspace, en el orden en que se abrieron; la aplicación activa se resalta | Ver abajo |
 | **Botón único** | Solo el workspace activo | Al hacer clic: pasar al siguiente o mostrar la lista de workspaces |
 
+| Botones | Miniaturas | Íconos | Botón único |
+|:-:|:-:|:-:|:-:|
+| ![Botones](images/xfspaces-buttons-horizontal.png) | ![Miniaturas](images/xfspaces-miniatures-horizontal.png) | ![Íconos de ventanas](images/xfspaces-windows-icons-horizontal.png) | ![Botón único](images/xfspaces-button-horizontal.png) |
+
+En un panel vertical:
+
+| Botones | Miniaturas | Íconos |
+|:-:|:-:|:-:|
+| ![Botones, panel vertical](images/xfspaces-buttons-vertical.png) | ![Miniaturas, panel vertical](images/xfspaces-miniatures-vertical.png) | ![Íconos de ventanas, panel vertical](images/xfspaces-windows-icons-vertical.png) |
+
 En un panel en modo escritorio (*deskbar*, un panel vertical ancho), los workspaces van uno debajo del otro, como en un panel vertical, a todo el ancho y con el texto horizontal; el ícono de xfspaces va arriba, de su tamaño habitual. En un panel vertical ancho tampoco pasa de 32 px.
 
 En la vista de **íconos**:
@@ -118,6 +130,10 @@ En la vista de **íconos**:
 - **Arrastrar un ícono** a otro workspace mueve su ventana. Se puede desactivar.
 - Viene con 6 píxeles de separación entre los workspaces.
 
+Arrastrar el ícono de Firefox de SOCIAL a HOME:
+
+![Arrastrar el ícono de una ventana a otro workspace](images/xfspaces-move-window-other-workspace.gif)
+
 #### Opciones comunes
 
 - **Mostrar el nombre del workspace** (miniaturas e íconos) y **el número** (con el nombre, solo, o en los botones).
@@ -128,6 +144,10 @@ En la vista de **íconos**:
 - **Rueda del mouse** para cambiar de workspace, y si después del último se vuelve al primero.
 - **Marcar los workspaces con ventanas que piden atención** (activado de fábrica): cuando una ventana de otro workspace pide atención (un mensaje nuevo, una descarga terminada, un diálogo que quiere el foco), su workspace muestra un puntito del color de advertencia del tema, en la esquina de arriba a la derecha. En la vista de íconos el punto va sobre el ícono de esa aplicación; con el botón único, sobre el botón (y junto al workspace en su lista). Desaparece al ir a ese workspace o cuando la ventana deja de pedirla. Las ventanas siempre visibles no cuentan.
 - **Estilo** (pestaña aparte): el del sistema o uno personalizado para el selector (botones, miniaturas e íconos), con fondo (con transparencia), fondo con el mouse encima (elegido, o calculado para que el texto se siga leyendo), letra y color de la letra distintos para el workspace activo y los demás.
+
+*Propiedades → Selector*, con un estilo propio para el workspace activo:
+
+![Propiedades → Selector](images/xfspaces-settings-switcher.png)
 
 #### Nombres que no caben
 
@@ -162,6 +182,12 @@ Si un nombre no cabe (en un panel vertical, con ancho fijo, en una miniatura), s
 - **Por título:** una regla con título vale para las ventanas de la aplicación cuyo título contiene ese texto (da igual si en mayúsculas o minúsculas), y va antes que la regla de toda la aplicación. El título suele cambiar después de abrirse la ventana (un navegador lo pone al cargar la página), así que se sigue mirando durante 15 segundos: si en ese rato pasa a cumplirla, la ventana va al workspace de esa regla. La aplicación también se puede dar por la instancia de su clase: las apps web de Chromium tienen una propia (`crx_…`).
 - El workspace que estás viendo no cambia.
 
+Geany está asignado a WORK; lanzado desde SOCIAL, se abre en WORK:
+
+![Asignar Geany a WORK y lanzarlo desde SOCIAL](images/xfspaces-app-per-workspace.gif)
+
+![Propiedades → Aplicaciones](images/xfspaces-settings-applications.png)
+
 ### Abrir donde se lanzó
 
 Se activa o desactiva en *Propiedades → Aplicaciones* o con `xfspaces launch on|off`.
@@ -182,6 +208,8 @@ Están en:
 - `xfspaces shortcuts`.
 
 Los demás se cambian en el mismo XFCE: *Configuración → Gestor de ventanas → Teclado*, o *Configuración → Teclado → Atajos de aplicaciones* para los comandos. De una forma u otra es la misma configuración de XFCE: lo que pone xfspaces aparece también ahí.
+
+![Propiedades → Atajos](images/xfspaces-settings-shortcuts.png)
 
 ### Volver al workspace anterior
 
@@ -251,6 +279,10 @@ Detalles:
 - Si eliminas un workspace, sus íconos pasan al escritorio del workspace en que estás.
 - Si pausas xfspaces, el escritorio se queda con los íconos del workspace en que estabas, y los nuevos se suman a ese workspace.
 
+*Propiedades → Escritorio*, con los íconos del escritorio y, abajo, los fondos:
+
+![Propiedades → Escritorio](images/xfspaces-settings-desktop.png)
+
 ### Workspaces automáticos
 
 Actívalos en el menú de xfspaces (*Workspaces automáticos*), en *Propiedades → Workspaces* o con `xfspaces auto on`. Los workspaces que tienes en ese momento quedan como **fijos** (nunca se agregan ni se quitan).
@@ -276,6 +308,10 @@ Detalles:
 - **Para agregar o quitar workspaces a mano**, usa la lista de *Propiedades → Workspaces*, que trabaja junto con los automáticos. En la configuración de workspaces de XFCE, desactívalos primero: si no, xfspaces vuelve a ajustarlos en unos segundos.
 - **Un workspace que se vuelve a crear conserva su fondo** de la última vez que existió, si tenía uno propio (xfdesktop lo guarda por número).
 - `xfspaces new` también funciona sin workspaces automáticos: va al último workspace si está vacío, o agrega uno. Con ellos, siempre usa uno después de los fijos.
+
+El "+" crea AUTO 4; al cerrarse su ventana, se va:
+
+![Crear un workspace automático y ver que se va](images/xfspaces-auto-workspaces.gif)
 
 ### La ventana activa de cada workspace
 
@@ -326,6 +362,8 @@ La opción está desactivada en un workspace sin ventanas. Después, *Restaurar*
 - **Con los workspaces automáticos,** los fijos van arriba y los automáticos debajo de una línea, sin botones: aparecen y desaparecen solos. *Hacer fijo* (en un automático) y *Hacer automático* (en el último fijo) cambian dónde va la línea.
 - **La lista se actualiza sola** si cambias algo desde el selector, el menú, la terminal o la configuración de XFCE.
 - *Opciones de XFCE…* abre la configuración de XFCE, para los márgenes.
+
+![Propiedades → Workspaces](images/xfspaces-settings-workspaces.png)
 
 ### Quitar un workspace del medio
 
@@ -381,11 +419,15 @@ Detalles:
 - **Tus propios comandos** se ejecutan con `sh`, desde tu carpeta personal, sin esperarlos. Reciben `XFSPACES_WORKSPACE` y `XFSPACES_WORKSPACE_NAME` (el workspace del comando), `XFSPACES_EVENT` (`enter` o `leave`), y `XFSPACES_FROM`, `XFSPACES_TO` con sus `_NAME` (números contando desde 1). Si uno falla, el registro de xfspaces lo dice. xfspaces no puede deshacer lo que hacen: eso va en *Al salir*. Por ejemplo, `nmcli connection up vpn-trabajo` al entrar y `nmcli connection down vpn-trabajo` al salir.
 - `xfspaces actions` las muestra; `xfspaces actions on|off` las activa o desactiva.
 
+![Propiedades → Acciones](images/xfspaces-settings-actions.png)
+
 ### Activar o desactivar xfspaces
 
 - **De forma permanente:** *Propiedades → xfspaces → Iniciar xfspaces al iniciar sesión*, `xfspaces autostart on|off`, o la casilla **"xfspaces"** de *Configuración → Sesión e inicio → Autoarranque de aplicaciones* (las tres son la misma opción). El cambio rige desde el próximo inicio de sesión. Sin ella, xfspaces empieza en pausa: el plugin del panel sigue funcionando como selector, y *Reanudar xfspaces* en el menú de xfspaces inicia lo demás.
 - **Solo en esta sesión:** *Pausar xfspaces* en el menú de xfspaces, el botón *Pausar* / *Reanudar* de *Propiedades → xfspaces* (que también dice si xfspaces está activo), el clic del medio en el ícono de la bandeja, o `xfspaces stop` y `xfspaces start`. En pausa, las ventanas no se mueven a su workspace y no cambian los fondos, los íconos del escritorio, las acciones ni los workspaces automáticos; el selector sigue funcionando.
 - **Una característica:** con su casilla en el menú de xfspaces, en Propiedades, o con `xfspaces assign on|off`, `xfspaces launch on|off`, `xfspaces wallpaper off`, `xfspaces icons on|off`, `xfspaces auto on|off` y `xfspaces actions on|off`. *Abrir donde se lanzó* está solo en *Propiedades → Aplicaciones* y en el comando.
+
+![Propiedades → xfspaces](images/xfspaces-settings-xfspaces.png)
 
 ### Comandos
 
