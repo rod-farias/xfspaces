@@ -6,6 +6,8 @@
 
 Workspace improvements for XFCE, without modifying XFCE: a small daemon, a panel plugin and a Properties dialog that add what the desktop is missing.
 
+![The xfspaces switcher in the panel, with its menu open](docs/images/xfspaces-windows-icons-menu.png)
+
 ## Features
 
 - 📌 **Application workspaces.** An application always opens on its workspace, or always visible on all of them.
@@ -20,6 +22,33 @@ Workspace improvements for XFCE, without modifying XFCE: a small daemon, a panel
 - ✨ **And more:** the workspace name on screen when switching, full screen on its own workspace, the active window of each workspace gets the focus back.
 
 Each feature is turned on separately, from the xfspaces menu or *Properties*. The interface is in English and Spanish, and follows your desktop language.
+
+## Screenshots
+
+**Application workspaces.** Geany is assigned to WORK: launched from SOCIAL, it opens on WORK.
+
+![Assigning Geany to WORK and launching it from SOCIAL](docs/images/xfspaces-app-per-workspace.gif)
+
+**Automatic workspaces.** The "+" creates a workspace; once it is empty, it goes away.
+
+![Creating a workspace with the "+" and seeing it go away when its window closes](docs/images/xfspaces-auto-workspaces.gif)
+
+**Move a window** by dragging its icon to another workspace in the switcher.
+
+![Dragging Firefox from SOCIAL to HOME in the switcher](docs/images/xfspaces-move-window-other-workspace.gif)
+
+**The switcher** shows names, thumbnails or the icons of each workspace's windows, horizontal or vertical.
+
+| Buttons | Thumbnails | Window icons |
+|:-:|:-:|:-:|
+| ![Buttons](docs/images/xfspaces-buttons-horizontal.png) | ![Thumbnails](docs/images/xfspaces-miniatures-horizontal.png) | ![Window icons](docs/images/xfspaces-windows-icons-horizontal.png) |
+
+**Properties**: the list of your workspaces, and the applications assigned to them.
+
+<p>
+<img src="docs/images/xfspaces-settings-workspaces.png" width="49%" alt="Properties → Workspaces">
+<img src="docs/images/xfspaces-settings-applications.png" width="49%" alt="Properties → Applications">
+</p>
 
 ## Requirements
 

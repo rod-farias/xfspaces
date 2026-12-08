@@ -6,6 +6,8 @@
 
 Mejoras de workspaces para XFCE, sin modificar XFCE: un pequeño daemon, un plugin para el panel y un diálogo de Propiedades que agregan lo que le falta al escritorio.
 
+![El selector de xfspaces en el panel, con su menú abierto](docs/images/xfspaces-windows-icons-menu.png)
+
 ## Características
 
 - 📌 **Workspace de cada aplicación.** Una aplicación se abre siempre en su workspace, o siempre visible en todos.
@@ -20,6 +22,33 @@ Mejoras de workspaces para XFCE, sin modificar XFCE: un pequeño daemon, un plug
 - ✨ **Y más:** el nombre del workspace en pantalla al cambiar, pantalla completa en su propio workspace, la ventana activa de cada workspace recupera el foco.
 
 Cada característica se activa por separado, desde el menú de xfspaces o *Propiedades*. La interfaz está en inglés y español, y sigue el idioma de tu escritorio.
+
+## Capturas
+
+**Workspace de cada aplicación.** Geany está asignado a WORK: lanzado desde SOCIAL, se abre en WORK.
+
+![Asignar Geany a WORK y lanzarlo desde SOCIAL](docs/images/xfspaces-app-per-workspace.gif)
+
+**Workspaces automáticos.** El "+" crea un workspace; cuando queda vacío, se va.
+
+![Crear un workspace con el "+" y ver que se va al cerrar su ventana](docs/images/xfspaces-auto-workspaces.gif)
+
+**Mover una ventana** arrastrando su ícono a otro workspace del selector.
+
+![Arrastrar Firefox de SOCIAL a HOME en el selector](docs/images/xfspaces-move-window-other-workspace.gif)
+
+**El selector** muestra los nombres, miniaturas o los íconos de las ventanas de cada workspace, en horizontal o vertical.
+
+| Botones | Miniaturas | Íconos de ventanas |
+|:-:|:-:|:-:|
+| ![Botones](docs/images/xfspaces-buttons-horizontal.png) | ![Miniaturas](docs/images/xfspaces-miniatures-horizontal.png) | ![Íconos de ventanas](docs/images/xfspaces-windows-icons-horizontal.png) |
+
+**Propiedades**: la lista de tus workspaces y las aplicaciones asignadas a ellos.
+
+<p>
+<img src="docs/images/xfspaces-settings-workspaces.png" width="49%" alt="Propiedades → Workspaces">
+<img src="docs/images/xfspaces-settings-applications.png" width="49%" alt="Propiedades → Aplicaciones">
+</p>
 
 ## Requisitos
 
