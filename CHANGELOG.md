@@ -10,6 +10,7 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ### Fixed
 
+- *Properties → Switcher*: the warning about names that are long or end in a number no longer counts automatic workspaces, whose names always end in their number. It also follows changes while Properties is open: it used to stay after the workspace that caused it was removed or renamed.
 - Two xfspaces daemons could run at once if they started at the same moment (for example, the Autostart entry and the panel plugin at the first login after installing). Now the second one exits.
 
 ## [0.9] - 2026-12-07

@@ -1,8 +1,11 @@
 """Propiedades → Selector: las opciones del selector de workspaces del plugin
 del panel y, abajo, su estilo."""
-from gi.repository import GLib, Gtk
+from gi.repository import Gio, GLib, Gtk
 
 from ..i18n import _, ngettext
+from ..paths import AUTO_FILE, FEATURES_FILE
+from ..settings import load_auto, load_features
+from ..x11 import wnck_screen
 from . import style
 from .pager import (BUTTON_WIDTH, ICONS_PADDING, ICONS_RESERVE, LABEL_ANGLES, LONG_NAME,
                     MAX_ICONS_RESERVE, MIN_LINE_BUTTONS, MIN_LINE_MINI, NAME_POSITIONS,
@@ -116,15 +119,24 @@ def build(nb, base, names):
 
     # Nombres largos o que terminan en número (como "Área de trabajo 1",
     # el de xfwm4) no caben en una miniatura: se acortan o queda el número.
-    odd = [n for n in names
-           if len(n) > LONG_NAME or (n.rstrip()[-1:] or "x").isdigit()]
-    if odd:
-        names_warning.set_tooltip_text(
-            _("Some names are long or end in a number, like «{name}». "
-              "If they do not fit in the miniature they are shortened or only the "
-              "workspace number is shown. Short names that differ from the start, "
-              "like HOME or WORK, read better; change them in the Workspaces tab."
-              ).format(name=odd[0]))
+    # Los automáticos no cuentan: su nombre termina siempre en su número.
+    odd = []
+
+    def check_names():
+        current = [ws.get_name() for ws in screen.get_workspaces()] if screen else names
+        fixed = load_auto()["fixed"] if load_features()["auto"] else None
+        odd[:] = [n for n in current[:fixed]
+                  if len(n) > LONG_NAME or (n.rstrip()[-1:] or "x").isdigit()]
+        names_warning.set_tooltip_text(_(
+            "Some names are long or end in a number, like «{name}». "
+            "If they do not fit in the miniature they are shortened or only the "
+            "workspace number is shown. Short names that differ from the start, "
+            "like HOME or WORK, read better; change them in the Workspaces tab."
+            ).format(name=odd[0]) if odd else None)
+    screen = wnck_screen()
+    if screen is not None:
+        screen.force_update()
+    check_names()
 
     numbering_label = label(_("Show the workspace number"))
     numbering = Gtk.Switch(active=conf["numbering"], halign=Gtk.Align.END, hexpand=True)
@@ -392,6 +404,57 @@ def build(nb, base, names):
             panel_set(f"{base}/miniature-view", w.get_active_id() == "miniatures")
         sync()
     look.connect("changed", look_changed)
+
+    # La advertencia de los nombres sigue los cambios con Propiedades abierto:
+    # workspaces que se agregan, se quitan o cambian de nombre, y los
+    # automáticos que se activan o cambian de cantidad de fijos.
+    pending = [0]
+    watched = []
+
+    def names_later(*_args):
+        if pending[0]:
+            GLib.source_remove(pending[0])
+        pending[0] = GLib.timeout_add(200, names_now)
+
+    def watch_workspaces():
+        for ws, sid in watched:
+            ws.disconnect(sid)
+        watched[:] = [(ws, ws.connect("name-changed", names_later))
+                      for ws in screen.get_workspaces()]
+
+    def names_now():
+        pending[0] = 0
+        if screen is not None:
+            screen.force_update()
+            watch_workspaces()
+        check_names()
+        sync()
+        return GLib.SOURCE_REMOVE
+
+    signals = []
+    if screen is not None:
+        watch_workspaces()
+        signals = [screen.connect(sig, names_later)
+                   for sig in ("workspace-created", "workspace-destroyed")]
+    monitors = []
+    for path in (AUTO_FILE, FEATURES_FILE):
+        m = Gio.File.new_for_path(path).monitor_file(Gio.FileMonitorFlags.NONE, None)
+        m.connect("changed", names_later)
+        monitors.append(m)
+
+    def unwatch(*_args):
+        if pending[0]:
+            GLib.source_remove(pending[0])
+            pending[0] = 0
+        for ws, sid in watched:
+            ws.disconnect(sid)
+        watched.clear()
+        for sid in signals:
+            screen.disconnect(sid)
+        for m in monitors:
+            m.cancel()
+    box.connect("destroy", unwatch)
+
     scrolling.connect("notify::active", sync)
     show_pager.connect("notify::active", sync)
     fixed.connect("notify::active", sync)
