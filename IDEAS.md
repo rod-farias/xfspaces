@@ -49,6 +49,22 @@ Conjuntos de workspaces, cada uno con sus nombres, fondos, íconos del escritori
   - mostrar la actividad actual en el selector y en el menú.
 - Depende en parte de las ideas anteriores, sobre todo de guardar todos los workspaces y de los workspaces ocultos.
 
+## Preparación para Wayland: libxfce4windowing en vez de libwnck
+
+xfspaces depende de X11: usa libwnck para ventanas y workspaces, lee y cambia los ajustes de xfwm4 con xfconf, y usa propiedades de X como `_NET_WM_PID` y `_NET_STARTUP_ID`. En una sesión Wayland nada de eso funciona.
+
+- **Qué hay:** Xfce hizo libxfce4windowing para reemplazar a libwnck. Tiene casi la misma API (pantallas, workspaces, ventanas) y funciona en X11 y en Wayland. Ya la usan el panel y xfdesktop.
+- **Primer paso, útil también en X11:** juntar todo el uso de libwnck en una sola capa. Después habría que cambiar esa capa por libxfce4windowing.
+- **Límites en Wayland:** el compositor decide qué puede hacer cada programa.
+  - Listar, activar, crear y eliminar workspaces: `ext-workspace-v1`.
+  - Listar, activar, minimizar y cerrar ventanas: `wlr-foreign-toplevel-management`.
+  - Mover una ventana a otro workspace, y quizá cambiar nombres, no está en los protocolos estándar. Dependería del compositor (labwc, Wayfire o xfwl4, el compositor que prepara Xfce).
+- **Habría que rehacer:**
+  - los ajustes de xfwm4 (nombres y cantidad de workspaces), que pasarían al compositor;
+  - el aviso de arranque de las aplicaciones, que pasaría a xdg-activation;
+  - el PID de cada ventana, que en general no se puede obtener en Wayland.
+- **Sin apuro:** Xfce mantendrá la sesión X11 por mucho tiempo, y su sesión Wayland todavía es experimental.
+
 ## No es una idea, pero queda pendiente: más empaquetado
 
 Ya hay un paquete .deb (`debian/`, `tools/build-deb.sh`), que se publica en un Release de GitHub al subir un tag.
