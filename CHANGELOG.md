@@ -4,6 +4,10 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+### Fixed
+
+- **An application could open on the current workspace instead of its own.** With xfwm4 set to bring a window to the current workspace when it asks for focus (*Window Manager Tweaks → Focus*), an application that asks for focus when it finishes loading, after xfspaces has moved it (VS Code right after booting, for example), came back to the workspace you were on. For a few seconds after moving a window to its workspace, or to the one where it was launched, xfspaces now returns it there if it comes back. Moving it yourself to another workspace is not undone.
+
 ## [0.9.1] - 2026-12-08
 
 xfspaces now starts the first time you add the panel plugin or open *xfspaces Settings* after installing the package, and says "not started yet" instead of "paused" until then. Also fixes the warning about workspace names in *Properties → Switcher*.

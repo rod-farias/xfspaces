@@ -34,7 +34,7 @@ La versión está en [VERSION](../VERSION) y los cambios en [CHANGELOG.md](../CH
 En [tests/](../tests/):
 
 - `test-wallpaper.sh`: los modos de fondos sobre un canal de xfconf de prueba (no toca tu fondo).
-- `test-assign.py`: el workspace de cada aplicación y las siempre visibles, con un daemon aislado y ventanas propias (también que el menú de una ventana no cambia la lista, y la migración de `sticky.json`).
+- `test-assign.py`: el workspace de cada aplicación y las siempre visibles, con un daemon aislado y ventanas propias (también que una ventana traída de vuelta al workspace activo se devuelve, que el menú de una ventana no cambia la lista, y la migración de `sticky.json`).
 - `test-icons.py`: los íconos por workspace sobre un escritorio falso, con la clase directamente y con el daemon completo (no toca tu escritorio).
 - `menu-test.py`: el menú de xfspaces con teclado y mouse simulados: cerrarlo, y la casilla de cada característica (con una configuración aislada).
 - `test-tray.py`: el ícono en la bandeja de estado, con configuración y daemon aislados, por D-Bus como lo ve la bandeja (ícono, menú, clics, desactivarlo). Durante la prueba aparece un segundo ícono de xfspaces en la bandeja.

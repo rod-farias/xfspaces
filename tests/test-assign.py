@@ -3,6 +3,8 @@
 
 - Una aplicación con workspace: su primera ventana va ahí; la segunda se queda
   donde se abre (o también va, sin "solo la primera ventana").
+- Si después vuelve al workspace activo (xfwm4 la trae cuando la aplicación
+  pide el foco), se la devuelve a su workspace; movida a otro, se queda.
 - Una aplicación siempre visible: todas sus ventanas nuevas quedan fijas.
 - Marcar "siempre visible" en una ventana no agrega su aplicación a la lista.
 - Las ventanas fijas recordadas de antes (sticky.json) pasan a la lista.
@@ -138,6 +140,21 @@ try:
     one, two = open_window("xfspaces-ws"), open_window("xfspaces-ws")
     check(f"La primera ventana va a {target.get_name()}", one.get_workspace() == target)
     check(f"La segunda se queda en {start.get_name()}", two.get_workspace() == start)
+    close_all()
+
+    # xfwm4 con "traer la ventana al workspace actual": la aplicación pide el
+    # foco al terminar de cargar y su ventana vuelve al workspace activo.
+    one = open_window("xfspaces-ws")
+    one.move_to_workspace(start)
+    pump(1.0)
+    check(f"Si vuelve al workspace activo, se la devuelve a {target.get_name()}",
+          one.get_workspace() == target)
+    third = next((w for w in screen.get_workspaces() if w not in (start, target)), None)
+    if third is not None:
+        one.move_to_workspace(third)
+        pump(1.0)
+        check(f"Movida a otro workspace ({third.get_name()}), se queda",
+              one.get_workspace() == third)
     close_all()
 
     features(assign=True, **{"assign-first-only": False})

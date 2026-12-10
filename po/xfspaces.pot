@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.9.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 20:39-0300\n"
+"POT-Creation-Date: 2026-12-10 08:46-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -520,14 +520,19 @@ msgstr ""
 msgid "leaving"
 msgstr ""
 
-#: xfspaces/daemon/assign.py:103
+#: xfspaces/daemon/assign.py:109
 #, python-brace-format
 msgid "{app}: opened always visible"
 msgstr ""
 
-#: xfspaces/daemon/assign.py:108
+#: xfspaces/daemon/assign.py:115
 #, python-brace-format
 msgid "{app}: opened on {workspace}"
+msgstr ""
+
+#: xfspaces/daemon/assign.py:155
+#, python-brace-format
+msgid "{app}: came back to the current workspace; returned to {workspace}"
 msgstr ""
 
 #: xfspaces/daemon/auto.py:91
@@ -573,7 +578,7 @@ msgstr ""
 msgid "No X11 screen."
 msgstr ""
 
-#: xfspaces/daemon/launch.py:121
+#: xfspaces/daemon/launch.py:122
 #, python-brace-format
 msgid "{app}: opened on {workspace}, where it was launched"
 msgstr ""

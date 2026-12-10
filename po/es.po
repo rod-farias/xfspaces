@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.9.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 20:39-0300\n"
+"POT-Creation-Date: 2026-12-10 08:46-0300\n"
 "PO-Revision-Date: 2026-12-05 16:00-0300\n"
 "Last-Translator: xfspaces\n"
 "Language-Team: Spanish\n"
@@ -700,15 +700,20 @@ msgstr "entrar"
 msgid "leaving"
 msgstr "salir"
 
-#: xfspaces/daemon/assign.py:103
+#: xfspaces/daemon/assign.py:109
 #, python-brace-format
 msgid "{app}: opened always visible"
 msgstr "{app}: abierta siempre visible"
 
-#: xfspaces/daemon/assign.py:108
+#: xfspaces/daemon/assign.py:115
 #, python-brace-format
 msgid "{app}: opened on {workspace}"
 msgstr "{app}: abierta en {workspace}"
+
+#: xfspaces/daemon/assign.py:155
+#, python-brace-format
+msgid "{app}: came back to the current workspace; returned to {workspace}"
+msgstr "{app}: volvió al workspace actual; devuelta a {workspace}"
 
 #: xfspaces/daemon/auto.py:91
 #, python-brace-format
@@ -756,7 +761,7 @@ msgstr "ya hay un daemon corriendo"
 msgid "No X11 screen."
 msgstr "No hay una pantalla X11."
 
-#: xfspaces/daemon/launch.py:121
+#: xfspaces/daemon/launch.py:122
 #, python-brace-format
 msgid "{app}: opened on {workspace}, where it was launched"
 msgstr "{app}: abierta en {workspace}, donde se lanzó"

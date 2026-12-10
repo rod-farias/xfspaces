@@ -11,6 +11,10 @@ from ..util import log
 # El título de una ventana suele cambiar después de abrirse (el navegador lo
 # pone al cargar la página): se sigue mirando durante este tiempo.
 TITLE_WATCH_SECONDS = 15
+# Con "traer la ventana al workspace actual" en xfwm4, una aplicación que pide
+# el foco al terminar de cargar (VS Code tras arrancar el equipo) vuelve al
+# workspace donde estás: durante este tiempo se la devuelve a su workspace.
+GUARD_SECONDS = 20
 
 
 def app_key(win):
@@ -59,8 +63,10 @@ class Assign:
     def __init__(self, daemon):
         self.d = daemon
         self.watching = {}      # xid: (ventana, id de name-changed, id del plazo)
+        self.guarding = {}      # xid: (ventana, id de workspace-changed, id del plazo)
         load_assign()     # al arrancar, las ventanas fijas de antes pasan a la lista
-        daemon.connect("window-closed", lambda _s, win: self.unwatch(win.get_xid()))
+        daemon.connect("window-closed", lambda _s, win: (self.unwatch(win.get_xid()),
+                                                         self.unguard(win.get_xid())))
 
     def target(self, win, title_only=False):
         """El workspace al que va la ventana, STICKY si va siempre visible, o
@@ -105,6 +111,7 @@ class Assign:
             if win.is_sticky():
                 win.unstick()
             win.move_to_workspace(ws)
+            self.guard(win, ws)
             log(_("{app}: opened on {workspace}").format(app=rule_label(rule),
                                                          workspace=ws.get_name()))
         if not title_only and (rule is None or not rule.get("title")):
@@ -128,6 +135,38 @@ class Assign:
             return GLib.SOURCE_REMOVE
         self.watching[xid] = (win, win.connect("name-changed", changed),
                               GLib.timeout_add_seconds(TITLE_WATCH_SECONDS, expired))
+
+    def guard(self, win, ws):
+        """Durante un rato, si la ventana vuelve al workspace activo (xfwm4 la
+        trae al pedir ella el foco), se la devuelve a ws. Moverla a otro
+        workspace que no sea el activo, o cambiarse a ws, no se deshace."""
+        xid = win.get_xid()
+        self.unguard(xid)
+
+        def changed(w):
+            screen = self.d.screen
+            now = w.get_workspace()
+            if now is None or now == ws or w.is_sticky():
+                return
+            if now != screen.get_active_workspace() or ws == screen.get_active_workspace():
+                self.unguard(xid)       # la movió alguien a propósito
+                return
+            w.move_to_workspace(ws)
+            log(_("{app}: came back to the current workspace; returned to {workspace}").format(
+                app=app_key(w), workspace=ws.get_name()))
+
+        def expired():
+            self.unguard(xid, timeout=False)
+            return GLib.SOURCE_REMOVE
+        self.guarding[xid] = (win, win.connect("workspace-changed", changed),
+                              GLib.timeout_add_seconds(GUARD_SECONDS, expired))
+
+    def unguard(self, xid, timeout=True):
+        win, handler, timer = self.guarding.pop(xid, (None, 0, 0))
+        if win is not None:
+            win.disconnect(handler)
+            if timeout:
+                GLib.source_remove(timer)
 
     def unwatch(self, xid, timeout=True):
         win, handler, timer = self.watching.pop(xid, (None, 0, 0))

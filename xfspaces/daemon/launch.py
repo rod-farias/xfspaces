@@ -118,6 +118,7 @@ class Launch:
         ws = self.d.screen.get_workspace(n) if n is not None else None
         if ws is not None and ws != win.get_workspace():
             win.move_to_workspace(ws)
+            self.d.assign.guard(win, ws)
             log(_("{app}: opened on {workspace}, where it was launched").format(
                 app=app_key(win), workspace=ws.get_name()))
 
