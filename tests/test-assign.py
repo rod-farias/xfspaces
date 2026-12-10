@@ -5,6 +5,9 @@
   donde se abre (o también va, sin "solo la primera ventana").
 - Si después vuelve al workspace activo (xfwm4 la trae cuando la aplicación
   pide el foco), se la devuelve a su workspace; movida a otro, se queda.
+  Con «devolver las ventanas que su aplicación mueve», si se mueve a otro en
+  sus primeros segundos, también vuelve (el resto de la prueba va sin esa
+  opción, que prueba test-launch.py).
 - Una aplicación siempre visible: todas sus ventanas nuevas quedan fijas.
 - Marcar "siempre visible" en una ventana no agrega su aplicación a la lista.
 - Las ventanas fijas recordadas de antes (sticky.json) pasan a la lista.
@@ -13,11 +16,15 @@
   de abrirse (como al cargar una página), pero no pasado el plazo. Y la
   línea de comandos: --title, list y forget.
 
-No cambia de workspace ni mueve otras ventanas (lo comprueba).
+No cambia de workspace ni mueve otras ventanas (lo comprueba). Tu daemon se
+pausa durante la prueba (también reacciona a las ventanas de prueba) y vuelve
+a iniciarse al final.
 Uso: test-assign.py carpeta-de-trabajo
 """
 import json
 import os
+import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -68,7 +75,7 @@ def where():
 
 def features(**values):
     with open(os.path.join(CFG, "features.json"), "w") as f:
-        json.dump(values, f)
+        json.dump({"launch-keep": False, **values}, f)
 
 
 def assign(*args):
@@ -129,6 +136,14 @@ before = where()
 with open(os.path.join(CFG, "sticky.json"), "w") as f:
     json.dump({"vieja": "Vieja"}, f)
 features(assign=True, **{"assign-first-only": True})
+# cortada con SIGTERM (timeout), la limpieza corre igual y tu daemon vuelve
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+real = [k for k in os.environ if k.startswith("XFSPACES_")] == [] and shutil.which("xfspaces")
+real_env = {k: v for k, v in os.environ.items() if not k.startswith("XFSPACES_")}
+was_running = real and subprocess.run([real, "status"], env=real_env,
+                                      capture_output=True).returncode == 0
+if was_running:
+    subprocess.run([real, "stop"], env=real_env, capture_output=True)
 p = daemon()
 try:
     check("Las ventanas fijas de antes pasan a la lista como siempre visibles",
@@ -155,6 +170,17 @@ try:
         pump(1.0)
         check(f"Movida a otro workspace ({third.get_name()}), se queda",
               one.get_workspace() == third)
+        close_all()
+        # la aplicación la mueve sola a otro workspace justo al abrirla
+        features(assign=True, **{"assign-first-only": True, "launch-keep": True})
+        pump(0.5)
+        one = open_window("xfspaces-ws")
+        one.move_to_workspace(third)
+        pump(1.0)
+        check(f"Con «devolver», si su aplicación la mueve a {third.get_name()}, vuelve a "
+              f"{target.get_name()}", one.get_workspace() == target)
+        features(assign=True, **{"assign-first-only": True})
+        pump(0.5)
     close_all()
 
     features(assign=True, **{"assign-first-only": False})
@@ -265,4 +291,9 @@ finally:
     check("Ninguna otra ventana cambió de workspace", not moved)
     screen.force_update()
     check("El workspace activo no cambió", screen.get_active_workspace() == start)
+    if was_running:
+        subprocess.run([real, "start"], env=real_env, capture_output=True)
+        pump(0.3)
+        check("Tu daemon volvió a iniciarse", subprocess.run(
+            [real, "status"], env=real_env, capture_output=True).returncode == 0)
 sys.exit(1 if fails else 0)

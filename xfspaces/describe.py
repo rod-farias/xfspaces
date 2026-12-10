@@ -100,6 +100,8 @@ def status_lines(active, new=False):
         lines.append(_("Application workspaces: {state}").format(state=_("off")))
     lines.append(_("Open where launched: {state}").format(
         state=_("on") if f["launch"] else _("off")))
+    lines.append(_("Bring back windows their application moves: {state}").format(
+        state=_("on") if f["launch-keep"] else _("off")))
     lines.append(_("Per-workspace wallpapers: {mode}").format(mode=describe_wallpaper()))
     lines.append(_("Per-workspace desktop icons: {state}").format(state=describe_icons()))
     lines.append(_("Automatic workspaces: {state}").format(state=describe_auto(f)))

@@ -54,6 +54,8 @@ def cmd_status():
                    "Application workspaces: {state} ({n} apps)", n).format(
         state=_("on") if f["assign"] else _("off"), n=n))
     print(_("Open where launched: {state}").format(state=_("on") if f["launch"] else _("off")))
+    print(_("Bring back windows their application moves: {state}").format(
+        state=_("on") if f["launch-keep"] else _("off")))
     print(_("Per-workspace wallpapers: {mode}").format(mode=describe_wallpaper()))
     print(_("Per-workspace desktop icons: {state}").format(state=describe_icons()))
     print(_("Automatic workspaces: {state}").format(state=describe_auto(f)))

@@ -19,6 +19,9 @@ FEATURE_DEFAULTS = {"assign": True, "launch": True,
                     "fullscreen": False,
                     # el workspace de cada aplicación, solo para su primera ventana
                     "assign-first-only": True,
+                    # si una aplicación mueve sola su ventana recién abierta
+                    # a otro workspace, vuelve (y tú con ella)
+                    "launch-keep": True,
                     # el ícono de xfspaces en la bandeja de estado (xfspaces tray)
                     "tray": False}
 

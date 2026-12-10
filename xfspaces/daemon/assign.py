@@ -114,6 +114,7 @@ class Assign:
             self.guard(win, ws)
             log(_("{app}: opened on {workspace}").format(app=rule_label(rule),
                                                          workspace=ws.get_name()))
+            self.d.keep.hold(win, ws)
         if not title_only and (rule is None or not rule.get("title")):
             self.watch(win)
         return ws is not None

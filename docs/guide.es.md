@@ -197,6 +197,7 @@ Se activa o desactiva en *Propiedades → Aplicaciones* o con `xfspaces launch o
 - Solo actúa si la ventana aparece hasta un minuto después de lanzar la aplicación.
 - Solo con su primera ventana: si después abres otra (por ejemplo, Ctrl+N en Firefox) en el workspace donde estás, se queda ahí.
 - Las aplicaciones que tienen su propio workspace van a ese.
+- **Si la aplicación mueve su ventana nueva a otro workspace** en los primeros segundos (Firefox lo hace al restaurar su sesión: la pone en el workspace donde estaba la última vez), la ventana vuelve, al workspace donde se lanzó o al de su aplicación. Si el gestor de ventanas te llevó con ella (en *Ajustes avanzados del gestor de ventanas → Foco*, cuando una ventana se levanta a sí misma, cambia al workspace de la ventana), tú también vuelves, y la ventana queda delante. Solo una vez por ventana y solo en los primeros 8 segundos; xfspaces no puede saber quién la movió, así que un movimiento que hagas tú en ese tiempo también se deshace. Se desactiva con *Devolver las ventanas que su aplicación mueve a otro workspace*, en *Propiedades → Aplicaciones*, o `xfspaces launch keep off`.
 
 ### Atajos de workspaces
 
@@ -452,6 +453,7 @@ xfspaces assign forget APP               APP se abre donde se lance
 xfspaces assign APP WS --title TEXTO     solo las ventanas de APP cuyo título contiene TEXTO
 
 xfspaces launch on | off                 activa / desactiva abrir cada aplicación donde se lanzó
+xfspaces launch keep on | off            activa / desactiva devolver las ventanas nuevas que su aplicación mueve
 
 xfspaces wallpaper                       muestra el modo de fondos
 xfspaces wallpaper off                   desactiva los fondos por workspace

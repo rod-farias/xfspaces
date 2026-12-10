@@ -21,6 +21,7 @@ from .auto import Auto
 from .focus import Focus
 from .fullscreen import Fullscreen
 from .history import History
+from .keep import Keep
 from .launch import Launch
 from .osd import Osd
 
@@ -45,6 +46,7 @@ class Daemon:
         self.publish_names()
         self.connect("workspace-created", self.publish_names)
         self.connect("workspace-destroyed", self.publish_names)
+        self.keep = Keep(self)
         self.assign = Assign(self)
         self.history = History(self)
         self.focus = Focus(self)

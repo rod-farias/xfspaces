@@ -14,6 +14,8 @@ Application workspaces
 Open where launched
     If you launch an application and switch workspaces while it loads, its
     window opens on the workspace where you launched it.
+    If the application moves its new window to another workspace right
+    away (Firefox restoring its session), it comes back.
 
 Per-workspace wallpapers
     Wallpaper services (Variety, WallpaperDownloader, scripts...) put the same
@@ -67,6 +69,8 @@ Usage:
 
     xfspaces launch on | off                  turn opening each application
                                               where launched on / off
+    xfspaces launch keep on | off             bring back new windows that their
+                                              application moves on / off
 
     xfspaces wallpaper                        show the wallpaper mode
     xfspaces wallpaper off                    turn per-workspace wallpapers off

@@ -5,11 +5,17 @@ Lanza una aplicación lenta (abre su ventana a los 2 s) y, mientras carga,
 cambia de workspace: la ventana debe abrirse donde se lanzó. También la
 lanza desde un .desktop, como un menú (con aviso de inicio): una ventana
 nueva de una aplicación ya abierta y sin identificador, y un aviso que pide
-otro workspace. Cambia el workspace activo durante la prueba y lo devuelve
+otro workspace; y una aplicación que mueve sola su ventana a otro workspace
+y pide que se active, como Firefox al restaurar su sesión (vuelve, y tú con
+ella), con y sin esa opción. Tu daemon se pausa durante la prueba (también
+reacciona a las ventanas de prueba) y vuelve a iniciarse al final. Cambia el workspace activo durante la prueba y lo devuelve
 al terminar; no mueve otras ventanas (lo comprueba).
 Uso: test-launch.py carpeta-de-trabajo
 """
+import json
 import os
+import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -66,6 +72,27 @@ show("primera")
 GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1,
                      lambda: GLib.timeout_add(2000, show, "segunda") and True)
 GLib.timeout_add(15000, Gtk.main_quit)
+Gtk.main()
+"""
+
+
+# Como Firefox al restaurar su sesión: abre su ventana a los 2 s, medio segundo
+# después la mueve al workspace del argumento y pide que se active.
+MOVING_APP = """
+import sys, gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, GLib
+w = Gtk.Window(title="se-mueve"); w.set_wmclass("xfspaces-lenta", "Xfspaces-lenta")
+w.set_default_size(200, 100)
+def show():
+    w.show_all(); GLib.timeout_add(500, move); return False
+def move():
+    w.get_window().move_to_desktop(int(sys.argv[1])); GLib.timeout_add(100, present)
+    return False
+def present():
+    w.present(); return False
+GLib.timeout_add(2000, show)
+GLib.timeout_add(9000, Gtk.main_quit)
 Gtk.main()
 """
 
@@ -133,6 +160,38 @@ def case(desc, startup_id, switch):
     pump(0.5)
 
 
+def features(**values):
+    os.makedirs(env["XFSPACES_CONFIG"], exist_ok=True)
+    with open(os.path.join(env["XFSPACES_CONFIG"], "features.json"), "w") as f:
+        json.dump(values, f)
+
+
+def moving_case(desc, keep):
+    """La aplicación mueve sola su ventana al otro workspace: con la opción,
+    vuelve, y tú sigues donde la lanzaste; sin ella, se queda allá."""
+    features(**{"launch-keep": keep})
+    pump(0.5)                   # el daemon relee features.json
+    start = screen.get_active_workspace()
+    other = next(w for w in screen.get_workspaces() if w != start)
+    app_env = dict(env, DESKTOP_STARTUP_ID=f"xfspaces-prueba-{os.getpid()}_TIME{server_time()}")
+    p = subprocess.Popen([sys.executable, "-c", MOVING_APP, str(other.get_number())],
+                         env=app_env, stderr=subprocess.DEVNULL)
+    pump(4.5)
+    got = mine().get("se-mueve")
+    if keep:
+        check(f"{desc}: vuelve a {start.get_name()}", got == start.get_name())
+        check(f"{desc}: sigues en {start.get_name()}",
+              screen.get_active_workspace() == start)
+        active = screen.get_active_window()
+        check(f"{desc}: queda activa", active is not None and active.get_name() == "se-mueve")
+    else:
+        check(f"{desc}: se queda en {other.get_name()}", got == other.get_name())
+    p.terminate()
+    p.wait(10)
+    start.activate(server_time())
+    pump(0.5)
+
+
 def menu_case(desc, switch, desktop=None):
     """Lanza desde un .desktop (con aviso de inicio, como un menú) una ventana
     nueva de una aplicación ya abierta. Sin desktop, te cambias de workspace
@@ -165,6 +224,14 @@ def menu_case(desc, switch, desktop=None):
 
 start = screen.get_active_workspace()
 before = where()
+# cortada con SIGTERM (timeout), la limpieza corre igual y tu daemon vuelve
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+real = [k for k in os.environ if k.startswith("XFSPACES_")] == [] and shutil.which("xfspaces")
+real_env = {k: v for k, v in os.environ.items() if not k.startswith("XFSPACES_")}
+was_running = real and subprocess.run([real, "status"], env=real_env,
+                                      capture_output=True).returncode == 0
+if was_running:
+    subprocess.run([real, "stop"], env=real_env, capture_output=True)
 daemon = subprocess.Popen([sys.executable, os.path.join(ROOT, "bin", "xfspaces"), "daemon"], env=env,
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 try:
@@ -190,9 +257,13 @@ try:
     menu_case("Desde un menú, con el workspace en el aviso de inicio", False,
               desktop=next(w for w in screen.get_workspaces()
                            if w != screen.get_active_workspace()))
+    moving_case("Se mueve sola a otro workspace", True)
+    moving_case("Se mueve sola, con la opción desactivada", False)
 finally:
     daemon.terminate()
     daemon.wait(5)
+    if was_running:
+        subprocess.run([real, "start"], env=real_env, capture_output=True)
     if screen.get_active_workspace() != start:
         start.activate(server_time())
         pump(0.5)
@@ -201,4 +272,7 @@ finally:
     check("Ninguna otra ventana cambió de workspace", not moved)
     check("El workspace activo vuelve a ser el de antes",
           screen.get_active_workspace() == start)
+    if was_running:
+        check("Tu daemon volvió a iniciarse", subprocess.run(
+            [real, "status"], env=real_env, capture_output=True).returncode == 0)
 sys.exit(1 if fails else 0)

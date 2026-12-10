@@ -121,6 +121,8 @@ class Launch:
             self.d.assign.guard(win, ws)
             log(_("{app}: opened on {workspace}, where it was launched").format(
                 app=app_key(win), workspace=ws.get_name()))
+        # aunque ya esté ahí: la aplicación puede moverla sola enseguida
+        self.d.keep.hold(win, ws)
 
     def on_new_window(self, win):
         # el lanzamiento queda usado por su primera ventana, aunque la lleve

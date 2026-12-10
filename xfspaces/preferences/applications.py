@@ -108,6 +108,15 @@ def build(nb, base, names):
                    _("It does not work with Flatpak applications, nor with a new window "
                      "of an application that was already open if you request it from a "
                      "terminal."))))
+    switch_row(box, _("Bring back windows that their application moves to another workspace"),
+               f["launch-keep"],
+               lambda on: set_feature("launch-keep", on), "\n\n".join((
+                   _("Some applications move their window to another workspace right after "
+                     "opening it: Firefox, for example, puts it back where it was the last "
+                     "time. If that happens in the first seconds, the window goes back to "
+                     "the workspace where it was launched (or to its application's), and "
+                     "so do you if the window manager took you with it."),
+                   _("Only once per window: later moves are left alone."))))
 
     # Con "traer la ventana al workspace actual" en xfwm4, una aplicación que
     # pide el foco (al hacer clic en su notificación, por ejemplo) sale de su

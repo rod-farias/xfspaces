@@ -183,6 +183,11 @@ def cmd_icons(args):
 
 
 def cmd_launch(args):
+    if args in (["keep", "on"], ["keep", "off"]):
+        set_feature("launch-keep", args[1] == "on")
+        print(_("Bring back windows their application moves: {state}.").format(
+            state=_("on") if args[1] == "on" else _("off")))
+        return 0
     if args not in (["on"], ["off"]):
         return usage_error()
     set_feature("launch", args[0] == "on")

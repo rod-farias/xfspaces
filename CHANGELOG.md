@@ -7,6 +7,7 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 ### Added
 
 - *Properties → Applications* warns when xfwm4 brings windows to the current workspace when they ask for focus (its default): an application can leave its workspace that way, for example when you click one of its notifications. A button changes that option so you go to the window's workspace instead.
+- **New windows that their application moves to another workspace come back.** Some applications move their window right after opening it: Firefox, when it restores its session, puts it on the workspace where it was the last time, and if xfwm4 is set to switch to the workspace of a window that raises itself, you went with it, and Firefox was left behind other windows. Now, if that happens in the first 8 seconds, the window goes back to the workspace where it was launched (or to its application's), you come back with it if you were taken along, and the window is left in front. Only once per window; a move you make yourself in those 8 seconds is undone too. On by default; turn it off in *Properties → Applications → Bring back windows that their application moves to another workspace* or with `xfspaces launch keep off`.
 
 ### Fixed
 

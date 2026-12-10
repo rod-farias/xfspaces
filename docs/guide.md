@@ -198,6 +198,7 @@ Turn it on or off in *Properties → Applications* or with `xfspaces launch on|o
 - It only acts if the window appears within a minute of launching the application.
 - Only with its first window: if you then open another one (for example, Ctrl+N in Firefox) on the workspace you are on, it stays there.
 - Applications that have their own workspace go to it.
+- **If the application moves its new window to another workspace** in the first seconds (Firefox does when it restores its session: it puts the window back on the workspace where it was the last time), the window comes back, to the workspace where it was launched or to its application's. If the window manager took you with it (in *Window Manager Tweaks → Focus*, when a window raises itself, it switches to the window's workspace), you come back too, and the window is left in front. Only once per window and only in the first 8 seconds; xfspaces cannot tell who moved it, so a move you make yourself in that time is undone too. Turn it off with *Bring back windows that their application moves to another workspace*, in *Properties → Applications*, or `xfspaces launch keep off`.
 
 ### Workspace shortcuts
 
@@ -453,6 +454,7 @@ xfspaces assign forget APP               APP opens where it is launched
 xfspaces assign APP WS --title TEXT      only the windows of APP whose title contains TEXT
 
 xfspaces launch on | off                 turn opening each application where launched on / off
+xfspaces launch keep on | off            bring back new windows that their application moves on / off
 
 xfspaces wallpaper                       show the wallpaper mode
 xfspaces wallpaper off                   turn per-workspace wallpapers off
