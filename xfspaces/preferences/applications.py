@@ -6,7 +6,11 @@ from ..commands.features import assign_set
 from ..i18n import _
 from ..settings import (STICKY, assign_key, load_assign, load_features, rule_class, rule_label,
                         save_assign, set_feature, ws_label)
+from ..xfconf import get_property, set_string, watch_property
 from .widgets import heading, indented, label, page, scrolled, switch_row
+
+# xfwm4: qué hace cuando una ventana pide el foco estando en otro workspace
+ACTIVATE = ("xfwm4", "/general/activate_action")
 
 
 def open_apps():
@@ -34,6 +38,7 @@ def build(nb, base, names):
     def assign_changed(on):
         set_feature("assign", on)
         first_row.set_sensitive(on)
+        update_bring()
 
     switch_row(box, _("Open applications on specific workspaces"), f["assign"],
                assign_changed,
@@ -95,7 +100,7 @@ def build(nb, base, names):
     first_only.connect("notify::active", first_only_changed)
     switch_row(box, _("Open unmanaged applications on the workspace where they were launched"),
                f["launch"],
-               lambda on: set_feature("launch", on), "\n\n".join((
+               lambda on: (set_feature("launch", on), update_bring()), "\n\n".join((
                    _("If you launch an application and switch workspaces while it loads, "
                      "its window opens on the workspace where you launched it (not the "
                      "one you are viewing). The applications in the list below go to "
@@ -103,6 +108,37 @@ def build(nb, base, names):
                    _("It does not work with Flatpak applications, nor with a new window "
                      "of an application that was already open if you request it from a "
                      "terminal."))))
+
+    # Con "traer la ventana al workspace actual" en xfwm4, una aplicación que
+    # pide el foco (al hacer clic en su notificación, por ejemplo) sale de su
+    # workspace: un aviso, con un botón para cambiar esa opción.
+    bring = Gtk.Box(spacing=12, margin_top=6)
+    bring.pack_start(Gtk.Image.new_from_icon_name("dialog-warning-symbolic",
+                                                  Gtk.IconSize.MENU), False, False, 0)
+    bring.pack_start(label(_("The window manager brings a window to the current workspace "
+                             "when it asks for focus (for example, when you click one of its "
+                             "notifications), so an application can leave its workspace."),
+                           wrap=True), True, True, 0)
+    bring_button = Gtk.Button(label=_("Switch to its workspace instead"),
+                              valign=Gtk.Align.CENTER)
+    bring_button.set_tooltip_text(
+        _("Changes «When a window raises itself» in Window Manager Tweaks → Focus: you go "
+          "to the window's workspace, and the window stays there."))
+    bring_button.connect("clicked", lambda _b: set_string(*ACTIVATE, "switch"))
+    bring.pack_end(bring_button, False, False, 0)
+    for child in bring.get_children():
+        child.show_all()
+    bring.set_no_show_all(True)       # se ve solo cuando corresponde
+    box.pack_start(bring, False, False, 0)
+
+    def update_bring():
+        on = load_features()
+        # sin la propiedad, xfwm4 usa su valor por omisión, que es "bring"
+        bring.set_visible((on["assign"] or on["launch"])
+                          and get_property(*ACTIVATE) in ("bring", None))
+    update_bring()
+    unwatch = watch_property(*ACTIVATE, update_bring)
+    box.connect("destroy", lambda _w: unwatch())
 
     # La lista, bajo una línea que la separa de las opciones.
     box.pack_start(Gtk.Separator(margin_top=12, margin_bottom=6), False, False, 0)

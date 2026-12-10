@@ -4,6 +4,10 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+### Added
+
+- *Properties → Applications* warns when xfwm4 brings windows to the current workspace when they ask for focus (its default): an application can leave its workspace that way, for example when you click one of its notifications. A button changes that option so you go to the window's workspace instead.
+
 ### Fixed
 
 - **An application could open on the current workspace instead of its own.** With xfwm4 set to bring a window to the current workspace when it asks for focus (*Window Manager Tweaks → Focus*), an application that asks for focus when it finishes loading, after xfspaces has moved it (VS Code right after booting, for example), came back to the workspace you were on. For a few seconds after moving a window to its workspace, or to the one where it was launched, xfspaces now returns it there if it comes back. Moving it yourself to another workspace is not undone.

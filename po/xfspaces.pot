@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.9.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 08:46-0300\n"
+"POT-Creation-Date: 2026-12-10 09:11-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -800,7 +800,7 @@ msgid ""
 msgstr ""
 
 #: xfspaces/menu.py:118 xfspaces/menu.py:145
-#: xfspaces/preferences/applications.py:83
+#: xfspaces/preferences/applications.py:88
 #: xfspaces/preferences/savedlist.py:183 xfspaces/preferences/shortcuts.py:25
 #: xfspaces/preferences/wslist.py:364 xfspaces/preferences/wslist.py:386
 msgid "_Cancel"
@@ -982,15 +982,15 @@ msgstr ""
 msgid "On leaving"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:32
+#: xfspaces/preferences/applications.py:36
 msgid "Applications"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:38
+#: xfspaces/preferences/applications.py:43
 msgid "Open applications on specific workspaces"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:40
+#: xfspaces/preferences/applications.py:45
 msgid ""
 "Each application in the list opens on its workspace, even if you launch it "
 "from another one or it starts on its own at login, or always visible, on all "
@@ -999,81 +999,98 @@ msgid ""
 "window's menu applies only to that window."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:53
+#: xfspaces/preferences/applications.py:58
 msgid "Only the first window of each application"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:56
+#: xfspaces/preferences/applications.py:61
 msgid "The application's next windows stay where you open them."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:57
+#: xfspaces/preferences/applications.py:62
 msgid "Always visible applications are so with all their windows."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:63
+#: xfspaces/preferences/applications.py:68
 msgid ""
 "All windows of these applications go to their workspace, even those you open "
 "on another one on purpose: it may cause unwanted window behavior."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:78
+#: xfspaces/preferences/applications.py:83
 msgid "Unchecking this option may cause unwanted window behavior"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:80
+#: xfspaces/preferences/applications.py:85
 msgid ""
 "Each new window of the applications in the list will be moved to its "
 "workspace, even those you open on another one on purpose (for example, a "
 "second Firefox window)."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:84
+#: xfspaces/preferences/applications.py:89
 msgid "_Uncheck"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:96
+#: xfspaces/preferences/applications.py:101
 msgid "Open unmanaged applications on the workspace where they were launched"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:99
+#: xfspaces/preferences/applications.py:104
 msgid ""
 "If you launch an application and switch workspaces while it loads, its "
 "window opens on the workspace where you launched it (not the one you are "
 "viewing). The applications in the list below go to their workspace."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:103
+#: xfspaces/preferences/applications.py:108
 msgid ""
 "It does not work with Flatpak applications, nor with a new window of an "
 "application that was already open if you request it from a terminal."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:109
-msgid "Applications assigned to workspaces"
-msgstr ""
-
-#: xfspaces/preferences/applications.py:111
-msgid "None"
+#: xfspaces/preferences/applications.py:118
+msgid ""
+"The window manager brings a window to the current workspace when it asks for "
+"focus (for example, when you click one of its notifications), so an "
+"application can leave its workspace."
 msgstr ""
 
 #: xfspaces/preferences/applications.py:122
+msgid "Switch to its workspace instead"
+msgstr ""
+
+#: xfspaces/preferences/applications.py:125
+msgid ""
+"Changes «When a window raises itself» in Window Manager Tweaks → Focus: you "
+"go to the window's workspace, and the window stays there."
+msgstr ""
+
+#: xfspaces/preferences/applications.py:146
+msgid "Applications assigned to workspaces"
+msgstr ""
+
+#: xfspaces/preferences/applications.py:148
+msgid "None"
+msgstr ""
+
+#: xfspaces/preferences/applications.py:159
 msgid "Always visible"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:139
+#: xfspaces/preferences/applications.py:176
 msgid "Forget"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:165
+#: xfspaces/preferences/applications.py:202
 msgid "Add"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:166
+#: xfspaces/preferences/applications.py:203
 msgid "Any title"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:168
+#: xfspaces/preferences/applications.py:205
 msgid ""
 "Only the windows whose title contains this text (upper or lower case does "
 "not matter), for example a web application that the browser opens with its "
@@ -1082,11 +1099,11 @@ msgid ""
 "often changes while it loads."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:173
+#: xfspaces/preferences/applications.py:210
 msgid "Open application:"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:177
+#: xfspaces/preferences/applications.py:214
 msgid "With the title:"
 msgstr ""
 

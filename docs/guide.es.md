@@ -181,6 +181,7 @@ Si un nombre no cabe (en un panel vertical, con ancho fijo, en una miniatura), s
 - **Al iniciar sesión:** si una aplicación se abrió antes que el daemon, igual se lleva a su workspace si su proceso arrancó hace menos de un minuto. Así, reiniciar el daemon no mueve las ventanas que ya tenías.
 - **Por título:** una regla con título vale para las ventanas de la aplicación cuyo título contiene ese texto (da igual si en mayúsculas o minúsculas), y va antes que la regla de toda la aplicación. El título suele cambiar después de abrirse la ventana (un navegador lo pone al cargar la página), así que se sigue mirando durante 15 segundos: si en ese rato pasa a cumplirla, la ventana va al workspace de esa regla. La aplicación también se puede dar por la instancia de su clase: las apps web de Chromium tienen una propia (`crx_…`).
 - El workspace que estás viendo no cambia.
+- **Cuando una aplicación pide el foco:** por omisión, xfwm4 trae la ventana al workspace donde estás (*Ajustes del gestor de ventanas → Foco → Cuando una ventana aparece en primer plano*). Una aplicación que pide el foco al terminar de cargar (VS Code recién encendido el equipo, por ejemplo) se devuelve a su workspace si ocurre en los primeros 20 segundos; más tarde (por ejemplo, al hacer clic en una de sus notificaciones) queda en el tuyo. *Propiedades → Aplicaciones* avisa de esto, con un botón que cambia esa opción para que vayas tú al workspace de la aplicación.
 
 Geany está asignado a WORK; lanzado desde SOCIAL, se abre en WORK:
 
@@ -511,6 +512,7 @@ No modifica xfwm4, xfdesktop ni ningún archivo del sistema. La configuración e
 - **El workspace y "siempre visible" se eligen por aplicación, o por título de ventana.** Si Firefox está como siempre visible, todas sus ventanas nuevas se abren fijas, salvo las que cumplen una regla con título.
 - **Las aplicaciones se reconocen por su clase X11**, y las ventanas que la comparten (por ejemplo, varias apps web de un mismo navegador) se distinguen por su título. Un título que cambia más de 15 segundos después de abrirse la ventana no se ve.
 - **Abrir donde se lanzó necesita saber cuándo se lanzó la aplicación.** Si una aplicación que ya estaba abierta abre una ventana nueva sin identificador de inicio y no la lanzaste desde el panel, un menú o un lanzador (por ejemplo, desde una terminal), no se sabe y la ventana queda donde se abra. En Flatpak, el proceso que informa la ventana no es el real.
+- **Con xfwm4 trayendo las ventanas al workspace actual** (su opción por omisión), una aplicación que pide el foco más de 20 segundos después de abrirse sale de su workspace. Ver [Workspace de cada aplicación](#workspace-de-cada-aplicación).
 - **Solo ventanas normales.** Los diálogos, el panel y el escritorio no se tocan.
 - **Un servicio que cambie el fondo de un solo workspace** se toma como un cambio deliberado y se respeta siempre.
 - **Los íconos se reparten moviendo archivos reales.** Un programa que guarde una ruta a un archivo del escritorio (por ejemplo, "documentos recientes") no lo encontrará mientras estés en otro workspace.

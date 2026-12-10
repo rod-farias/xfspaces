@@ -182,6 +182,7 @@ If a name does not fit (on a vertical panel, with a fixed width, in a miniature)
 - **At login:** if an application opened before the daemon, it is still moved to its workspace if its process started less than a minute ago. That way, restarting the daemon does not move the windows you already had.
 - **By title:** a rule with a title applies to the application's windows whose title contains that text (upper or lower case does not matter), and comes before the rule of the whole application. The title often changes after the window opens (a browser sets it when the page loads), so it is watched for 15 seconds: if it starts to match during that time, the window goes to that rule's workspace. The application can also be given by the instance of its class: Chromium web apps have their own (`crx_…`).
 - The workspace you are viewing does not change.
+- **When an application asks for focus:** by default, xfwm4 brings the window to the workspace you are on (*Window Manager Tweaks → Focus → When a window raises itself*). An application that asks for focus when it finishes loading (VS Code right after booting, for example) is returned to its workspace if this happens in the first 20 seconds; later (for example, when you click one of its notifications) it stays on yours. *Properties → Applications* warns about this, with a button that changes the option to *Switch to window's workspace*: you go to the application's workspace instead.
 
 Geany is assigned to WORK; launched from SOCIAL, it opens on WORK:
 
@@ -512,6 +513,7 @@ It does not modify xfwm4, xfdesktop or any system file. The settings are in `~/.
 - **The workspace and "always visible" are chosen per application, or per window title.** If Firefox is set as always visible, all its new windows open stuck, except those that match a rule with a title.
 - **Applications are recognized by their X11 class**, and windows that share it (for example, several web apps of the same browser) are told apart by their title. A title that changes more than 15 seconds after the window opens is not seen.
 - **Open where launched needs to know when the application was launched.** If an application that was already open opens a new window without a startup ID and you did not launch it from the panel, a menu or a launcher (for example, from a terminal), it cannot be known and the window stays where it opens. In Flatpak, the process that reports the window is not the real one.
+- **With xfwm4 bringing windows to the current workspace** (its default), an application that asks for focus more than 20 seconds after opening leaves its workspace. See [Application workspaces](#application-workspaces).
 - **Only normal windows.** Dialogs, the panel and the desktop are not touched.
 - **A service that changes the wallpaper of a single workspace** is taken as a deliberate change and always respected.
 - **Icons are split by moving real files.** A program that stores a path to a desktop file (for example, "recent documents") will not find it while you are on another workspace.

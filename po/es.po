@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.9.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 08:46-0300\n"
+"POT-Creation-Date: 2026-12-10 09:11-0300\n"
 "PO-Revision-Date: 2026-12-05 16:00-0300\n"
 "Last-Translator: xfspaces\n"
 "Language-Team: Spanish\n"
@@ -987,7 +987,7 @@ msgstr ""
 "atajos como \"ir al workspace 3\" llevan después al que quede tercero."
 
 #: xfspaces/menu.py:118 xfspaces/menu.py:145
-#: xfspaces/preferences/applications.py:83
+#: xfspaces/preferences/applications.py:88
 #: xfspaces/preferences/savedlist.py:183 xfspaces/preferences/shortcuts.py:25
 #: xfspaces/preferences/wslist.py:364 xfspaces/preferences/wslist.py:386
 msgid "_Cancel"
@@ -1187,15 +1187,15 @@ msgstr "Al entrar"
 msgid "On leaving"
 msgstr "Al salir"
 
-#: xfspaces/preferences/applications.py:32
+#: xfspaces/preferences/applications.py:36
 msgid "Applications"
 msgstr "Aplicaciones"
 
-#: xfspaces/preferences/applications.py:38
+#: xfspaces/preferences/applications.py:43
 msgid "Open applications on specific workspaces"
 msgstr "Abrir las aplicaciones en workspaces específicos"
 
-#: xfspaces/preferences/applications.py:40
+#: xfspaces/preferences/applications.py:45
 msgid ""
 "Each application in the list opens on its workspace, even if you launch it "
 "from another one or it starts on its own at login, or always visible, on all "
@@ -1209,19 +1209,19 @@ msgstr ""
 "del selector (vista de íconos). Marcar «Siempre en el espacio de trabajo "
 "visible» en el menú de una ventana vale solo para esa ventana."
 
-#: xfspaces/preferences/applications.py:53
+#: xfspaces/preferences/applications.py:58
 msgid "Only the first window of each application"
 msgstr "Solo la primera ventana de cada aplicación"
 
-#: xfspaces/preferences/applications.py:56
+#: xfspaces/preferences/applications.py:61
 msgid "The application's next windows stay where you open them."
 msgstr "Las ventanas siguientes de la aplicación quedan donde las abras."
 
-#: xfspaces/preferences/applications.py:57
+#: xfspaces/preferences/applications.py:62
 msgid "Always visible applications are so with all their windows."
 msgstr "Las aplicaciones siempre visibles lo son con todas sus ventanas."
 
-#: xfspaces/preferences/applications.py:63
+#: xfspaces/preferences/applications.py:68
 msgid ""
 "All windows of these applications go to their workspace, even those you open "
 "on another one on purpose: it may cause unwanted window behavior."
@@ -1230,13 +1230,13 @@ msgstr ""
 "abras a propósito en otro: puede provocar comportamientos indeseados en las "
 "ventanas."
 
-#: xfspaces/preferences/applications.py:78
+#: xfspaces/preferences/applications.py:83
 msgid "Unchecking this option may cause unwanted window behavior"
 msgstr ""
 "Desmarcar esta opción puede provocar comportamientos indeseados en las "
 "ventanas"
 
-#: xfspaces/preferences/applications.py:80
+#: xfspaces/preferences/applications.py:85
 msgid ""
 "Each new window of the applications in the list will be moved to its "
 "workspace, even those you open on another one on purpose (for example, a "
@@ -1246,16 +1246,16 @@ msgstr ""
 "también las que abras a propósito en otro (por ejemplo, una segunda ventana "
 "de Firefox)."
 
-#: xfspaces/preferences/applications.py:84
+#: xfspaces/preferences/applications.py:89
 msgid "_Uncheck"
 msgstr "_Desmarcar"
 
-#: xfspaces/preferences/applications.py:96
+#: xfspaces/preferences/applications.py:101
 msgid "Open unmanaged applications on the workspace where they were launched"
 msgstr ""
 "Abrir las aplicaciones no administradas en el workspace donde se lanzaron"
 
-#: xfspaces/preferences/applications.py:99
+#: xfspaces/preferences/applications.py:104
 msgid ""
 "If you launch an application and switch workspaces while it loads, its "
 "window opens on the workspace where you launched it (not the one you are "
@@ -1265,7 +1265,7 @@ msgstr ""
 "ventana se abre en el workspace donde la lanzaste (no en el que estás "
 "viendo). Las aplicaciones de la lista de abajo van a su workspace."
 
-#: xfspaces/preferences/applications.py:103
+#: xfspaces/preferences/applications.py:108
 msgid ""
 "It does not work with Flatpak applications, nor with a new window of an "
 "application that was already open if you request it from a terminal."
@@ -1273,31 +1273,53 @@ msgstr ""
 "No funciona con aplicaciones Flatpak, ni con una ventana nueva de una "
 "aplicación que ya estaba abierta si la pides desde una terminal."
 
-#: xfspaces/preferences/applications.py:109
+#: xfspaces/preferences/applications.py:118
+msgid ""
+"The window manager brings a window to the current workspace when it asks for "
+"focus (for example, when you click one of its notifications), so an "
+"application can leave its workspace."
+msgstr ""
+"El gestor de ventanas trae una ventana al workspace actual cuando pide el "
+"foco (por ejemplo, al hacer clic en una de sus notificaciones): así una "
+"aplicación puede salir de su workspace."
+
+#: xfspaces/preferences/applications.py:122
+msgid "Switch to its workspace instead"
+msgstr "Ir a su workspace"
+
+#: xfspaces/preferences/applications.py:125
+msgid ""
+"Changes «When a window raises itself» in Window Manager Tweaks → Focus: you "
+"go to the window's workspace, and the window stays there."
+msgstr ""
+"Cambia «Cuando una ventana aparece en primer plano» en Ajustes del gestor de "
+"ventanas → Foco: vas al workspace de la ventana, y la ventana se queda ahí."
+
+#: xfspaces/preferences/applications.py:146
 msgid "Applications assigned to workspaces"
 msgstr "Aplicaciones asignadas a workspaces"
 
-#: xfspaces/preferences/applications.py:111
+#: xfspaces/preferences/applications.py:148
 msgid "None"
 msgstr "Ninguna"
 
-#: xfspaces/preferences/applications.py:122
+#: xfspaces/preferences/applications.py:159
 msgid "Always visible"
 msgstr "Siempre visible"
 
-#: xfspaces/preferences/applications.py:139
+#: xfspaces/preferences/applications.py:176
 msgid "Forget"
 msgstr "Olvidar"
 
-#: xfspaces/preferences/applications.py:165
+#: xfspaces/preferences/applications.py:202
 msgid "Add"
 msgstr "Agregar"
 
-#: xfspaces/preferences/applications.py:166
+#: xfspaces/preferences/applications.py:203
 msgid "Any title"
 msgstr "Cualquier título"
 
-#: xfspaces/preferences/applications.py:168
+#: xfspaces/preferences/applications.py:205
 msgid ""
 "Only the windows whose title contains this text (upper or lower case does "
 "not matter), for example a web application that the browser opens with its "
@@ -1311,11 +1333,11 @@ msgstr ""
 "El título se sigue mirando unos segundos después de abrirse la ventana, "
 "porque suele cambiar mientras carga."
 
-#: xfspaces/preferences/applications.py:173
+#: xfspaces/preferences/applications.py:210
 msgid "Open application:"
 msgstr "Aplicación abierta:"
 
-#: xfspaces/preferences/applications.py:177
+#: xfspaces/preferences/applications.py:214
 msgid "With the title:"
 msgstr "Con el título:"
 
