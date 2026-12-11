@@ -167,6 +167,10 @@ def run_tray():
         ind.set_icon_full(ICON_ACTIVE if active else ICON_PAUSED, text)
         ind.set_title(text)
         menu, pause = build_menu()
+        # set_menu() revisa si el destino del clic del medio sigue en el menú,
+        # y ese destino aún es el «Pausar» del menú anterior, que puede estar
+        # destruido (un Gtk-CRITICAL en cada cambio de workspace): se suelta antes
+        ind.set_secondary_activate_target(None)
         ind.set_menu(menu)
         ind.set_secondary_activate_target(pause)        # el clic del medio
         old, state["menu"] = state["menu"], menu

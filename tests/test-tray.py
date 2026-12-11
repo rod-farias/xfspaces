@@ -166,8 +166,8 @@ try:
     check("en pausa, el ícono de pausa", prop(item, "IconName") == "xfspaces-paused-symbolic")
     _path, items = menu_items(item)
     labels = [text for _i, text, _s in items]
-    check("el menú dice que está en pausa y ofrece reanudar",
-          "xfspaces: paused" in labels and "Resume" in labels)
+    check("el ícono dice que está en pausa y el menú ofrece reanudar",
+          prop(item, "Title") == "xfspaces: paused" and "Resume xfspaces" in labels)
     check("los títulos del menú van sin marcado", not any("<b>" in t for t in labels))
 
     print("== Otro proceso")
@@ -177,13 +177,13 @@ try:
           r.returncode == 0 and tray_pid() == first)
 
     print("== El daemon")
-    click(item, "Resume")
+    click(item, "Resume xfspaces")
     check("Reanudar en el menú inicia el daemon",
           wait(lambda: xf("status").returncode == 0, 8) is not None)
     check("el ícono pasa a activo",
           wait(lambda: prop(item, "IconName") == "xfspaces-symbolic") is not None)
     check("el menú ofrece pausar",
-          wait(lambda: "Pause" in [t for _i, t, _s in menu_items(item)[1]]) is not None)
+          wait(lambda: "Pause xfspaces" in [t for _i, t, _s in menu_items(item)[1]]) is not None)
     call(item[0], item[1], "org.kde.StatusNotifierItem", "SecondaryActivate",
          GLib.Variant("(ii)", (0, 0)))
     check("el clic del medio pausa",
@@ -196,8 +196,7 @@ try:
 
     def assign_checked():
         items = menu_items(item)[1]
-        i = [t for _i, t, _s in items].index("Application workspaces")
-        return items[i + 1][2] == 1
+        return any(t == "Application workspaces" and state == 1 for _i, t, state in items)
     check("el menú se rearma al cambiar la configuración", wait(assign_checked) is not None)
 
     print("== Desactivar")
@@ -208,6 +207,20 @@ try:
     check("borra su entrada de Autoarranque", not os.path.exists(AUTOSTART))
     check("deja de estar en la bandeja", wait(lambda: our_item() is None) is not None)
     check("borra su archivo de PID", not os.path.exists(TRAY_PID))
+
+    print("== Rearmar el menú sin avisos de GTK")
+    # la opción, sin "tray on" (que abriría otro): va este, con su salida
+    data = dict(json.load(open(os.path.join(CFG, "features.json"))), tray=True)
+    json.dump(data, open(os.path.join(CFG, "features.json"), "w"))
+    tray = subprocess.Popen([sys.executable, PROG, "tray"], env=ENV, stdout=subprocess.DEVNULL,
+                            stderr=subprocess.PIPE, text=True)
+    wait(lambda: tray_pid() and our_item())
+    for n in range(3):                      # cada cambio en la configuración rearma el menú
+        json.dump(dict(data, assign=bool(n % 2)), open(os.path.join(CFG, "features.json"), "w"))
+        time.sleep(1)
+    tray.send_signal(signal.SIGTERM)
+    err = tray.communicate(timeout=10)[1]
+    check("rearmar el menú no deja Gtk-CRITICAL", "CRITICAL" not in err)
 
     print("== Desactivar desde features.json")
     xf("tray", "on")
