@@ -4,6 +4,10 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+## [0.10] - 2026-12-10
+
+Applications stay on their workspace even when the window manager or the application itself moves the new window: Firefox restoring its session, or VS Code asking for focus after loading. *Properties → Applications* warns about the window manager setting that lets applications leave their workspace. Also fixes a GTK warning the status tray icon wrote on every workspace switch.
+
 ### Added
 
 - *Properties → Applications* warns when xfwm4 brings windows to the current workspace when they ask for focus (its default): an application can leave its workspace that way, for example when you click one of its notifications. A button changes that option so you go to the window's workspace instead.
@@ -171,7 +175,8 @@ First version.
 - English interface translated with gettext; Spanish translation included.
 - `install.sh` installs the program, the translations, the Autostart entry and the panel plugin, and migrates `sticky-windows` installations.
 
-[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.10...HEAD
+[0.10]: https://github.com/rod-farias/xfspaces/compare/v0.9.1...v0.10
 [0.9.1]: https://github.com/rod-farias/xfspaces/compare/v0.9...v0.9.1
 [0.9]: https://github.com/rod-farias/xfspaces/compare/v0.8...v0.9
 [0.8]: https://github.com/rod-farias/xfspaces/compare/v0.7...v0.8
