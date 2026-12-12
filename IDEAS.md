@@ -2,14 +2,6 @@
 
 Ideas para xfspaces que todavía no se empiezan. Ninguna está decidida: aquí queda qué serían, qué parte ya existe y qué habría que resolver. Las que se descartaron están al final, con el motivo.
 
-## Mejoras pequeñas, sin nada nuevo que configurar
-
-Funcionan solas o no se notan hasta que hacen falta. Ninguna agrega opciones a Propiedades.
-
-- **Clic del medio en el ícono de una ventana para cerrarla**, como en las pestañas del navegador (vista de íconos). Un clic sin querer podría cerrar algo, aunque la aplicación aún pregunta si hay cambios sin guardar.
-- **Deshacer al quitar un workspace.** Una notificación con *Deshacer*, durante unos segundos, le devuelve su nombre, fondo, íconos, aplicaciones y acciones. Hay que guardar todo lo que cambia al renumerar.
-- **Autocompletar con Tab** en bash: los comandos y los nombres de los workspaces, aplicaciones y guardados.
-
 ## A futuro: preparación para Wayland con libxfce4windowing en vez de libwnck
 
 xfspaces depende de X11: usa libwnck para ventanas y workspaces, lee y cambia los ajustes de xfwm4 con xfconf, y usa propiedades de X como `_NET_WM_PID` y `_NET_STARTUP_ID`. En una sesión Wayland nada de eso funciona.
@@ -41,3 +33,5 @@ Ya hay un paquete .deb (`debian/`, `tools/build-deb.sh`), que se publica en un R
 - **Guardar y restaurar todos los workspaces** al cerrar e iniciar sesión. Tiene los mismos choques que las plantillas, y además con la sesión de XFCE y las aplicaciones que se abren solas al iniciar, que también abrirían las suyas.
 - **Actividades, como en KDE** (conjuntos de workspaces entre los que se cambia de una vez). Dependía de la anterior, y habría que explicar qué pasa con las ventanas abiertas de la actividad que se deja.
 - **Workspaces ocultos**, como el *scratchpad* de i3. Es otro concepto que aprender, y los workspaces automáticos, la renumeración y los atajos de XFCE tendrían que tratarlo aparte.
+- **Clic del medio en el ícono de una ventana para cerrarla**, como en las pestañas del navegador. Un clic sin querer podría cerrar algo.
+- **Autocompletar con Tab** en bash: casi todo se usa desde el panel, los menús y Propiedades.

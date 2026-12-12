@@ -379,9 +379,15 @@ Qué pasa al quitar uno:
 
 - **Sus ventanas y sus íconos del escritorio** pasan al workspace anterior (al siguiente, si es el primero), y vas a él si estabas en el quitado.
 - **Los workspaces que siguen suben un lugar** con todo lo que xfspaces y XFCE guardan por número: sus ventanas, nombres, fondos, íconos del escritorio, aplicaciones asignadas, acciones y fondos fijos o intercalados. Con los workspaces automáticos, si era uno fijo, queda uno fijo menos.
-- **Su propio nombre, fondo y acciones se pierden.** Las aplicaciones asignadas a él abren ahora en el que recibió sus ventanas.
+- **Su propio nombre, fondo y acciones se borran.** Las aplicaciones asignadas a él abren ahora en el que recibió sus ventanas.
 - **Los atajos van por número:** "ir al workspace 3" lleva después al que quede tercero.
 - xfspaces se pausa un momento mientras lo hace (para que nada reaccione a los cambios a medias) y vuelve a arrancar. Si se corta a la mitad (se cierra la sesión, se apaga el computador), se termina la próxima vez que arranque xfspaces: el plan queda en `~/.local/state/xfspaces/renumber.json`.
+
+**Para deshacerlo**, elige *Deshacer* en la notificación que aparece unos segundos después de quitarlo, o ejecuta `xfspaces remove --undo`. El workspace vuelve a su lugar con su nombre, fondo, acciones, ventanas, íconos del escritorio y aplicaciones, y vuelves a él si estabas ahí.
+
+- Solo se puede recuperar el último que quitaste, hasta que cierres la sesión o agregues, quites o cambies de lugar otro con xfspaces.
+- Lo que cambiaste mientras tanto queda como está: una ventana que moviste a otra parte, o una aplicación que asignaste a otro workspace.
+- Si los dos workspaces tenían un ícono del escritorio con el mismo nombre, uno cambia de nombre al juntarlos, y puede quedar con el nuevo ("notas (2).txt").
 
 **Agregar un workspace en el medio** funciona igual: *Agregar un workspace después de este* en el menú de xfspaces, *Agregar un workspace después de «NOMBRE»* con clic derecho sobre uno en el selector, `xfspaces insert` (después del actual) o `xfspaces insert WS`. El workspace nuevo queda vacío y se llama con su número; los que siguen bajan un lugar con todo lo suyo. Con los workspaces automáticos, si se agrega entre los fijos o justo después del último, queda uno fijo más.
 
@@ -502,6 +508,7 @@ xfspaces saved forget NOMBRE             olvida uno
 xfspaces restore NOMBRE [--here] [--keep]  vuelve a abrir sus aplicaciones en un workspace vacío
 
 xfspaces remove [WS]                     quita un workspace (el actual) de cualquier lugar de la lista
+xfspaces remove --undo                   devuelve el último que quitaste, con todo lo suyo
 xfspaces insert [WS]                     agrega un workspace vacío después de uno (el actual)
 xfspaces reorder WS POSICIÓN             lleva un workspace a otro lugar (también arrastrándolo en el selector)
 

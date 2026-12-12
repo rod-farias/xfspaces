@@ -6,7 +6,8 @@ un canal xfconf de prueba, íconos en carpetas falsas y archivos de
 configuración aislados, y quita B: sus ventanas y sus íconos van a A, C pasa
 a su lugar, y cada dato numerado se corre. Tus workspaces (los de antes) no
 se tocan. El cambio se corta a propósito a la mitad y lo retoma el daemon
-aislado al arrancar. Tu daemon (si está corriendo) se pausa durante la
+aislado al arrancar. Después quita y deshace (xfspaces remove --undo) desde
+varios lugares: todo vuelve a como estaba. Tu daemon (si está corriendo) se pausa durante la
 prueba y se vuelve a iniciar al final, que deja la cantidad de workspaces,
 sus nombres y el workspace activo como estaban.
 Uso: test-remove.py carpeta-de-trabajo
@@ -110,6 +111,69 @@ def test_window(title, ws):
     w.move_to_workspace(screen.get_workspace(ws))
     pump(0.3)
     return win, w
+
+
+def prepare(owner):
+    """Los tres workspaces de prueba con lo suyo, y un nombre repetido entre los
+    íconos de A, B y C; owner: dónde estás (y de quién es el escritorio)."""
+    if count() != S + 3:
+        screen.change_workspace_count(S + 3)
+        pump(1.0)
+    set_names(start_names[:S] + ["rA", "rB", "rC"])
+    for w, n in ((wA, A), (wB, B), (wC, C)):
+        w.move_to_workspace(screen.get_workspace(n))
+    mon = "/backdrop/screen0/monitorTEST"
+    xf(CHANNEL, "-p", "/", "-R", "-r")
+    for n in (A, B, C):
+        xf(CHANNEL, "-p", f"{mon}/workspace{n}/last-image", "-n", "-t", "string", "-s", f"/{n}")
+    xf(CHANNEL, "-p", f"{mon}/workspace{B}/image-style", "-n", "-t", "int", "-s", "5")
+    for d in (STORE, DESK):
+        shutil.rmtree(d)
+        os.makedirs(d)
+    for n in (A, B, C):
+        folder = DESK if n == owner else os.path.join(STORE, str(n + 1))
+        os.makedirs(folder, exist_ok=True)
+        for name in ("same.txt", f"only{n}.txt"):
+            with open(os.path.join(folder, name), "w") as f:
+                f.write(str(n))
+    write(os.path.join(STORE, "state.json"), {"owner": owner, "moving": None, "held": {}})
+    write(os.path.join(CFG, "assign.json"),
+          {f"app{n}": {"name": "X", "workspace": n} for n in (A, B, C)})
+    write(os.path.join(CFG, "actions.json"),
+          {"workspaces": {str(B): {"dnd": True}, str(C): {"enter": "x"}}})
+    write(os.path.join(CFG, "wallpaper.json"),
+          {"mode": "per-workspace", "fixed": [B, C], "interleave": [B]})
+    write(os.path.join(CFG, "auto.json"), {"fixed": C})
+    go(owner)
+    pump(0.5)
+
+
+def snapshot():
+    """Todo lo que es de cada workspace. De los íconos, de quién es cada archivo
+    (por su contenido) y no su nombre: los repetidos del vecino pueden quedar
+    con otro."""
+    state = read(os.path.join(STORE, "state.json"))
+    icons = {}
+    for n in range(S + 4):
+        folder = os.path.join(STORE, str(n + 1))
+        for path in [os.path.join(folder, f) for f in
+                     (os.listdir(folder) if os.path.isdir(folder) else [])]:
+            with open(path) as f:
+                icons.setdefault(n, []).append(f.read())
+    for name in os.listdir(DESK):
+        with open(os.path.join(DESK, name)) as f:
+            icons.setdefault(state["held"].get(name, state["owner"]), []).append(f.read())
+    return {"las ventanas": [where(w) for w in (wA, wB, wC)], "los nombres": names()[:S + 3],
+            "los fondos": sorted(xf(CHANNEL, "-l", "-v").splitlines()),
+            "los íconos": {n: sorted(v) for n, v in sorted(icons.items())},
+            "dónde estás": active(),
+            **{name: read(os.path.join(CFG, name))
+               for name in ("assign.json", "actions.json", "wallpaper.json", "auto.json")}}
+
+
+def write(path, data):
+    with open(path, "w") as f:
+        json.dump(data, f)
 
 
 def read(path):
@@ -232,6 +296,30 @@ try:
     check("los fondos fijos", read(os.path.join(CFG, "wallpaper.json"))["fixed"] == [B])
     check("la cantidad de fijos baja si se quita uno fijo",
           read(os.path.join(CFG, "auto.json"))["fixed"] == C - 1)
+
+    # quitar y deshacer: todo vuelve a como estaba
+    undo_file = os.path.join(WORK, "x-removed.json")
+    check("lo retomado no se puede deshacer", not os.path.exists(undo_file))
+    r = subprocess.run([sys.executable, PROG, "remove", "--undo"], capture_output=True,
+                       text=True, env=env, timeout=30)
+    check("sin nada que deshacer, falla y lo dice", r.returncode == 1 and "no removed" in r.stderr,
+          r.stderr)
+    for removed, owner in ((B, B), (B, A), (B, C), (C, C), (B, 0)):
+        prepare(owner)
+        before = snapshot()
+        r = subprocess.run([sys.executable, PROG, "remove", str(removed + 1)], capture_output=True,
+                           text=True, env=env, timeout=30)
+        pump(0.5)
+        check(f"quitar {removed - S} estando en {owner - S}: se anota", count() == S + 2
+              and os.path.exists(undo_file), r.stderr)
+        r = subprocess.run([sys.executable, PROG, "remove", "--undo"], capture_output=True,
+                           text=True, env=env, timeout=30)
+        pump(0.8)
+        after = snapshot()
+        for key, value in before.items():
+            check(f"  al deshacer vuelve: {key}", after[key] == value, f"{value} -> {after[key]}")
+        check("  y no se puede deshacer dos veces", not os.path.exists(undo_file), r.stderr)
+
     r = subprocess.run([sys.executable, PROG, "remove", "99"], capture_output=True, text=True,
                        env=env, timeout=30)
     check("quitar uno que no existe falla y lo dice", r.returncode == 1 and "Unknown" in r.stderr,

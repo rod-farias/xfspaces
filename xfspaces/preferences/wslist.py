@@ -359,8 +359,9 @@ class WorkspaceList:
         ask.format_secondary_text(_(
             "Its windows and desktop icons go to «{neighbor}». The workspaces after it move "
             "up one place, with their names, wallpapers, icons, applications and actions; "
-            "its own name, wallpaper and actions are lost. Shortcuts like \"go to workspace "
-            "3\" then go to the one that is third.").format(neighbor=neighbor))
+            "its own name, wallpaper and actions are removed. Shortcuts like \"go to "
+            "workspace 3\" then go to the one that is third. You can undo it right after.").format(
+                neighbor=neighbor))
         ask.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
         ask.add_button(_("_Remove"), Gtk.ResponseType.OK)
         ask.set_default_response(Gtk.ResponseType.CANCEL)

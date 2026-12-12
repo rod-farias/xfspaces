@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.10.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 19:47-0300\n"
+"POT-Creation-Date: 2026-12-12 20:33-0300\n"
 "PO-Revision-Date: 2026-12-05 16:00-0300\n"
 "Last-Translator: xfspaces\n"
 "Language-Team: Spanish\n"
@@ -160,8 +160,8 @@ msgstr "Fondos por workspace: {mode}"
 msgid "Per-workspace desktop icons: {state}"
 msgstr "Íconos por workspace: {state}"
 
-#: xfspaces/commands/daemon.py:61 xfspaces/commands/workspaces.py:241
-#: xfspaces/commands/workspaces.py:255 xfspaces/describe.py:107
+#: xfspaces/commands/daemon.py:61 xfspaces/commands/workspaces.py:280
+#: xfspaces/commands/workspaces.py:294 xfspaces/describe.py:107
 #, python-brace-format
 msgid "Automatic workspaces: {state}"
 msgstr "Workspaces automáticos: {state}"
@@ -171,7 +171,7 @@ msgstr "Workspaces automáticos: {state}"
 msgid "Remember the active window: {state}"
 msgstr "Recordar la ventana activa: {state}"
 
-#: xfspaces/commands/daemon.py:64 xfspaces/commands/workspaces.py:264
+#: xfspaces/commands/daemon.py:64 xfspaces/commands/workspaces.py:303
 #: xfspaces/describe.py:110
 #, python-brace-format
 msgid "Workspace actions: {state}"
@@ -521,7 +521,7 @@ msgstr "'{mode}' no lleva workspaces."
 msgid "Interleaving needs at least two workspaces."
 msgstr "Para intercalar hacen falta al menos dos workspaces."
 
-#: xfspaces/commands/features.py:136 xfspaces/icons.py:322
+#: xfspaces/commands/features.py:136 xfspaces/icons.py:327
 msgid "Warning: the daemon is not running (xfspaces start)."
 msgstr "Aviso: el daemon no está corriendo (xfspaces start)."
 
@@ -734,6 +734,9 @@ msgid ""
 "its\n"
 "                                              windows go to the one before "
 "it\n"
+"    xfspaces remove --undo                    bring back the last one "
+"removed, with\n"
+"                                              all that was its own\n"
 "    xfspaces insert [WS]                      add a workspace after the "
 "current one\n"
 "                                              (or WS), with what is after it "
@@ -932,6 +935,9 @@ msgstr ""
 "                                              cualquier lugar de la lista: "
 "sus\n"
 "                                              ventanas van al anterior\n"
+"    xfspaces remove --undo                    devuelve el último que "
+"quitaste, con\n"
+"                                              todo lo suyo\n"
 "    xfspaces insert [WS]                      agrega un workspace después "
 "del actual\n"
 "                                              (o de WS), con lo de después "
@@ -998,72 +1004,86 @@ msgstr ""
 "\n"
 "WS es el nombre de un workspace (p. ej. CASA) o su número contando desde 1.\n"
 
-#: xfspaces/commands/workspaces.py:40
+#: xfspaces/commands/workspaces.py:41
 #, python-brace-format
 msgid "xfspaces back: {keys}"
 msgstr "xfspaces back: {keys}"
 
-#: xfspaces/commands/workspaces.py:44
+#: xfspaces/commands/workspaces.py:45
 msgid "xfspaces is paused: the previous workspace is only known while it runs."
 msgstr ""
 "xfspaces está en pausa: el workspace anterior solo se conoce mientras "
 "funciona."
 
-#: xfspaces/commands/workspaces.py:49
+#: xfspaces/commands/workspaces.py:50
 msgid "There is no previous workspace yet."
 msgstr "Todavía no hay un workspace anterior."
 
-#: xfspaces/commands/workspaces.py:56
+#: xfspaces/commands/workspaces.py:57
 msgid "The previous workspace no longer exists."
 msgstr "El workspace anterior ya no existe."
 
-#: xfspaces/commands/workspaces.py:100
+#: xfspaces/commands/workspaces.py:101
 msgid "There is no active window."
 msgstr "No hay una ventana activa."
 
-#: xfspaces/commands/workspaces.py:116
+#: xfspaces/commands/workspaces.py:117
 #, python-brace-format
 msgid "xfspaces urgent: {keys}"
 msgstr "xfspaces urgent: {keys}"
 
-#: xfspaces/commands/workspaces.py:126
+#: xfspaces/commands/workspaces.py:127
 msgid "No window needs attention."
 msgstr "Ninguna ventana pide atención."
 
-#: xfspaces/commands/workspaces.py:153 xfspaces/saved.py:62
+#: xfspaces/commands/workspaces.py:154 xfspaces/saved.py:62
 msgid "Could not add a workspace."
 msgstr "No se pudo agregar un workspace."
 
-#: xfspaces/commands/workspaces.py:180
+#: xfspaces/commands/workspaces.py:186
 msgid "The only workspace cannot be removed."
 msgstr "No se puede quitar el único workspace."
 
-#: xfspaces/commands/workspaces.py:186
+#: xfspaces/commands/workspaces.py:193
 #, python-brace-format
 msgid "Removed «{name}»; its windows went to «{neighbor}»."
 msgstr "Se quitó «{name}»; sus ventanas pasaron a «{neighbor}»."
 
-#: xfspaces/commands/workspaces.py:209
+#: xfspaces/commands/workspaces.py:196
+#, python-brace-format
+msgid "To undo it: {command}"
+msgstr "Para deshacerlo: {command}"
+
+#: xfspaces/commands/workspaces.py:208
+msgid "There is no removed workspace to bring back."
+msgstr "No hay ningún workspace quitado que devolver."
+
+#: xfspaces/commands/workspaces.py:215
+#, python-brace-format
+msgid "«{name}» is back, as workspace {n}."
+msgstr "«{name}» volvió, como workspace {n}."
+
+#: xfspaces/commands/workspaces.py:248
 #, python-brace-format
 msgid "Added workspace {n} after «{name}»."
 msgstr "Se agregó el workspace {n} después de «{name}»."
 
-#: xfspaces/commands/workspaces.py:227
+#: xfspaces/commands/workspaces.py:266
 #, python-brace-format
 msgid "The position must be a number from 1 to {n}."
 msgstr "La posición tiene que ser un número de 1 a {n}."
 
-#: xfspaces/commands/workspaces.py:234
+#: xfspaces/commands/workspaces.py:273
 #, python-brace-format
 msgid "«{name}» is now workspace {n}."
 msgstr "«{name}» es ahora el workspace {n}."
 
-#: xfspaces/commands/workspaces.py:250
+#: xfspaces/commands/workspaces.py:289
 #, python-brace-format
 msgid "New automatic workspaces are named like {example}."
 msgstr "Los workspaces automáticos nuevos se llaman como {example}."
 
-#: xfspaces/commands/workspaces.py:270
+#: xfspaces/commands/workspaces.py:309
 msgid "(inactive: not a fixed workspace)"
 msgstr "(inactivas: no es un workspace fijo)"
 
@@ -1263,61 +1283,61 @@ msgstr "la carpeta de los workspaces está dentro del escritorio"
 msgid "{store} and {desktop} are on different disks"
 msgstr "{store} y {desktop} están en discos distintos"
 
-#: xfspaces/icons.py:180
+#: xfspaces/icons.py:185
 #, python-brace-format
 msgid "'{name}' already existed in {folder}; it is now '{target}'"
 msgstr "'{name}' ya existía en {folder}; quedó como '{target}'"
 
-#: xfspaces/icons.py:186
+#: xfspaces/icons.py:191
 #, python-brace-format
 msgid "could not move '{name}' to {folder}: {error}"
 msgstr "no se pudo mover '{name}' a {folder}: {error}"
 
-#: xfspaces/icons.py:205
+#: xfspaces/icons.py:210
 #, python-brace-format
 msgid "'{name}' is open; it stays on the desktop for now"
 msgstr "'{name}' está abierto; se queda en el escritorio por ahora"
 
-#: xfspaces/icons.py:226
+#: xfspaces/icons.py:231
 #, python-brace-format
 msgid "resuming an interrupted icon switch (ws{frm} → ws{to})"
 msgstr "retomando un cambio de íconos interrumpido (ws{frm} → ws{to})"
 
-#: xfspaces/icons.py:238
+#: xfspaces/icons.py:243
 #, python-brace-format
 msgid "per-workspace desktop icons: cannot be turned on: {problem}"
 msgstr "íconos por workspace: no se puede activar: {problem}"
 
-#: xfspaces/icons.py:248
+#: xfspaces/icons.py:253
 #, python-brace-format
 msgid "per-workspace desktop icons: the current icons stay on ws{n}"
 msgstr "íconos por workspace: los íconos actuales quedan en ws{n}"
 
-#: xfspaces/icons.py:252
+#: xfspaces/icons.py:257
 msgid "per-workspace desktop icons: on"
 msgstr "íconos por workspace: activado"
 
-#: xfspaces/icons.py:268
+#: xfspaces/icons.py:273
 #, python-brace-format
 msgid "icons: ws{frm} → ws{to} ({out} stored, {inn} brought back, {ms} ms)"
 msgstr "íconos: ws{frm} → ws{to} ({out} guardados, {inn} traídos, {ms} ms)"
 
-#: xfspaces/icons.py:280
+#: xfspaces/icons.py:285
 #, python-brace-format
 msgid "workspace {name} no longer exists; its {n} icons go to the current one"
 msgstr "el workspace {name} ya no existe; sus {n} íconos pasan al actual"
 
-#: xfspaces/icons.py:301
+#: xfspaces/icons.py:306
 #, python-brace-format
 msgid "per-workspace desktop icons: off ({n} icons back on the desktop)"
 msgstr "íconos por workspace: desactivado ({n} íconos de vuelta al escritorio)"
 
-#: xfspaces/icons.py:320
+#: xfspaces/icons.py:325
 #, python-brace-format
 msgid "Cannot turn on: {problem}."
 msgstr "No se puede activar: {problem}."
 
-#: xfspaces/icons.py:332
+#: xfspaces/icons.py:337
 msgid "Warning: the daemon has not finished gathering the icons yet."
 msgstr "Aviso: el daemon todavía no termina de juntar los íconos."
 
@@ -1359,23 +1379,25 @@ msgstr "¿Quitar «{name}»?"
 msgid ""
 "Its windows and desktop icons go to «{neighbor}». The workspaces after it "
 "move up one place, with their names, wallpapers, icons, applications and "
-"actions; its own name, wallpaper and actions are lost. Shortcuts like \"go "
-"to workspace 3\" then go to the one that is third."
+"actions; its own name, wallpaper and actions are removed. Shortcuts like "
+"\"go to workspace 3\" then go to the one that is third. You can undo it "
+"right after."
 msgstr ""
 "Sus ventanas y sus íconos del escritorio pasan a «{neighbor}». Los "
 "workspaces que siguen suben un lugar, con sus nombres, fondos, íconos, "
-"aplicaciones y acciones; su propio nombre, fondo y acciones se pierden. Los "
-"atajos como \"ir al workspace 3\" llevan después al que quede tercero."
+"aplicaciones y acciones; su propio nombre, fondo y acciones se borran. Los "
+"atajos como \"ir al workspace 3\" llevan después al que quede tercero. "
+"Puedes deshacerlo justo después."
 
 #: xfspaces/menu.py:123 xfspaces/menu.py:150
 #: xfspaces/preferences/applications.py:85 xfspaces/preferences/backup.py:32
 #: xfspaces/preferences/backup.py:94 xfspaces/preferences/savedlist.py:183
-#: xfspaces/preferences/shortcuts.py:25 xfspaces/preferences/wslist.py:364
-#: xfspaces/preferences/wslist.py:386
+#: xfspaces/preferences/shortcuts.py:25 xfspaces/preferences/wslist.py:365
+#: xfspaces/preferences/wslist.py:387
 msgid "_Cancel"
 msgstr "_Cancelar"
 
-#: xfspaces/menu.py:124 xfspaces/preferences/wslist.py:365
+#: xfspaces/menu.py:124 xfspaces/preferences/wslist.py:366
 msgid "_Remove"
 msgstr "_Quitar"
 
@@ -1407,7 +1429,7 @@ msgstr ""
 "aplicaciones: no sus documentos ni sus pestañas, salvo que la aplicación los "
 "restaure por su cuenta."
 
-#: xfspaces/menu.py:151 xfspaces/preferences/wslist.py:387
+#: xfspaces/menu.py:151 xfspaces/preferences/wslist.py:388
 msgid "_Save and close"
 msgstr "_Guardar y cerrar"
 
@@ -2737,12 +2759,12 @@ msgstr ""
 "Solo el último fijo puede volverse automático; si está vacío, se quita "
 "cuando sales de él"
 
-#: xfspaces/preferences/wslist.py:379
+#: xfspaces/preferences/wslist.py:380
 #, python-brace-format
 msgid "Save «{name}» and close its windows?"
 msgstr "¿Guardar «{name}» y cerrar sus ventanas?"
 
-#: xfspaces/preferences/wslist.py:382
+#: xfspaces/preferences/wslist.py:383
 msgid ""
 "Its applications are noted so you can open them again later, from the list "
 "of saved workspaces below, the xfspaces menu or with xfspaces restore. Only "
@@ -2754,7 +2776,7 @@ msgstr ""
 "Solo se vuelven a abrir las aplicaciones: no sus documentos ni sus pestañas, "
 "salvo que la aplicación los restaure por su cuenta."
 
-#: xfspaces/renumber.py:245
+#: xfspaces/renumber.py:267
 msgid "resuming an interrupted workspace renumbering"
 msgstr "retomando un cambio de numeración de workspaces que quedó a medias"
 
@@ -2973,6 +2995,20 @@ msgstr "el ícono en la bandeja de estado ya está abierto"
 msgid "Status tray icon: {state}"
 msgstr "Ícono en la bandeja de estado: {state}"
 
+#: xfspaces/undo.py:178
+#, python-brace-format
+msgid "Removed «{name}»"
+msgstr "Se quitó «{name}»"
+
+#: xfspaces/undo.py:179
+#, python-brace-format
+msgid "Its windows went to «{neighbor}»."
+msgstr "Sus ventanas fueron a «{neighbor}»."
+
+#: xfspaces/undo.py:181
+msgid "Undo"
+msgstr "Deshacer"
+
 #: xfspaces/wallpaper.py:64
 msgid "per-workspace wallpapers: off"
 msgstr "fondos por workspace: desactivado"
@@ -3082,13 +3118,14 @@ msgstr "¿Quitar «%s»?"
 msgid ""
 "Its windows and desktop icons go to «%s». The workspaces after it move up "
 "one place, with their names, wallpapers, icons, applications and actions; "
-"its own name, wallpaper and actions are lost. Shortcuts like \"go to "
-"workspace 3\" then go to the one that is third."
+"its own name, wallpaper and actions are removed. Shortcuts like \"go to "
+"workspace 3\" then go to the one that is third. You can undo it right after."
 msgstr ""
 "Sus ventanas y sus íconos del escritorio pasan a «%s». Los workspaces que "
 "siguen suben un lugar, con sus nombres, fondos, íconos, aplicaciones y "
-"acciones; su propio nombre, fondo y acciones se pierden. Los atajos como "
-"\"ir al workspace 3\" llevan después al que quede tercero."
+"acciones; su propio nombre, fondo y acciones se borran. Los atajos como \"ir "
+"al workspace 3\" llevan después al que quede tercero. Puedes deshacerlo "
+"justo después."
 
 #: panel-plugin/menus.c:442
 #, c-format
@@ -3263,6 +3300,460 @@ msgid "Done. Turn it on/off in Session and Startup → Application Autostart."
 msgstr ""
 "Listo. Actívalo/desactívalo en Sesión e inicio → Autoarranque de "
 "aplicaciones."
+
+#~ msgid ""
+#~ "xfspaces: workspace improvements for XFCE.\n"
+#~ "\n"
+#~ "Application workspaces\n"
+#~ "    An application always opens on its workspace, even if you launch it "
+#~ "from\n"
+#~ "    another one or it starts on its own at login (usually only its first\n"
+#~ "    window: the next ones stay where you open them), or always visible, "
+#~ "on\n"
+#~ "    all workspaces (all its windows).\n"
+#~ "\n"
+#~ "Open where launched\n"
+#~ "    If you launch an application and switch workspaces while it loads, "
+#~ "its\n"
+#~ "    window opens on the workspace where you launched it.\n"
+#~ "    If the application moves its new window to another workspace right\n"
+#~ "    away (Firefox restoring its session), it comes back.\n"
+#~ "\n"
+#~ "Per-workspace wallpapers\n"
+#~ "    Wallpaper services (Variety, WallpaperDownloader, scripts...) put the "
+#~ "same\n"
+#~ "    image on every workspace. xfspaces decides where each new wallpaper "
+#~ "is\n"
+#~ "    applied: on some workspaces, in turns, or only on the visible one.\n"
+#~ "\n"
+#~ "Per-workspace desktop icons\n"
+#~ "    Each workspace shows its own files on the desktop. When you switch\n"
+#~ "    workspaces, xfspaces stores the icons of the one you leave and "
+#~ "brings\n"
+#~ "    back those of the other.\n"
+#~ "\n"
+#~ "Automatic workspaces\n"
+#~ "    The \"+\" of the switcher (or xfspaces new) creates a workspace at "
+#~ "the end,\n"
+#~ "    and the empty ones at the end are removed when you leave them.\n"
+#~ "\n"
+#~ "Workspace actions\n"
+#~ "    When you stay on a workspace: do not disturb, a keyboard layout, an "
+#~ "audio\n"
+#~ "    output, pause the music, or your own commands on entering and "
+#~ "leaving.\n"
+#~ "    All but the commands go back to how they were when you leave.\n"
+#~ "\n"
+#~ "Usage:\n"
+#~ "    xfspaces start | stop | toggle | status   control the daemon in this "
+#~ "session\n"
+#~ "    xfspaces doctor                           check what may keep "
+#~ "xfspaces from\n"
+#~ "                                              working, and how to fix it\n"
+#~ "    xfspaces daemon                           run the daemon (Autostart)\n"
+#~ "    xfspaces autostart [on | off]             start xfspaces with the "
+#~ "session or\n"
+#~ "                                              not (the Autostart entry)\n"
+#~ "    xfspaces menu                             show the menu (panel "
+#~ "click)\n"
+#~ "    xfspaces tooltip                          show the status as text "
+#~ "(panel\n"
+#~ "                                              plugin tooltip)\n"
+#~ "    xfspaces tray on | off                    show / hide the xfspaces "
+#~ "icon in the\n"
+#~ "                                              panel's status tray\n"
+#~ "    xfspaces tray                             run that icon (Autostart)\n"
+#~ "    xfspaces preferences                      show the options in a "
+#~ "dialog\n"
+#~ "                                              (panel plugin Properties)\n"
+#~ "    xfspaces back                             go back to the previous "
+#~ "workspace\n"
+#~ "                                              (for a keyboard shortcut)\n"
+#~ "    xfspaces back --bind                      give it a keyboard shortcut "
+#~ "(the\n"
+#~ "                                              first free one of "
+#~ "Super+Tab,\n"
+#~ "                                              Super+BackSpace, "
+#~ "Super+Escape...)\n"
+#~ "\n"
+#~ "    xfspaces assign on | off                  turn application "
+#~ "workspaces\n"
+#~ "                                              on / off\n"
+#~ "    xfspaces assign list                      show the applications and "
+#~ "their workspace\n"
+#~ "    xfspaces assign APP WS                    APP always opens on WS\n"
+#~ "    xfspaces assign APP always                APP always opens visible "
+#~ "(on\n"
+#~ "                                              all workspaces)\n"
+#~ "    xfspaces assign forget APP                APP opens where it is "
+#~ "launched\n"
+#~ "    xfspaces assign APP WS --title TEXT       only the windows of APP "
+#~ "whose title\n"
+#~ "                                              contains TEXT (before the "
+#~ "rule of\n"
+#~ "                                              APP); also with always\n"
+#~ "    xfspaces assign forget APP --title TEXT   forget that rule\n"
+#~ "\n"
+#~ "    xfspaces launch on | off                  turn opening each "
+#~ "application\n"
+#~ "                                              where launched on / off\n"
+#~ "    xfspaces launch keep on | off             bring back new windows that "
+#~ "their\n"
+#~ "                                              application moves on / off\n"
+#~ "\n"
+#~ "    xfspaces wallpaper                        show the wallpaper mode\n"
+#~ "    xfspaces wallpaper off                    turn per-workspace "
+#~ "wallpapers off\n"
+#~ "    xfspaces wallpaper per-workspace [WS...]  the given WS keep their "
+#~ "wallpaper\n"
+#~ "    xfspaces wallpaper interleave [WS...]     in turns among the WS (or "
+#~ "all)\n"
+#~ "    xfspaces wallpaper visible                only on the visible "
+#~ "workspace\n"
+#~ "\n"
+#~ "    xfspaces icons                            show the desktop icons "
+#~ "status\n"
+#~ "    xfspaces icons on | off                   turn on / off (off gathers "
+#~ "them all)\n"
+#~ "    xfspaces icons share NAME                 NAME is shown on all "
+#~ "workspaces\n"
+#~ "    xfspaces icons unshare NAME               NAME belongs to the current "
+#~ "workspace again\n"
+#~ "\n"
+#~ "    xfspaces auto                             show the automatic "
+#~ "workspaces status\n"
+#~ "    xfspaces auto on | off                    turn automatic workspaces "
+#~ "on / off\n"
+#~ "                                              (a new one with \"+\")\n"
+#~ "    xfspaces auto fixed N                     the first N workspaces are "
+#~ "fixed\n"
+#~ "    xfspaces auto prefix [TEXT]               name the automatic ones "
+#~ "TEXT and\n"
+#~ "                                              their number (AUTO4); "
+#~ "without\n"
+#~ "                                              TEXT, just the number\n"
+#~ "    xfspaces new [--move]                     go to an empty workspace "
+#~ "(with\n"
+#~ "                                              --move, taking the active "
+#~ "window)\n"
+#~ "    xfspaces remove [WS]                      remove a workspace (the "
+#~ "current one),\n"
+#~ "                                              from anywhere in the list: "
+#~ "its\n"
+#~ "                                              windows go to the one "
+#~ "before it\n"
+#~ "    xfspaces insert [WS]                      add a workspace after the "
+#~ "current one\n"
+#~ "                                              (or WS), with what is after "
+#~ "it in order\n"
+#~ "    xfspaces reorder WS POSITION              move a workspace to another "
+#~ "place\n"
+#~ "                                              (POSITION from 1), with all "
+#~ "that is\n"
+#~ "                                              its own; also by dragging "
+#~ "it in the\n"
+#~ "                                              switcher\n"
+#~ "    xfspaces go WS | next | prev              go to a workspace (if you "
+#~ "are on it,\n"
+#~ "                                              back to the previous one)\n"
+#~ "    xfspaces move WS | next | prev [--follow] move the active window "
+#~ "(with\n"
+#~ "                                              --follow, go with it)\n"
+#~ "    xfspaces urgent [--bind]                  go to the window that "
+#~ "needs\n"
+#~ "                                              attention (--bind: give it "
+#~ "a\n"
+#~ "                                              keyboard shortcut)\n"
+#~ "\n"
+#~ "    xfspaces save [WS] [--name NAME] [--keep-open]\n"
+#~ "                                              save a workspace's "
+#~ "applications\n"
+#~ "                                              and close its windows\n"
+#~ "    xfspaces saved                            show the saved workspaces\n"
+#~ "    xfspaces saved forget NAME                forget a saved workspace\n"
+#~ "    xfspaces restore NAME [--here] [--keep]   open its applications "
+#~ "again, on\n"
+#~ "                                              an empty workspace (or this "
+#~ "one)\n"
+#~ "\n"
+#~ "    xfspaces actions                          show the actions of each "
+#~ "workspace\n"
+#~ "    xfspaces actions on | off                 turn workspace actions on / "
+#~ "off\n"
+#~ "                                              (they are set in "
+#~ "Properties)\n"
+#~ "\n"
+#~ "    xfspaces export FILE                      save all the settings of "
+#~ "xfspaces to a\n"
+#~ "                                              file\n"
+#~ "    xfspaces import FILE                      replace the settings with "
+#~ "those of that\n"
+#~ "                                              file (the previous ones are "
+#~ "kept)\n"
+#~ "\n"
+#~ "    xfspaces shortcuts                        show the XFCE keyboard "
+#~ "shortcuts\n"
+#~ "                                              related to workspaces\n"
+#~ "    xfspaces shortcuts go | move on | off     give the shortcuts of going "
+#~ "to a\n"
+#~ "                                              workspace / moving the "
+#~ "window to\n"
+#~ "                                              xfspaces go / move --follow "
+#~ "(or back)\n"
+#~ "    xfspaces shortcuts manage on | off        give the shortcuts of "
+#~ "adding a workspace\n"
+#~ "                                              next to the current one / "
+#~ "removing the\n"
+#~ "                                              current one to xfspaces "
+#~ "insert / remove\n"
+#~ "                                              (or back)\n"
+#~ "    xfspaces --version                        show the version\n"
+#~ "\n"
+#~ "WS is a workspace name (e.g. HOME) or its number counting from 1.\n"
+#~ msgstr ""
+#~ "xfspaces: mejoras de workspaces para XFCE.\n"
+#~ "\n"
+#~ "Workspace de cada aplicación\n"
+#~ "    Una aplicación se abre siempre en su workspace, aunque la lances "
+#~ "desde\n"
+#~ "    otro o se inicie sola al iniciar sesión (normalmente solo su primera\n"
+#~ "    ventana: las siguientes quedan donde las abras), o siempre visible, "
+#~ "en\n"
+#~ "    todos los workspaces (todas sus ventanas).\n"
+#~ "\n"
+#~ "Abrir donde se lanzó\n"
+#~ "    Si lanzas una aplicación y te cambias de workspace mientras carga, "
+#~ "su\n"
+#~ "    ventana se abre en el workspace donde la lanzaste.\n"
+#~ "    Si la aplicación mueve enseguida su ventana nueva a otro workspace\n"
+#~ "    (Firefox al restaurar su sesión), la ventana vuelve.\n"
+#~ "\n"
+#~ "Fondos por workspace\n"
+#~ "    Los servicios de fondos (Variety, WallpaperDownloader, scripts...) "
+#~ "ponen la\n"
+#~ "    misma imagen en todos los workspaces. xfspaces decide dónde se aplica "
+#~ "cada\n"
+#~ "    fondo nuevo: en algunos workspaces, por turnos, o solo en el "
+#~ "visible.\n"
+#~ "\n"
+#~ "Íconos por workspace\n"
+#~ "    Cada workspace muestra sus propios archivos en el escritorio. Al "
+#~ "cambiar\n"
+#~ "    de workspace, xfspaces guarda los íconos del que dejas y trae los del "
+#~ "otro.\n"
+#~ "\n"
+#~ "Workspaces automáticos\n"
+#~ "    El \"+\" del selector (o xfspaces new) crea un workspace al final, y "
+#~ "los\n"
+#~ "    vacíos del final se quitan cuando sales de ellos.\n"
+#~ "\n"
+#~ "Acciones de los workspaces\n"
+#~ "    Al quedarte en un workspace: no molestar, una distribución del "
+#~ "teclado,\n"
+#~ "    una salida de audio, pausar la música, o tus propios comandos al "
+#~ "entrar\n"
+#~ "    y al salir. Todo salvo los comandos vuelve a como estaba al salir.\n"
+#~ "\n"
+#~ "Uso:\n"
+#~ "    xfspaces start | stop | toggle | status   controla el daemon en esta "
+#~ "sesión\n"
+#~ "    xfspaces doctor                           revisa qué puede impedir "
+#~ "que xfspaces\n"
+#~ "                                              funcione, y cómo "
+#~ "arreglarlo\n"
+#~ "    xfspaces daemon                           ejecuta el daemon "
+#~ "(Autoarranque)\n"
+#~ "    xfspaces autostart [on | off]             inicia xfspaces con la "
+#~ "sesión o\n"
+#~ "                                              no (la entrada de "
+#~ "Autoarranque)\n"
+#~ "    xfspaces menu                             muestra el menú (clic del "
+#~ "panel)\n"
+#~ "    xfspaces tooltip                          muestra el estado en texto "
+#~ "(tooltip\n"
+#~ "                                              del plugin del panel)\n"
+#~ "    xfspaces tray on | off                    muestra / oculta el ícono "
+#~ "de xfspaces\n"
+#~ "                                              en la bandeja de estado del "
+#~ "panel\n"
+#~ "    xfspaces tray                             ejecuta ese ícono "
+#~ "(Autoarranque)\n"
+#~ "    xfspaces preferences                      muestra las opciones en un "
+#~ "diálogo\n"
+#~ "                                              (Propiedades del plugin del "
+#~ "panel)\n"
+#~ "    xfspaces back                             vuelve al workspace "
+#~ "anterior\n"
+#~ "                                              (para un atajo de teclado)\n"
+#~ "    xfspaces back --bind                      le asigna un atajo de "
+#~ "teclado (el\n"
+#~ "                                              primero libre de "
+#~ "Super+Tab,\n"
+#~ "                                              Super+Retroceso, "
+#~ "Super+Escape...)\n"
+#~ "\n"
+#~ "    xfspaces assign on | off                  activa / desactiva el "
+#~ "workspace de\n"
+#~ "                                              cada aplicación\n"
+#~ "    xfspaces assign list                      muestra las aplicaciones y "
+#~ "su workspace\n"
+#~ "    xfspaces assign APP WS                    APP se abre siempre en WS\n"
+#~ "    xfspaces assign APP siempre               APP se abre siempre visible "
+#~ "(en\n"
+#~ "                                              todos los workspaces)\n"
+#~ "    xfspaces assign forget APP                APP se abre donde se lance\n"
+#~ "    xfspaces assign APP WS --title TEXTO      solo las ventanas de APP "
+#~ "cuyo título\n"
+#~ "                                              contiene TEXTO (antes que "
+#~ "la regla\n"
+#~ "                                              de APP); también con "
+#~ "siempre\n"
+#~ "    xfspaces assign forget APP --title TEXTO  olvida esa regla\n"
+#~ "\n"
+#~ "    xfspaces launch on | off                  activa / desactiva abrir "
+#~ "cada\n"
+#~ "                                              aplicación donde se lanzó\n"
+#~ "    xfspaces launch keep on | off             activa / desactiva devolver "
+#~ "las\n"
+#~ "                                              ventanas nuevas que su "
+#~ "aplicación\n"
+#~ "                                              mueve\n"
+#~ "\n"
+#~ "    xfspaces wallpaper                        muestra el modo de fondos\n"
+#~ "    xfspaces wallpaper off                    desactiva los fondos por "
+#~ "workspace\n"
+#~ "    xfspaces wallpaper per-workspace [WS...]  los WS indicados quedan "
+#~ "fijos\n"
+#~ "    xfspaces wallpaper interleave [WS...]     por turnos entre los WS (o "
+#~ "todos)\n"
+#~ "    xfspaces wallpaper visible                solo en el workspace "
+#~ "visible\n"
+#~ "\n"
+#~ "    xfspaces icons                            muestra el estado de los "
+#~ "íconos\n"
+#~ "    xfspaces icons on | off                   activa / desactiva (off los "
+#~ "junta todos)\n"
+#~ "    xfspaces icons share NOMBRE               NOMBRE se ve en todos los "
+#~ "workspaces\n"
+#~ "    xfspaces icons unshare NOMBRE             NOMBRE vuelve a ser del "
+#~ "workspace actual\n"
+#~ "\n"
+#~ "    xfspaces auto                             muestra el estado de los "
+#~ "workspaces automáticos\n"
+#~ "    xfspaces auto on | off                    activa / desactiva los "
+#~ "workspaces automáticos\n"
+#~ "                                              (uno nuevo con \"+\")\n"
+#~ "    xfspaces auto fixed N                     los primeros N workspaces "
+#~ "son fijos\n"
+#~ "    xfspaces auto prefix [TEXTO]              nombra los automáticos con "
+#~ "TEXTO y\n"
+#~ "                                              su número (AUTO4); sin "
+#~ "TEXTO,\n"
+#~ "                                              solo el número\n"
+#~ "    xfspaces new [--move]                     va a un workspace vacío "
+#~ "(con --move,\n"
+#~ "                                              llevando la ventana "
+#~ "activa)\n"
+#~ "    xfspaces remove [WS]                      quita un workspace (el "
+#~ "actual), de\n"
+#~ "                                              cualquier lugar de la "
+#~ "lista: sus\n"
+#~ "                                              ventanas van al anterior\n"
+#~ "    xfspaces insert [WS]                      agrega un workspace después "
+#~ "del actual\n"
+#~ "                                              (o de WS), con lo de "
+#~ "después en orden\n"
+#~ "    xfspaces reorder WS POSICIÓN              lleva un workspace a otro "
+#~ "lugar\n"
+#~ "                                              (POSICIÓN desde 1), con "
+#~ "todo lo suyo;\n"
+#~ "                                              también arrastrándolo en el "
+#~ "selector\n"
+#~ "    xfspaces go WS | next | prev              va a un workspace (si ya "
+#~ "estás en él,\n"
+#~ "                                              vuelve al anterior)\n"
+#~ "    xfspaces move WS | next | prev [--follow] lleva la ventana activa "
+#~ "(con\n"
+#~ "                                              --follow, vas con ella)\n"
+#~ "    xfspaces urgent [--bind]                  va a la ventana que pide "
+#~ "atención\n"
+#~ "                                              (--bind: le asigna un "
+#~ "atajo)\n"
+#~ "\n"
+#~ "    xfspaces save [WS] [--name NOMBRE] [--keep-open]\n"
+#~ "                                              guarda las aplicaciones de "
+#~ "un\n"
+#~ "                                              workspace y cierra sus "
+#~ "ventanas\n"
+#~ "    xfspaces saved                            muestra los workspaces "
+#~ "guardados\n"
+#~ "    xfspaces saved forget NOMBRE              olvida un workspace "
+#~ "guardado\n"
+#~ "    xfspaces restore NOMBRE [--here] [--keep] vuelve a abrir sus "
+#~ "aplicaciones, en\n"
+#~ "                                              un workspace vacío (o en "
+#~ "este)\n"
+#~ "\n"
+#~ "    xfspaces actions                          muestra las acciones de "
+#~ "cada workspace\n"
+#~ "    xfspaces actions on | off                 activa / desactiva las "
+#~ "acciones de\n"
+#~ "                                              los workspaces (se eligen "
+#~ "en\n"
+#~ "                                              Propiedades)\n"
+#~ "\n"
+#~ "    xfspaces export ARCHIVO                   guarda toda la "
+#~ "configuración de\n"
+#~ "                                              xfspaces en un archivo\n"
+#~ "    xfspaces import ARCHIVO                   reemplaza la configuración "
+#~ "por la de ese\n"
+#~ "                                              archivo (la anterior se "
+#~ "guarda)\n"
+#~ "\n"
+#~ "    xfspaces shortcuts                        muestra los atajos de "
+#~ "teclado de XFCE\n"
+#~ "                                              relacionados con los "
+#~ "workspaces\n"
+#~ "    xfspaces shortcuts go | move on | off     pasa los atajos de ir a un "
+#~ "workspace /\n"
+#~ "                                              mover la ventana a xfspaces "
+#~ "go /\n"
+#~ "                                              move --follow (o los "
+#~ "devuelve)\n"
+#~ "    xfspaces shortcuts manage on | off        pasa los atajos de agregar "
+#~ "un workspace\n"
+#~ "                                              junto al actual / quitar el "
+#~ "actual a\n"
+#~ "                                              xfspaces insert / remove (o "
+#~ "los devuelve)\n"
+#~ "    xfspaces --version                        muestra la versión\n"
+#~ "\n"
+#~ "WS es el nombre de un workspace (p. ej. CASA) o su número contando desde "
+#~ "1.\n"
+
+#, python-brace-format
+#~ msgid ""
+#~ "Its windows and desktop icons go to «{neighbor}». The workspaces after it "
+#~ "move up one place, with their names, wallpapers, icons, applications and "
+#~ "actions; its own name, wallpaper and actions are lost. Shortcuts like "
+#~ "\"go to workspace 3\" then go to the one that is third."
+#~ msgstr ""
+#~ "Sus ventanas y sus íconos del escritorio pasan a «{neighbor}». Los "
+#~ "workspaces que siguen suben un lugar, con sus nombres, fondos, íconos, "
+#~ "aplicaciones y acciones; su propio nombre, fondo y acciones se pierden. "
+#~ "Los atajos como \"ir al workspace 3\" llevan después al que quede tercero."
+
+#, c-format
+#~ msgid ""
+#~ "Its windows and desktop icons go to «%s». The workspaces after it move up "
+#~ "one place, with their names, wallpapers, icons, applications and actions; "
+#~ "its own name, wallpaper and actions are lost. Shortcuts like \"go to "
+#~ "workspace 3\" then go to the one that is third."
+#~ msgstr ""
+#~ "Sus ventanas y sus íconos del escritorio pasan a «%s». Los workspaces que "
+#~ "siguen suben un lugar, con sus nombres, fondos, íconos, aplicaciones y "
+#~ "acciones; su propio nombre, fondo y acciones se pierden. Los atajos como "
+#~ "\"ir al workspace 3\" llevan después al que quede tercero."
 
 #~ msgid ""
 #~ "xfspaces: workspace improvements for XFCE.\n"

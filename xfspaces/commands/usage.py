@@ -97,6 +97,8 @@ Usage:
     xfspaces remove [WS]                      remove a workspace (the current one),
                                               from anywhere in the list: its
                                               windows go to the one before it
+    xfspaces remove --undo                    bring back the last one removed, with
+                                              all that was its own
     xfspaces insert [WS]                      add a workspace after the current one
                                               (or WS), with what is after it in order
     xfspaces reorder WS POSITION              move a workspace to another place

@@ -171,22 +171,27 @@ class DesktopIcons:
 
     # ------------------------------------------------------------ mover
     def _move(self, src_dir, name, dst_dir):
+        return self.move_as(src_dir, name, dst_dir) is not None
+
+    def move_as(self, src_dir, name, dst_dir, wanted=None):
+        """Mueve name a dst_dir, con el nombre wanted (o el suyo) si está libre.
+        El nombre con que quedó, o None si no se pudo."""
         os.makedirs(dst_dir, exist_ok=True)
         for _attempt in range(3):
-            target = free_name(dst_dir, name)
+            target = free_name(dst_dir, wanted or name)
             try:
                 move_noreplace(os.path.join(src_dir, name), os.path.join(dst_dir, target))
-                if target != name:
+                if target != (wanted or name):
                     log(_("'{name}' already existed in {folder}; it is now '{target}'").format(
-                        name=name, folder=dst_dir, target=target))
-                return True
+                        name=wanted or name, folder=dst_dir, target=target))
+                return target
             except FileExistsError:
                 continue                                # alguien lo creó justo ahora
             except OSError as e:
                 log(_("could not move '{name}' to {folder}: {error}").format(
                     name=name, folder=dst_dir, error=e))
-                return False
-        return False
+                return None
+        return None
 
     def _move_out(self, owner):
         """Guarda los íconos del escritorio en la carpeta de su workspace."""

@@ -363,7 +363,7 @@ xfspaces_insert_activate (GtkMenuItem *item,
     xfspaces_run_workspace_command ("insert", n);
 }
 
-/* Pide confirmación, como el menú de xfspaces: lo quitado no se recupera. */
+/* Pide confirmación, como el menú de xfspaces. */
 static void
 xfspaces_remove_activate (GtkMenuItem *item,
                           Xfspaces    *xs)
@@ -385,8 +385,8 @@ xfspaces_remove_activate (GtkMenuItem *item,
     GTK_MESSAGE_DIALOG (dialog),
     _("Its windows and desktop icons go to «%s». The workspaces after it move up one "
       "place, with their names, wallpapers, icons, applications and actions; its own "
-      "name, wallpaper and actions are lost. Shortcuts like \"go to workspace 3\" then "
-      "go to the one that is third."),
+      "name, wallpaper and actions are removed. Shortcuts like \"go to workspace 3\" then "
+      "go to the one that is third. You can undo it right after."),
     wnck_workspace_get_name (neighbor));
   gtk_dialog_add_buttons (GTK_DIALOG (dialog), _("_Cancel"), GTK_RESPONSE_CANCEL,
                           _("_Remove"), GTK_RESPONSE_OK, NULL);

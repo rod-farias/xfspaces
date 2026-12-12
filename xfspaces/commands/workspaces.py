@@ -11,6 +11,7 @@ from ..renumber import (insert_mapping, remove_mapping, renumber_paused, renumbe
 from ..settings import (actions_limit, auto_name, load_actions, load_auto, load_features, save_auto,
                         set_auto_prefix, set_feature, workspace_names, ws_label)
 from ..shortcuts import ShortcutError, accel_text, bind_command_shortcut
+from ..undo import last_removal, notify_removal, offer_undo, removal_record, undo_removal
 from ..util import read_json
 from ..x11 import empty_workspace, target_workspace, x11_session
 from .usage import usage_error
@@ -163,9 +164,14 @@ def cmd_new(args):
 
 
 def cmd_remove(args):
-    """Quita un workspace (el actual, o WS) de cualquier lugar de la lista."""
+    """Quita un workspace (el actual, o WS) de cualquier lugar de la lista. Con
+    --undo, lo devuelve; --notify lo ofrece en una notificación (interno)."""
     if len(args) > 1:
         return usage_error()
+    if args == ["--undo"]:
+        return undo_remove()
+    if args == ["--notify"]:
+        return notify_remove()
     if read_json(RENUMBER_FILE).get("mapping"):
         renumber_resume()
     x = x11_session()
@@ -182,9 +188,42 @@ def cmd_remove(args):
     k = ws.get_number()
     name = ws.get_name()
     neighbor = screen.get_workspace(k - 1 if k > 0 else k + 1).get_name()
-    if renumber_paused(x, remove_mapping(count, k), {k}, count - 1):
+    if renumber_paused(x, remove_mapping(count, k), {k}, count - 1,
+                       complete=lambda plan: plan.update(undo=removal_record(screen, plan, k))):
         print(_("Removed «{name}»; its windows went to «{neighbor}».").format(
             name=name, neighbor=neighbor))
+        if sys.stdout.isatty():
+            print(_("To undo it: {command}").format(command="xfspaces remove --undo"))
+        else:
+            offer_undo()        # desde un atajo, el menú, el panel o Propiedades
+    return 0
+
+
+def undo_remove():
+    """Devuelve el último workspace quitado, con lo suyo."""
+    if read_json(RENUMBER_FILE).get("mapping"):
+        renumber_resume()
+    record = last_removal()
+    if record is None:
+        print(_("There is no removed workspace to bring back."), file=sys.stderr)
+        return 1
+    x = x11_session()
+    if x is None:
+        return 1
+    n = undo_removal(x, record)
+    if n is not None:
+        print(_("«{name}» is back, as workspace {n}.").format(name=record["name"], n=n + 1))
+    return 0
+
+
+def notify_remove():
+    record = last_removal()
+    if record is None:
+        return 1
+    neighbor = ws_label(record["neighbor"], workspace_names())
+    # otro workspace quitado mientras tanto tiene su propia notificación
+    if notify_removal(record, neighbor) and last_removal() == record:
+        return undo_remove()
     return 0
 
 

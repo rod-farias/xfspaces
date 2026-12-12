@@ -117,8 +117,8 @@ def build_menu():
         ask.format_secondary_text(_(
             "Its windows and desktop icons go to «{neighbor}». The workspaces after it move "
             "up one place, with their names, wallpapers, icons, applications and actions; "
-            "its own name, wallpaper and actions are lost. Shortcuts like \"go to workspace "
-            "3\" then go to the one that is third.").format(
+            "its own name, wallpaper and actions are removed. Shortcuts like \"go to "
+            "workspace 3\" then go to the one that is third. You can undo it right after.").format(
                 neighbor=ws_label(neighbor, names)))
         ask.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
         ask.add_button(_("_Remove"), Gtk.ResponseType.OK)

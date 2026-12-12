@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.10.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 19:47-0300\n"
+"POT-Creation-Date: 2026-12-12 20:33-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -161,8 +161,8 @@ msgstr ""
 msgid "Per-workspace desktop icons: {state}"
 msgstr ""
 
-#: xfspaces/commands/daemon.py:61 xfspaces/commands/workspaces.py:241
-#: xfspaces/commands/workspaces.py:255 xfspaces/describe.py:107
+#: xfspaces/commands/daemon.py:61 xfspaces/commands/workspaces.py:280
+#: xfspaces/commands/workspaces.py:294 xfspaces/describe.py:107
 #, python-brace-format
 msgid "Automatic workspaces: {state}"
 msgstr ""
@@ -172,7 +172,7 @@ msgstr ""
 msgid "Remember the active window: {state}"
 msgstr ""
 
-#: xfspaces/commands/daemon.py:64 xfspaces/commands/workspaces.py:264
+#: xfspaces/commands/daemon.py:64 xfspaces/commands/workspaces.py:303
 #: xfspaces/describe.py:110
 #, python-brace-format
 msgid "Workspace actions: {state}"
@@ -490,7 +490,7 @@ msgstr ""
 msgid "Interleaving needs at least two workspaces."
 msgstr ""
 
-#: xfspaces/commands/features.py:136 xfspaces/icons.py:322
+#: xfspaces/commands/features.py:136 xfspaces/icons.py:327
 msgid "Warning: the daemon is not running (xfspaces start)."
 msgstr ""
 
@@ -703,6 +703,9 @@ msgid ""
 "its\n"
 "                                              windows go to the one before "
 "it\n"
+"    xfspaces remove --undo                    bring back the last one "
+"removed, with\n"
+"                                              all that was its own\n"
 "    xfspaces insert [WS]                      add a workspace after the "
 "current one\n"
 "                                              (or WS), with what is after it "
@@ -769,70 +772,84 @@ msgid ""
 "WS is a workspace name (e.g. HOME) or its number counting from 1.\n"
 msgstr ""
 
-#: xfspaces/commands/workspaces.py:40
+#: xfspaces/commands/workspaces.py:41
 #, python-brace-format
 msgid "xfspaces back: {keys}"
 msgstr ""
 
-#: xfspaces/commands/workspaces.py:44
+#: xfspaces/commands/workspaces.py:45
 msgid "xfspaces is paused: the previous workspace is only known while it runs."
 msgstr ""
 
-#: xfspaces/commands/workspaces.py:49
+#: xfspaces/commands/workspaces.py:50
 msgid "There is no previous workspace yet."
 msgstr ""
 
-#: xfspaces/commands/workspaces.py:56
+#: xfspaces/commands/workspaces.py:57
 msgid "The previous workspace no longer exists."
 msgstr ""
 
-#: xfspaces/commands/workspaces.py:100
+#: xfspaces/commands/workspaces.py:101
 msgid "There is no active window."
 msgstr ""
 
-#: xfspaces/commands/workspaces.py:116
+#: xfspaces/commands/workspaces.py:117
 #, python-brace-format
 msgid "xfspaces urgent: {keys}"
 msgstr ""
 
-#: xfspaces/commands/workspaces.py:126
+#: xfspaces/commands/workspaces.py:127
 msgid "No window needs attention."
 msgstr ""
 
-#: xfspaces/commands/workspaces.py:153 xfspaces/saved.py:62
+#: xfspaces/commands/workspaces.py:154 xfspaces/saved.py:62
 msgid "Could not add a workspace."
 msgstr ""
 
-#: xfspaces/commands/workspaces.py:180
+#: xfspaces/commands/workspaces.py:186
 msgid "The only workspace cannot be removed."
 msgstr ""
 
-#: xfspaces/commands/workspaces.py:186
+#: xfspaces/commands/workspaces.py:193
 #, python-brace-format
 msgid "Removed «{name}»; its windows went to «{neighbor}»."
 msgstr ""
 
-#: xfspaces/commands/workspaces.py:209
+#: xfspaces/commands/workspaces.py:196
+#, python-brace-format
+msgid "To undo it: {command}"
+msgstr ""
+
+#: xfspaces/commands/workspaces.py:208
+msgid "There is no removed workspace to bring back."
+msgstr ""
+
+#: xfspaces/commands/workspaces.py:215
+#, python-brace-format
+msgid "«{name}» is back, as workspace {n}."
+msgstr ""
+
+#: xfspaces/commands/workspaces.py:248
 #, python-brace-format
 msgid "Added workspace {n} after «{name}»."
 msgstr ""
 
-#: xfspaces/commands/workspaces.py:227
+#: xfspaces/commands/workspaces.py:266
 #, python-brace-format
 msgid "The position must be a number from 1 to {n}."
 msgstr ""
 
-#: xfspaces/commands/workspaces.py:234
+#: xfspaces/commands/workspaces.py:273
 #, python-brace-format
 msgid "«{name}» is now workspace {n}."
 msgstr ""
 
-#: xfspaces/commands/workspaces.py:250
+#: xfspaces/commands/workspaces.py:289
 #, python-brace-format
 msgid "New automatic workspaces are named like {example}."
 msgstr ""
 
-#: xfspaces/commands/workspaces.py:270
+#: xfspaces/commands/workspaces.py:309
 msgid "(inactive: not a fixed workspace)"
 msgstr ""
 
@@ -1029,61 +1046,61 @@ msgstr ""
 msgid "{store} and {desktop} are on different disks"
 msgstr ""
 
-#: xfspaces/icons.py:180
+#: xfspaces/icons.py:185
 #, python-brace-format
 msgid "'{name}' already existed in {folder}; it is now '{target}'"
 msgstr ""
 
-#: xfspaces/icons.py:186
+#: xfspaces/icons.py:191
 #, python-brace-format
 msgid "could not move '{name}' to {folder}: {error}"
 msgstr ""
 
-#: xfspaces/icons.py:205
+#: xfspaces/icons.py:210
 #, python-brace-format
 msgid "'{name}' is open; it stays on the desktop for now"
 msgstr ""
 
-#: xfspaces/icons.py:226
+#: xfspaces/icons.py:231
 #, python-brace-format
 msgid "resuming an interrupted icon switch (ws{frm} → ws{to})"
 msgstr ""
 
-#: xfspaces/icons.py:238
+#: xfspaces/icons.py:243
 #, python-brace-format
 msgid "per-workspace desktop icons: cannot be turned on: {problem}"
 msgstr ""
 
-#: xfspaces/icons.py:248
+#: xfspaces/icons.py:253
 #, python-brace-format
 msgid "per-workspace desktop icons: the current icons stay on ws{n}"
 msgstr ""
 
-#: xfspaces/icons.py:252
+#: xfspaces/icons.py:257
 msgid "per-workspace desktop icons: on"
 msgstr ""
 
-#: xfspaces/icons.py:268
+#: xfspaces/icons.py:273
 #, python-brace-format
 msgid "icons: ws{frm} → ws{to} ({out} stored, {inn} brought back, {ms} ms)"
 msgstr ""
 
-#: xfspaces/icons.py:280
+#: xfspaces/icons.py:285
 #, python-brace-format
 msgid "workspace {name} no longer exists; its {n} icons go to the current one"
 msgstr ""
 
-#: xfspaces/icons.py:301
+#: xfspaces/icons.py:306
 #, python-brace-format
 msgid "per-workspace desktop icons: off ({n} icons back on the desktop)"
 msgstr ""
 
-#: xfspaces/icons.py:320
+#: xfspaces/icons.py:325
 #, python-brace-format
 msgid "Cannot turn on: {problem}."
 msgstr ""
 
-#: xfspaces/icons.py:332
+#: xfspaces/icons.py:337
 msgid "Warning: the daemon has not finished gathering the icons yet."
 msgstr ""
 
@@ -1125,19 +1142,20 @@ msgstr ""
 msgid ""
 "Its windows and desktop icons go to «{neighbor}». The workspaces after it "
 "move up one place, with their names, wallpapers, icons, applications and "
-"actions; its own name, wallpaper and actions are lost. Shortcuts like \"go "
-"to workspace 3\" then go to the one that is third."
+"actions; its own name, wallpaper and actions are removed. Shortcuts like "
+"\"go to workspace 3\" then go to the one that is third. You can undo it "
+"right after."
 msgstr ""
 
 #: xfspaces/menu.py:123 xfspaces/menu.py:150
 #: xfspaces/preferences/applications.py:85 xfspaces/preferences/backup.py:32
 #: xfspaces/preferences/backup.py:94 xfspaces/preferences/savedlist.py:183
-#: xfspaces/preferences/shortcuts.py:25 xfspaces/preferences/wslist.py:364
-#: xfspaces/preferences/wslist.py:386
+#: xfspaces/preferences/shortcuts.py:25 xfspaces/preferences/wslist.py:365
+#: xfspaces/preferences/wslist.py:387
 msgid "_Cancel"
 msgstr ""
 
-#: xfspaces/menu.py:124 xfspaces/preferences/wslist.py:365
+#: xfspaces/menu.py:124 xfspaces/preferences/wslist.py:366
 msgid "_Remove"
 msgstr ""
 
@@ -1163,7 +1181,7 @@ msgid ""
 "itself."
 msgstr ""
 
-#: xfspaces/menu.py:151 xfspaces/preferences/wslist.py:387
+#: xfspaces/menu.py:151 xfspaces/preferences/wslist.py:388
 msgid "_Save and close"
 msgstr ""
 
@@ -2327,12 +2345,12 @@ msgid ""
 "when you leave it"
 msgstr ""
 
-#: xfspaces/preferences/wslist.py:379
+#: xfspaces/preferences/wslist.py:380
 #, python-brace-format
 msgid "Save «{name}» and close its windows?"
 msgstr ""
 
-#: xfspaces/preferences/wslist.py:382
+#: xfspaces/preferences/wslist.py:383
 msgid ""
 "Its applications are noted so you can open them again later, from the list "
 "of saved workspaces below, the xfspaces menu or with xfspaces restore. Only "
@@ -2340,7 +2358,7 @@ msgid ""
 "application restores them itself."
 msgstr ""
 
-#: xfspaces/renumber.py:245
+#: xfspaces/renumber.py:267
 msgid "resuming an interrupted workspace renumbering"
 msgstr ""
 
@@ -2553,6 +2571,20 @@ msgstr ""
 msgid "Status tray icon: {state}"
 msgstr ""
 
+#: xfspaces/undo.py:178
+#, python-brace-format
+msgid "Removed «{name}»"
+msgstr ""
+
+#: xfspaces/undo.py:179
+#, python-brace-format
+msgid "Its windows went to «{neighbor}»."
+msgstr ""
+
+#: xfspaces/undo.py:181
+msgid "Undo"
+msgstr ""
+
 #: xfspaces/wallpaper.py:64
 msgid "per-workspace wallpapers: off"
 msgstr ""
@@ -2658,8 +2690,8 @@ msgstr ""
 msgid ""
 "Its windows and desktop icons go to «%s». The workspaces after it move up "
 "one place, with their names, wallpapers, icons, applications and actions; "
-"its own name, wallpaper and actions are lost. Shortcuts like \"go to "
-"workspace 3\" then go to the one that is third."
+"its own name, wallpaper and actions are removed. Shortcuts like \"go to "
+"workspace 3\" then go to the one that is third. You can undo it right after."
 msgstr ""
 
 #: panel-plugin/menus.c:442
