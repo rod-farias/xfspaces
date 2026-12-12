@@ -38,6 +38,8 @@ Workspace actions
 
 Usage:
     xfspaces start | stop | toggle | status   control the daemon in this session
+    xfspaces doctor                           check what may keep xfspaces from
+                                              working, and how to fix it
     xfspaces daemon                           run the daemon (Autostart)
     xfspaces autostart [on | off]             start xfspaces with the session or
                                               not (the Autostart entry)

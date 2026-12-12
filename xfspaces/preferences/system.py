@@ -1,6 +1,6 @@
 """Propiedades → xfspaces, la pestaña del programa mismo: xfspaces activo o
-en pausa, si se inicia con la sesión, su ícono en la bandeja de estado y, al
-pie, la versión, el sitio y sobre qué funciona."""
+en pausa, si se inicia con la sesión, su ícono en la bandeja de estado, buscar
+problemas y, al pie, la versión, el sitio y sobre qué funciona."""
 from gi.repository import Gio, GLib, Gtk
 
 from .. import APP, HOMEPAGE, VERSION
@@ -11,6 +11,7 @@ from ..process import never_started, running_pid, start_daemon, stop_daemon
 from ..settings import load_features
 from ..tray import PACKAGE as TRAY_PACKAGE
 from ..tray import set_tray, tray_available
+from .diagnosis import show_diagnosis
 from .widgets import heading, label, page, switch_row
 
 
@@ -109,6 +110,17 @@ def build(nb, base, names):
         tray.set_sensitive(tray.get_active())     # para poder apagarlo, si quedó encendido
         tray_note.set_text(_("Needs the package {package}.").format(package=TRAY_PACKAGE))
         tray_note.set_visible(True)
+
+    # xfspaces doctor, en una ventana.
+    check_row = Gtk.Box(spacing=12, margin_top=6)
+    check_row.set_tooltip_text(_("Looks for what may keep xfspaces from working and says how "
+                                 "to fix it, without changing anything. The same as "
+                                 "«xfspaces doctor» in a terminal."))
+    check_row.pack_start(label(_("Check for problems")), True, True, 0)
+    check_button = Gtk.Button(label=_("Check…"), valign=Gtk.Align.CENTER)
+    check_button.connect("clicked", lambda b: show_diagnosis(b.get_toplevel()))
+    check_row.pack_end(check_button, False, False, 0)
+    box.pack_start(check_row, False, False, 0)
 
     about(box)
 

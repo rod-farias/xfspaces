@@ -163,7 +163,7 @@ Si un nombre no cabe (en un panel vertical, con ancho fijo, en una miniatura), s
 | **Escritorio** | Los íconos del escritorio por workspace y, abajo, los fondos por workspace |
 | **Acciones** | Lo que pasa al quedarte en cada workspace (ver abajo) |
 | **Atajos** | Los atajos de teclado de los workspaces, y pasárselos a xfspaces (ver abajo) |
-| **xfspaces** | xfspaces activo o en pausa, iniciarlo con la sesión, y el ícono de xfspaces en la bandeja de estado; al pie, la versión, el sitio del proyecto y sobre qué funciona |
+| **xfspaces** | xfspaces activo o en pausa, iniciarlo con la sesión, el ícono de xfspaces en la bandeja de estado y buscar problemas (ver [Solución de problemas](#solución-de-problemas)); al pie, la versión, el sitio del proyecto y sobre qué funciona |
 
 ### Workspace de cada aplicación
 
@@ -436,6 +436,7 @@ Detalles:
 
 ```
 xfspaces status                          estado del daemon y de cada característica
+xfspaces doctor                          revisa qué puede impedir que xfspaces funcione
 xfspaces start | stop | toggle           controla el daemon en esta sesión
 xfspaces daemon                          ejecuta el daemon en primer plano (útil para depurar)
 xfspaces autostart [on | off]            inicia xfspaces con la sesión o no
@@ -540,6 +541,15 @@ sudo apt remove xfspaces
 Primero devuelve al escritorio los íconos de todos los workspaces. Luego quita el programa, las traducciones, la entrada de Autoarranque, el ícono y el plugin del panel. Se conservan la configuración (`~/.config/xfspaces/`) y las copias de fondos (`~/.local/share/xfspaces/`): si algún workspace usa una de esas copias, borrarlas lo dejaría en blanco.
 
 ## Solución de problemas
+
+Empieza con *Propiedades → xfspaces → Buscar problemas*, o `xfspaces doctor` en una terminal: revisa lo que suele fallar y dice cómo arreglar cada cosa. Solo mira, no cambia nada. Revisa:
+
+- la sesión (X11, xfwm4, las bibliotecas) y xfspaces mismo: que esté corriendo, al día, que se inicie con la sesión y que esté instalado una sola vez;
+- los archivos de configuración: uno dañado, si no, se ignora sin avisar;
+- las características que tienes activadas: aplicaciones asignadas a un workspace que no existe, ajustes de XFCE que estorban (el fondo aplicado a todos los workspaces, los íconos del escritorio ocultos, las ventanas traídas al workspace actual), programas que faltan para las acciones de los workspaces, el ícono de la bandeja de estado;
+- los atajos de teclado: teclas usadas dos veces, y comandos de xfspaces que XFCE no encuentra.
+
+En la terminal, termina con 1 si encuentra un problema, y con 0 si solo hay avisos o nada. Si informas de un error, incluye lo que dice (en Propiedades, el botón *Copiar*). Si no encuentra nada:
 
 - **El daemon no parece funcionar:** revisa `xfspaces status`. Para ver qué hace, detenlo y ejecútalo en primer plano con `xfspaces stop && xfspaces daemon`: muestra cada ventana que lleva a su workspace o deja siempre visible, y cada fondo que acepta o deshace. Cuando arranca desde el Autoarranque, sus mensajes van a `~/.xsession-errors`.
 - **Un workspace quedó con el fondo en blanco:** la imagen se borró y no había copia (por ejemplo, si borraste `~/.local/share/xfspaces/`). Elige otro fondo para ese workspace en *Configuración → Escritorio* o pide la siguiente imagen a tu servicio.

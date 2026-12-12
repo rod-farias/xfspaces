@@ -13,6 +13,7 @@ COMMANDS = {
     "start": (".daemon", "cmd_start", True),
     "stop": (".daemon", "cmd_stop", False),
     "status": (".daemon", "cmd_status", False),
+    "doctor": (".doctor", "cmd_doctor", False),
     "toggle": (".daemon", "cmd_toggle", False),
     "tooltip": (".daemon", "cmd_tooltip", False),
     "menu": ("..menu", "cmd_menu", False),

@@ -50,16 +50,21 @@ def _system_entry():
     return None
 
 
-def daemon_autostart():
-    """¿El daemon se inicia con la sesión? La entrada propia manda; sin
-    ella, la del sistema."""
+def daemon_entry():
+    """El texto de la entrada que rige: la propia; sin ella, la del sistema.
+    None si no hay ninguna o no se puede leer."""
     try:
         with open(DAEMON_AUTOSTART, encoding="utf-8") as f:
-            text = f.read()
+            return f.read()
     except FileNotFoundError:
-        text = _system_entry()
+        return _system_entry()
     except (OSError, UnicodeDecodeError):
-        return False
+        return None
+
+
+def daemon_autostart():
+    """¿El daemon se inicia con la sesión?"""
+    text = daemon_entry()
     return text is not None and not any(_hidden(line) for line in text.splitlines())
 
 

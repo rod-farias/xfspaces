@@ -163,7 +163,7 @@ If a name does not fit (on a vertical panel, with a fixed width, in a miniature)
 | **Desktop** | Per-workspace desktop icons and, below, per-workspace wallpapers |
 | **Actions** | What happens when you stay on each workspace (see below) |
 | **Shortcuts** | The workspace keyboard shortcuts, and giving them to xfspaces (see below) |
-| **xfspaces** | xfspaces active or paused, starting it with the session, and the xfspaces icon in the status tray; at the bottom, the version, the project's site and what it runs on |
+| **xfspaces** | xfspaces active or paused, starting it with the session, the xfspaces icon in the status tray, and checking for problems (see [Troubleshooting](#troubleshooting)); at the bottom, the version, the project's site and what it runs on |
 
 ### Application workspaces
 
@@ -437,6 +437,7 @@ Details:
 
 ```
 xfspaces status                          status of the daemon and each feature
+xfspaces doctor                          check what may keep xfspaces from working
 xfspaces start | stop | toggle           control the daemon in this session
 xfspaces daemon                          run the daemon in the foreground (useful for debugging)
 xfspaces autostart [on | off]            start xfspaces with the session or not
@@ -541,6 +542,15 @@ sudo apt remove xfspaces
 First it brings the icons of all workspaces back to the desktop. Then it removes the program, the translations, the Autostart entry, the icon and the panel plugin. The settings (`~/.config/xfspaces/`) and the wallpaper copies (`~/.local/share/xfspaces/`) are kept: if a workspace uses one of those copies, deleting them would leave it blank.
 
 ## Troubleshooting
+
+Start with *Properties → xfspaces → Check for problems*, or `xfspaces doctor` in a terminal: it checks what usually goes wrong and says how to fix each thing. It only looks, it changes nothing. It checks:
+
+- the session (X11, xfwm4, the libraries) and xfspaces itself: running, up to date, starting with the session, installed only once;
+- the settings files: a damaged one is otherwise ignored without a word;
+- the features you have on: applications assigned to a workspace that does not exist, XFCE settings that get in the way (the wallpaper applied to all workspaces, the desktop icons hidden, windows brought to the current workspace), programs missing for the workspace actions, the status tray icon;
+- the keyboard shortcuts: keys used twice, and xfspaces commands that XFCE cannot find.
+
+In the terminal, it exits with 1 if it finds a problem, and with 0 if there are only warnings or nothing. If you report a bug, include what it says (in Properties, the *Copy* button). If it finds nothing:
 
 - **The daemon does not seem to work:** check `xfspaces status`. To see what it does, stop it and run it in the foreground with `xfspaces stop && xfspaces daemon`: it shows each window it moves to its workspace or sticks, and each wallpaper it accepts or undoes. When it starts from Autostart, its messages go to `~/.xsession-errors`.
 - **A workspace was left with a blank wallpaper:** the image was deleted and there was no copy (for example, if you deleted `~/.local/share/xfspaces/`). Choose another wallpaper for that workspace in *Settings → Desktop* or ask your service for the next image.

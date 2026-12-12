@@ -6,11 +6,8 @@ from ..commands.features import assign_set
 from ..i18n import _
 from ..settings import (STICKY, assign_key, load_assign, load_features, rule_class, rule_label,
                         save_assign, set_feature, ws_label)
-from ..xfconf import get_property, set_string, watch_property
+from ..xfconf import ACTIVATE, get_property, set_string, watch_property
 from .widgets import heading, indented, label, page, scrolled, switch_row
-
-# xfwm4: qué hace cuando una ventana pide el foco estando en otro workspace
-ACTIVATE = ("xfwm4", "/general/activate_action")
 
 
 def open_apps():

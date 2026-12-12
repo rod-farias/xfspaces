@@ -1,6 +1,6 @@
 # Ideas pendientes
 
-Ideas grandes para xfspaces que todavía no se empiezan. Ninguna está decidida: aquí queda qué serían, qué parte ya existe y qué habría que resolver. Están ordenadas de la más cercana a lo que ya hay a la más grande.
+Ideas para xfspaces que todavía no se empiezan. Ninguna está decidida: aquí queda qué serían, qué parte ya existe y qué habría que resolver. Están ordenadas de la más cercana a lo que ya hay a la más grande.
 
 ## Plantillas de workspace
 
@@ -39,6 +39,16 @@ Ordenar las ventanas de un workspace lado a lado o en cuadrícula, con un atajo 
 - No es un gestor en mosaico completo: se acomodan una vez cuando lo pides (o al entrar al workspace, como acción), y después se mueven a mano como siempre.
 - Con libwnck alcanza para mover y redimensionar. Hay que tener en cuenta los paneles (el área de trabajo) y las ventanas que no se pueden redimensionar.
 
+## Mejoras pequeñas, sin nada nuevo que configurar
+
+Funcionan solas o no se notan hasta que hacen falta. Ninguna agrega opciones a Propiedades.
+
+- **Cambiar de workspace al arrastrar un archivo.** Con un archivo tomado (desde Thunar, por ejemplo), detenerse sobre un workspace del selector cambia a él, para soltarlo en una ventana de ahí. Hoy el selector solo recibe ventanas y workspaces arrastrados. Es la que más se notaría a diario.
+- **Clic del medio en el ícono de una ventana para cerrarla**, como en las pestañas del navegador (vista de íconos). Un clic sin querer podría cerrar algo, aunque la aplicación aún pregunta si hay cambios sin guardar.
+- **Deshacer al quitar un workspace.** Una notificación con *Deshacer*, durante unos segundos, le devuelve su nombre, fondo, íconos, aplicaciones y acciones. Hay que guardar todo lo que cambia al renumerar.
+- **Respaldo de la configuración:** `xfspaces export` e `import`, en un solo archivo, para cambiar de equipo o reinstalar.
+- **Autocompletar con Tab** en bash: los comandos y los nombres de los workspaces, aplicaciones y guardados.
+
 ## Actividades, como en KDE (la más grande)
 
 Conjuntos de workspaces, cada uno con sus nombres, fondos, íconos del escritorio, aplicaciones y acciones, entre los que se cambia de una vez. Por ejemplo, "Trabajo", con CORREO, CÓDIGO y REUNIONES, y "Casa", con MÚSICA y JUEGOS.
@@ -72,4 +82,3 @@ Ya hay un paquete .deb (`debian/`, `tools/build-deb.sh`), que se publica en un R
 - Un PPA de Launchpad, para instalarlo y actualizarlo con apt (necesita una cuenta y una clave GPG).
 - Paquetes para otras distribuciones (Arch, Fedora): `meson install` ya instala todo.
 - Una página de manual (`man xfspaces`), que lintian echa de menos.
-- Unas capturas en el README ayudarían a mostrar qué hace.

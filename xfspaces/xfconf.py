@@ -4,6 +4,9 @@ import subprocess
 from .util import log
 
 XF_NAME, XF_PATH, XF_IFACE = "org.xfce.Xfconf", "/org/xfce/Xfconf", "org.xfce.Xfconf"
+# Lo que hace xfwm4 con una ventana de otro workspace que pide el foco: traerla
+# (bring, de fábrica), ir a ella (switch) o nada (none).
+ACTIVATE = ("xfwm4", "/general/activate_action")
 
 
 def xfconf_call(bus, method, args, reply=None, timeout=3000):

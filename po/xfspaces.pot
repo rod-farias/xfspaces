@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.10.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 18:10-0300\n"
+"POT-Creation-Date: 2026-12-12 18:40-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,12 +18,12 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: xfspaces/autostart.py:105 xfspaces/commands/daemon.py:50
+#: xfspaces/autostart.py:110 xfspaces/commands/daemon.py:50
 #, python-brace-format
 msgid "Start with the session: {state}"
 msgstr ""
 
-#: xfspaces/autostart.py:106 xfspaces/commands/daemon.py:51
+#: xfspaces/autostart.py:111 xfspaces/commands/daemon.py:51
 #: xfspaces/commands/daemon.py:55 xfspaces/commands/daemon.py:56
 #: xfspaces/commands/daemon.py:58 xfspaces/commands/daemon.py:63
 #: xfspaces/commands/daemon.py:66 xfspaces/commands/daemon.py:68
@@ -35,7 +35,7 @@ msgstr ""
 msgid "on"
 msgstr ""
 
-#: xfspaces/autostart.py:106 xfspaces/commands/daemon.py:51
+#: xfspaces/autostart.py:111 xfspaces/commands/daemon.py:51
 #: xfspaces/commands/daemon.py:55 xfspaces/commands/daemon.py:56
 #: xfspaces/commands/daemon.py:58 xfspaces/commands/daemon.py:63
 #: xfspaces/commands/daemon.py:66 xfspaces/commands/daemon.py:68
@@ -140,6 +140,261 @@ msgstr ""
 #: xfspaces/commands/daemon.py:67 xfspaces/describe.py:113
 #, python-brace-format
 msgid "Full screen on its own workspace: {state}"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:46
+msgid "This is a Wayland session: xfspaces only works in an X11 session."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:47
+msgid "Log out and choose the X11 session (Xfce Session) on the login screen."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:52
+#, python-brace-format
+msgid "A library is missing: {error}"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:53 xfspaces/commands/doctor.py:68
+#: xfspaces/commands/doctor.py:251 xfspaces/commands/doctor.py:264
+#, python-brace-format
+msgid "Install {package}."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:56 xfspaces/daemon/__init__.py:46
+#: xfspaces/saved.py:57 xfspaces/x11.py:63
+msgid "No X11 screen."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:57
+msgid "Run xfspaces doctor in a terminal of your XFCE session."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:62
+#, python-brace-format
+msgid "The window manager is {name}, not xfwm4: some features may not work."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:65
+msgid "X11 session with xfwm4"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:67
+msgid "The XFCE settings (xfconf) cannot be read."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:69
+msgid "Log out and back in."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:104
+msgid "xfspaces has not been started yet."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:105
+msgid "xfspaces is paused: its features do nothing until you resume it."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:108
+msgid ""
+"xfspaces was updated after it started: the previous version is still running."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:111
+msgid "xfspaces is running"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:116
+msgid "xfspaces does not start with the session."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:120
+#, python-brace-format
+msgid "The Autostart entry runs a program that does not exist: {program}"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:122
+msgid "Install xfspaces again."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:124
+msgid "It starts with the session"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:149
+#, python-brace-format
+msgid "xfspaces is installed twice: {list}"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:150
+msgid ""
+"Keep only one: remove the one in ~/.local with ./install.sh --remove, or the "
+"package with sudo apt remove xfspaces."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:167
+#, python-brace-format
+msgid "A settings file cannot be read: {error}"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:168
+msgid "Check its permissions."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:172
+#, python-brace-format
+msgid "A settings file is damaged, and its contents are ignored: {path}"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:174
+msgid "Fix it, or delete it to go back to the default settings."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:176
+msgid "The settings files are fine"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:188
+msgid ""
+"The window manager brings a window to the current workspace when it asks for "
+"focus, so an application can leave its workspace."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:190
+msgid "Properties → Applications → Switch to its workspace instead"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:195
+#, python-brace-format
+msgid ""
+"{app} is assigned to workspace {n}, which does not exist: it opens where it "
+"is launched."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:198
+msgid "Choose another one in Properties → Applications."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:200 xfspaces/menu.py:179
+msgid "Application workspaces"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:211
+msgid "The desktop settings apply the same wallpaper to all workspaces."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:212
+msgid "Uncheck «Apply to all workspaces» in Settings → Desktop."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:214 xfspaces/menu.py:182
+msgid "Per-workspace wallpapers"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:224
+#, python-brace-format
+msgid "The desktop icons cannot be split: {problem}"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:229
+msgid "The desktop does not show its files, so there are no icons to see."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:230
+msgid "Settings → Desktop → Icons → Icon type: File/launcher icons"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:232 xfspaces/menu.py:181
+msgid "Per-workspace desktop icons"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:236
+#, python-brace-format
+msgid ""
+"{n} desktop file was open when you switched workspaces, so it shows on all "
+"of them."
+msgid_plural ""
+"{n} desktop files were open when you switched workspaces, so they show on "
+"all of them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: xfspaces/commands/doctor.py:239
+msgid "Once closed, they go back to their workspace the next time you switch."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:249
+#, python-brace-format
+msgid "A workspace action needs a program that is not installed: {program}"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:253
+msgid "Workspace actions"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:263
+msgid "The status tray icon is on, but a library is missing."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:267
+msgid "The status tray icon is on, but it is not running."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:274
+msgid "The status tray icon is on, but the panel has no status tray."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:275
+msgid "Panel → Add New Items… → Status Tray Plugin"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:277
+msgid "Status tray icon"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:344
+#, python-brace-format
+msgid "{keys} is used twice: {list}"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:346
+msgid "Change one of them: Properties → Shortcuts."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:350
+#, python-brace-format
+msgid "XFCE cannot find the program of these shortcuts: {list}"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:352
+msgid "Write its full path in Settings → Keyboard → Application Shortcuts."
+msgstr ""
+
+#: xfspaces/commands/doctor.py:354
+msgid "Keyboard shortcuts"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:367
+#, python-brace-format
+msgid "Could not check this ({name}): {error}"
+msgstr ""
+
+#: xfspaces/commands/doctor.py:399
+#, python-brace-format
+msgid "{n} problem"
+msgid_plural "{n} problems"
+msgstr[0] ""
+msgstr[1] ""
+
+#: xfspaces/commands/doctor.py:401
+#, python-brace-format
+msgid "{n} warning"
+msgid_plural "{n} warnings"
+msgstr[0] ""
+msgstr[1] ""
+
+#: xfspaces/commands/doctor.py:402
+msgid "No problems found."
 msgstr ""
 
 #: xfspaces/commands/features.py:30
@@ -316,6 +571,9 @@ msgid ""
 "Usage:\n"
 "    xfspaces start | stop | toggle | status   control the daemon in this "
 "session\n"
+"    xfspaces doctor                           check what may keep xfspaces "
+"from\n"
+"                                              working, and how to fix it\n"
 "    xfspaces daemon                           run the daemon (Autostart)\n"
 "    xfspaces autostart [on | off]             start xfspaces with the "
 "session or\n"
@@ -591,10 +849,6 @@ msgstr ""
 msgid "a daemon is already running"
 msgstr ""
 
-#: xfspaces/daemon/__init__.py:46 xfspaces/saved.py:57 xfspaces/x11.py:63
-msgid "No X11 screen."
-msgstr ""
-
 #: xfspaces/daemon/keep.py:72
 #, python-brace-format
 msgid "{app}: moved itself to {other}, back to {workspace}"
@@ -822,7 +1076,7 @@ msgid ""
 msgstr ""
 
 #: xfspaces/menu.py:123 xfspaces/menu.py:150
-#: xfspaces/preferences/applications.py:88
+#: xfspaces/preferences/applications.py:85
 #: xfspaces/preferences/savedlist.py:183 xfspaces/preferences/shortcuts.py:25
 #: xfspaces/preferences/wslist.py:364 xfspaces/preferences/wslist.py:386
 msgid "_Cancel"
@@ -863,20 +1117,8 @@ msgstr ""
 msgid "Restore ({n})"
 msgstr ""
 
-#: xfspaces/menu.py:179
-msgid "Application workspaces"
-msgstr ""
-
 #: xfspaces/menu.py:180
 msgid "Automatic workspaces"
-msgstr ""
-
-#: xfspaces/menu.py:181
-msgid "Per-workspace desktop icons"
-msgstr ""
-
-#: xfspaces/menu.py:182
-msgid "Per-workspace wallpapers"
 msgstr ""
 
 #: xfspaces/menu.py:184
@@ -1004,15 +1246,15 @@ msgstr ""
 msgid "On leaving"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:36
+#: xfspaces/preferences/applications.py:33
 msgid "Applications"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:43
+#: xfspaces/preferences/applications.py:40
 msgid "Open applications on specific workspaces"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:45
+#: xfspaces/preferences/applications.py:42
 msgid ""
 "Each application in the list opens on its workspace, even if you launch it "
 "from another one or it starts on its own at login, or always visible, on all "
@@ -1021,61 +1263,61 @@ msgid ""
 "window's menu applies only to that window."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:58
+#: xfspaces/preferences/applications.py:55
 msgid "Only the first window of each application"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:61
+#: xfspaces/preferences/applications.py:58
 msgid "The application's next windows stay where you open them."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:62
+#: xfspaces/preferences/applications.py:59
 msgid "Always visible applications are so with all their windows."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:68
+#: xfspaces/preferences/applications.py:65
 msgid ""
 "All windows of these applications go to their workspace, even those you open "
 "on another one on purpose: it may cause unwanted window behavior."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:83
+#: xfspaces/preferences/applications.py:80
 msgid "Unchecking this option may cause unwanted window behavior"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:85
+#: xfspaces/preferences/applications.py:82
 msgid ""
 "Each new window of the applications in the list will be moved to its "
 "workspace, even those you open on another one on purpose (for example, a "
 "second Firefox window)."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:89
+#: xfspaces/preferences/applications.py:86
 msgid "_Uncheck"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:101
+#: xfspaces/preferences/applications.py:98
 msgid "Open unmanaged applications on the workspace where they were launched"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:104
+#: xfspaces/preferences/applications.py:101
 msgid ""
 "If you launch an application and switch workspaces while it loads, its "
 "window opens on the workspace where you launched it (not the one you are "
 "viewing). The applications in the list below go to their workspace."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:108
+#: xfspaces/preferences/applications.py:105
 msgid ""
 "It does not work with Flatpak applications, nor with a new window of an "
 "application that was already open if you request it from a terminal."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:111
+#: xfspaces/preferences/applications.py:108
 msgid "Bring back windows that their application moves to another workspace"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:114
+#: xfspaces/preferences/applications.py:111
 msgid ""
 "Some applications move their window to another workspace right after opening "
 "it: Firefox, for example, puts it back where it was the last time. If that "
@@ -1084,52 +1326,52 @@ msgid ""
 "took you with it."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:119
+#: xfspaces/preferences/applications.py:116
 msgid "Only once per window: later moves are left alone."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:127
+#: xfspaces/preferences/applications.py:124
 msgid ""
 "The window manager brings a window to the current workspace when it asks for "
 "focus (for example, when you click one of its notifications), so an "
 "application can leave its workspace."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:131
+#: xfspaces/preferences/applications.py:128
 msgid "Switch to its workspace instead"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:134
+#: xfspaces/preferences/applications.py:131
 msgid ""
 "Changes «When a window raises itself» in Window Manager Tweaks → Focus: you "
 "go to the window's workspace, and the window stays there."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:154
+#: xfspaces/preferences/applications.py:151
 msgid "Applications assigned to workspaces"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:156
+#: xfspaces/preferences/applications.py:153
 msgid "None"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:167
+#: xfspaces/preferences/applications.py:164
 msgid "Always visible"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:184
+#: xfspaces/preferences/applications.py:181
 msgid "Forget"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:210
+#: xfspaces/preferences/applications.py:207
 msgid "Add"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:211
+#: xfspaces/preferences/applications.py:208
 msgid "Any title"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:213
+#: xfspaces/preferences/applications.py:210
 msgid ""
 "Only the windows whose title contains this text (upper or lower case does "
 "not matter), for example a web application that the browser opens with its "
@@ -1138,16 +1380,36 @@ msgid ""
 "often changes while it loads."
 msgstr ""
 
-#: xfspaces/preferences/applications.py:218
+#: xfspaces/preferences/applications.py:215
 msgid "Open application:"
 msgstr ""
 
-#: xfspaces/preferences/applications.py:222
+#: xfspaces/preferences/applications.py:219
 msgid "With the title:"
 msgstr ""
 
 #: xfspaces/preferences/desktop.py:12
 msgid "Desktop"
+msgstr ""
+
+#: xfspaces/preferences/diagnosis.py:28 xfspaces/preferences/system.py:119
+msgid "Check for problems"
+msgstr ""
+
+#: xfspaces/preferences/diagnosis.py:30
+msgid "C_opy"
+msgstr ""
+
+#: xfspaces/preferences/diagnosis.py:31
+msgid "Copies this as text, to include it when you report a problem"
+msgstr ""
+
+#: xfspaces/preferences/diagnosis.py:32
+msgid "Check _again"
+msgstr ""
+
+#: xfspaces/preferences/diagnosis.py:33 xfspaces/preferences/__init__.py:63
+msgid "_Close"
 msgstr ""
 
 #: xfspaces/preferences/icons.py:29
@@ -1175,10 +1437,6 @@ msgstr ""
 
 #: xfspaces/preferences/__init__.py:60
 msgid "xfspaces Settings"
-msgstr ""
-
-#: xfspaces/preferences/__init__.py:63
-msgid "_Close"
 msgstr ""
 
 #: xfspaces/preferences/pager.py:51
@@ -1616,79 +1874,89 @@ msgstr ""
 msgid "Text color"
 msgstr ""
 
-#: xfspaces/preferences/system.py:36
+#: xfspaces/preferences/system.py:37
 msgid "xfspaces is active"
 msgstr ""
 
-#: xfspaces/preferences/system.py:37
+#: xfspaces/preferences/system.py:38
 msgid "xfspaces has not been started yet"
 msgstr ""
 
-#: xfspaces/preferences/system.py:37
+#: xfspaces/preferences/system.py:38
 msgid "xfspaces is paused"
 msgstr ""
 
-#: xfspaces/preferences/system.py:38
+#: xfspaces/preferences/system.py:39
 msgid "Pause"
 msgstr ""
 
-#: xfspaces/preferences/system.py:38
+#: xfspaces/preferences/system.py:39
 msgid "Start"
 msgstr ""
 
-#: xfspaces/preferences/system.py:38
+#: xfspaces/preferences/system.py:39
 msgid "Resume"
 msgstr ""
 
-#: xfspaces/preferences/system.py:41
+#: xfspaces/preferences/system.py:42
 msgid ""
 "It opens applications on their workspace and changes wallpapers, desktop "
 "icons and actions, along with the other options in these tabs. Pausing it "
 "stops all of that for a while; the switcher keeps working."
 msgstr ""
 
-#: xfspaces/preferences/system.py:44
+#: xfspaces/preferences/system.py:45
 msgid ""
 "Start it to open applications on their workspace and change wallpapers, "
 "desktop icons and actions, along with the other options in these tabs. From "
 "then on it also starts on its own at login, if it starts with the session."
 msgstr ""
 
-#: xfspaces/preferences/system.py:48
+#: xfspaces/preferences/system.py:49
 msgid ""
 "Windows are not moved to their workspace, and wallpapers, desktop icons, "
 "actions and automatic workspaces do not change. The switcher keeps working. "
 "It starts again at the next login if it starts with the session."
 msgstr ""
 
-#: xfspaces/preferences/system.py:87
+#: xfspaces/preferences/system.py:88
 msgid "Start xfspaces when logging in"
 msgstr ""
 
-#: xfspaces/preferences/system.py:90
+#: xfspaces/preferences/system.py:91
 msgid ""
 "The same as the «xfspaces» entry in Settings → Session and Startup → "
 "Application Autostart. Without it, xfspaces starts paused: resume it from "
 "its menu when you want it."
 msgstr ""
 
-#: xfspaces/preferences/system.py:104
+#: xfspaces/preferences/system.py:105
 msgid "Show the icon in the status tray"
 msgstr ""
 
-#: xfspaces/preferences/system.py:110
+#: xfspaces/preferences/system.py:111
 #, python-brace-format
 msgid "Needs the package {package}."
 msgstr ""
 
-#: xfspaces/preferences/system.py:128
+#: xfspaces/preferences/system.py:116
+msgid ""
+"Looks for what may keep xfspaces from working and says how to fix it, "
+"without changing anything. The same as «xfspaces doctor» in a terminal."
+msgstr ""
+
+#: xfspaces/preferences/system.py:120
+msgid "Check…"
+msgstr ""
+
+#: xfspaces/preferences/system.py:140
 msgid ""
 "For XFCE in an X11 session: it does not work on Wayland. It does not modify "
 "XFCE: it works alongside xfwm4, xfdesktop and the panel through their "
 "settings (xfconf) and the window manager standards (EWMH)."
 msgstr ""
 
-#: xfspaces/preferences/system.py:132
+#: xfspaces/preferences/system.py:144
 #, python-brace-format
 msgid ""
 "Made with Python {python}, GTK {gtk} and libwnck {wnck}; the panel plugin is "

@@ -4,6 +4,10 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+### Added
+
+- **Check for problems**, in *Properties → xfspaces* and as `xfspaces doctor`: checks what may keep xfspaces from working (the session, the daemon, damaged settings files, XFCE settings that get in the way, missing programs, keyboard shortcuts used twice or that XFCE cannot run) and says how to fix each thing. It changes nothing, and the result can be copied to report a bug.
+
 ## [0.10.1] - 2026-12-12
 
 With automatic workspaces, a window that goes full screen no longer takes an empty fixed workspace: it goes to a new one at the end. The status tray icon's *Workspace shortcuts* submenu now shows the keys of each shortcut.
