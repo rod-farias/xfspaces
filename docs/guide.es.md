@@ -433,11 +433,29 @@ Detalles:
 
 ![Propiedades → xfspaces](images/xfspaces-settings-xfspaces.png)
 
+### Respaldar la configuración
+
+En *Propiedades → xfspaces → Respaldar la configuración*, con los botones *Exportar…* e *Importar…*, o en una terminal:
+
+```
+xfspaces export mi-configuracion.json
+xfspaces import mi-configuracion.json
+```
+
+`export` guarda toda la configuración de xfspaces en un solo archivo, para llevarla a otro equipo, reinstalar o probar cambios sin miedo. `import` reemplaza tu configuración por la del archivo, de inmediato.
+
+- **Incluye** qué características están activas, las aplicaciones de cada workspace, el modo de los fondos, los íconos del escritorio que se ven en todos los workspaces, los workspaces automáticos, las acciones, los workspaces guardados, y las opciones y el estilo del selector (del primero, si tienes varios en el panel).
+- **No incluye** lo que es de XFCE (los nombres y la cantidad de workspaces, los fondos, los atajos de teclado, las aplicaciones que se abren al iniciar sesión) ni los archivos de tu escritorio.
+- **Para deshacer un import:** antes se guarda la configuración que tenías, en `~/.config/xfspaces/before-import-*.json`. Al importar desde Propiedades, *Deshacer* la recupera; en una terminal, `import` muestra el comando para hacerlo.
+- Si el respaldo tiene acciones de workspace con comandos propios, al importar se muestran, porque se ejecutan al cambiar de workspace. Importa solo archivos de confianza.
+
 ### Comandos
 
 ```
 xfspaces status                          estado del daemon y de cada característica
 xfspaces doctor                          revisa qué puede impedir que xfspaces funcione
+xfspaces export ARCHIVO                  guarda toda la configuración en un archivo
+xfspaces import ARCHIVO                  reemplaza la configuración por la de ese archivo
 xfspaces start | stop | toggle           controla el daemon en esta sesión
 xfspaces daemon                          ejecuta el daemon en primer plano (útil para depurar)
 xfspaces autostart [on | off]            inicia xfspaces con la sesión o no

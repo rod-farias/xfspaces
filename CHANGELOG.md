@@ -8,6 +8,7 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 - **Drag a file over a workspace to go to it.** Hold anything you are dragging from another application over a workspace of the switcher for half a second: it switches there, so you can drop it on one of its windows.
 - **Check for problems**, in *Properties → xfspaces* and as `xfspaces doctor`: checks what may keep xfspaces from working (the session, the daemon, damaged settings files, XFCE settings that get in the way, missing programs, keyboard shortcuts used twice or that XFCE cannot run) and says how to fix each thing. It changes nothing, and the result can be copied to report a bug.
+- **Back up the settings**, in *Properties → xfspaces* and as `xfspaces export FILE` and `xfspaces import FILE`: saves all the settings of xfspaces, with the options of the switcher, to one file, and brings them back, on this computer or another. The previous settings are kept first, so an import can be undone.
 
 ## [0.10.1] - 2026-12-12
 

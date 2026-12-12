@@ -123,6 +123,11 @@ Usage:
     xfspaces actions on | off                 turn workspace actions on / off
                                               (they are set in Properties)
 
+    xfspaces export FILE                      save all the settings of xfspaces to a
+                                              file
+    xfspaces import FILE                      replace the settings with those of that
+                                              file (the previous ones are kept)
+
     xfspaces shortcuts                        show the XFCE keyboard shortcuts
                                               related to workspaces
     xfspaces shortcuts go | move on | off     give the shortcuts of going to a

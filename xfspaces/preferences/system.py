@@ -1,6 +1,6 @@
 """Propiedades → xfspaces, la pestaña del programa mismo: xfspaces activo o
 en pausa, si se inicia con la sesión, su ícono en la bandeja de estado, buscar
-problemas y, al pie, la versión, el sitio y sobre qué funciona."""
+problemas, el respaldo de la configuración y, al pie, la versión, el sitio y sobre qué funciona."""
 from gi.repository import Gio, GLib, Gtk
 
 from .. import APP, HOMEPAGE, VERSION
@@ -11,6 +11,7 @@ from ..process import never_started, running_pid, start_daemon, stop_daemon
 from ..settings import load_features
 from ..tray import PACKAGE as TRAY_PACKAGE
 from ..tray import set_tray, tray_available
+from .backup import backup_row
 from .diagnosis import show_diagnosis
 from .widgets import heading, label, page, switch_row
 
@@ -121,6 +122,7 @@ def build(nb, base, names):
     check_button.connect("clicked", lambda b: show_diagnosis(b.get_toplevel()))
     check_row.pack_end(check_button, False, False, 0)
     box.pack_start(check_row, False, False, 0)
+    backup_row(box, base)
 
     about(box)
 

@@ -35,6 +35,8 @@ COMMANDS = {
     "save": (".saved", "cmd_save", True),
     "saved": (".saved", "cmd_saved", True),
     "restore": (".saved", "cmd_restore", True),
+    "export": (".backup", "cmd_export", True),
+    "import": (".backup", "cmd_import", True),
     "shortcuts": (".shortcuts", "cmd_shortcuts", True),
     "tray": ("..tray", "cmd_tray", True),
     "autostart": ("..autostart", "cmd_autostart", True),

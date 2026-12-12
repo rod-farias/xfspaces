@@ -8,7 +8,6 @@ Funcionan solas o no se notan hasta que hacen falta. Ninguna agrega opciones a P
 
 - **Clic del medio en el ícono de una ventana para cerrarla**, como en las pestañas del navegador (vista de íconos). Un clic sin querer podría cerrar algo, aunque la aplicación aún pregunta si hay cambios sin guardar.
 - **Deshacer al quitar un workspace.** Una notificación con *Deshacer*, durante unos segundos, le devuelve su nombre, fondo, íconos, aplicaciones y acciones. Hay que guardar todo lo que cambia al renumerar.
-- **Respaldo de la configuración:** `xfspaces export` e `import`, en un solo archivo, para cambiar de equipo o reinstalar.
 - **Autocompletar con Tab** en bash: los comandos y los nombres de los workspaces, aplicaciones y guardados.
 
 ## A futuro: preparación para Wayland con libxfce4windowing en vez de libwnck

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.10.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 19:21-0300\n"
+"POT-Creation-Date: 2026-12-12 19:47-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -46,6 +46,52 @@ msgstr ""
 #: xfspaces/describe.py:104 xfspaces/describe.py:109 xfspaces/describe.py:112
 #: xfspaces/describe.py:114 xfspaces/tray.py:246
 msgid "off"
+msgstr ""
+
+#: xfspaces/backup.py:48
+#, python-brace-format
+msgid "This settings file is damaged: {path}"
+msgstr ""
+
+#: xfspaces/backup.py:118
+#, python-brace-format
+msgid ""
+"{path} already exists and is not an xfspaces backup: choose another name."
+msgstr ""
+
+#: xfspaces/backup.py:136
+#, python-brace-format
+msgid "{path} is from a newer version of xfspaces: update it first."
+msgstr ""
+
+#: xfspaces/backup.py:141
+#, python-brace-format
+msgid "{path} is not an xfspaces backup."
+msgstr ""
+
+#: xfspaces/backup.py:165
+msgid ""
+"The xfspaces plugin is not on the panel: the options of the switcher were "
+"not imported."
+msgstr ""
+
+#: xfspaces/commands/backup.py:19
+#, python-brace-format
+msgid "Settings saved to {path}"
+msgstr ""
+
+#: xfspaces/commands/backup.py:31
+#, python-brace-format
+msgid "Settings imported from {path}"
+msgstr ""
+
+#: xfspaces/commands/backup.py:32
+#, python-brace-format
+msgid "To go back to the previous ones: {command}"
+msgstr ""
+
+#: xfspaces/commands/backup.py:36 xfspaces/preferences/backup.py:91
+msgid "Its workspace actions run these commands:"
 msgstr ""
 
 #: xfspaces/commands/daemon.py:27
@@ -694,6 +740,14 @@ msgid ""
 "off\n"
 "                                              (they are set in Properties)\n"
 "\n"
+"    xfspaces export FILE                      save all the settings of "
+"xfspaces to a\n"
+"                                              file\n"
+"    xfspaces import FILE                      replace the settings with "
+"those of that\n"
+"                                              file (the previous ones are "
+"kept)\n"
+"\n"
 "    xfspaces shortcuts                        show the XFCE keyboard "
 "shortcuts\n"
 "                                              related to workspaces\n"
@@ -1076,9 +1130,10 @@ msgid ""
 msgstr ""
 
 #: xfspaces/menu.py:123 xfspaces/menu.py:150
-#: xfspaces/preferences/applications.py:85
-#: xfspaces/preferences/savedlist.py:183 xfspaces/preferences/shortcuts.py:25
-#: xfspaces/preferences/wslist.py:364 xfspaces/preferences/wslist.py:386
+#: xfspaces/preferences/applications.py:85 xfspaces/preferences/backup.py:32
+#: xfspaces/preferences/backup.py:94 xfspaces/preferences/savedlist.py:183
+#: xfspaces/preferences/shortcuts.py:25 xfspaces/preferences/wslist.py:364
+#: xfspaces/preferences/wslist.py:386
 msgid "_Cancel"
 msgstr ""
 
@@ -1388,11 +1443,104 @@ msgstr ""
 msgid "With the title:"
 msgstr ""
 
+#: xfspaces/preferences/backup.py:18
+msgid ""
+"Saves all the settings of xfspaces, with the options of the switcher, to one "
+"file, or brings them back from it. The same as «xfspaces export» and "
+"«xfspaces import» in a terminal."
+msgstr ""
+
+#: xfspaces/preferences/backup.py:21
+msgid "Back up the settings"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:22
+msgid "Import…"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:22
+msgid "Export…"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:39
+msgid "Settings files (*.json)"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:39
+msgid "All files"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:64 xfspaces/preferences/backup.py:107
+#: xfspaces/preferences/backup.py:112 xfspaces/preferences/diagnosis.py:33
+#: xfspaces/preferences/__init__.py:63
+msgid "_Close"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:68
+msgid "Export the settings"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:69
+msgid "_Export"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:75
+msgid "The settings were not exported"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:79
+msgid "Import settings"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:79
+msgid "_Open"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:85
+msgid "The settings were not imported"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:87
+msgid ""
+"The settings of xfspaces and of the switcher are replaced with those of this "
+"file. The current ones are kept, so you can undo it."
+msgstr ""
+
+#: xfspaces/preferences/backup.py:93
+#, python-brace-format
+msgid "Import «{name}»?"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:95
+msgid "_Import"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:104
+#, python-brace-format
+msgid "The previous settings are in {path}"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:107
+msgid "Settings imported"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:108
+msgid "_Undo"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:111
+msgid "The previous settings are back"
+msgstr ""
+
+#: xfspaces/preferences/backup.py:114
+msgid "The settings could not be imported completely"
+msgstr ""
+
 #: xfspaces/preferences/desktop.py:12
 msgid "Desktop"
 msgstr ""
 
-#: xfspaces/preferences/diagnosis.py:28 xfspaces/preferences/system.py:119
+#: xfspaces/preferences/diagnosis.py:28 xfspaces/preferences/system.py:120
 msgid "Check for problems"
 msgstr ""
 
@@ -1406,10 +1554,6 @@ msgstr ""
 
 #: xfspaces/preferences/diagnosis.py:32
 msgid "Check _again"
-msgstr ""
-
-#: xfspaces/preferences/diagnosis.py:33 xfspaces/preferences/__init__.py:63
-msgid "_Close"
 msgstr ""
 
 #: xfspaces/preferences/icons.py:29
@@ -1874,89 +2018,89 @@ msgstr ""
 msgid "Text color"
 msgstr ""
 
-#: xfspaces/preferences/system.py:37
+#: xfspaces/preferences/system.py:38
 msgid "xfspaces is active"
 msgstr ""
 
-#: xfspaces/preferences/system.py:38
+#: xfspaces/preferences/system.py:39
 msgid "xfspaces has not been started yet"
 msgstr ""
 
-#: xfspaces/preferences/system.py:38
+#: xfspaces/preferences/system.py:39
 msgid "xfspaces is paused"
 msgstr ""
 
-#: xfspaces/preferences/system.py:39
+#: xfspaces/preferences/system.py:40
 msgid "Pause"
 msgstr ""
 
-#: xfspaces/preferences/system.py:39
+#: xfspaces/preferences/system.py:40
 msgid "Start"
 msgstr ""
 
-#: xfspaces/preferences/system.py:39
+#: xfspaces/preferences/system.py:40
 msgid "Resume"
 msgstr ""
 
-#: xfspaces/preferences/system.py:42
+#: xfspaces/preferences/system.py:43
 msgid ""
 "It opens applications on their workspace and changes wallpapers, desktop "
 "icons and actions, along with the other options in these tabs. Pausing it "
 "stops all of that for a while; the switcher keeps working."
 msgstr ""
 
-#: xfspaces/preferences/system.py:45
+#: xfspaces/preferences/system.py:46
 msgid ""
 "Start it to open applications on their workspace and change wallpapers, "
 "desktop icons and actions, along with the other options in these tabs. From "
 "then on it also starts on its own at login, if it starts with the session."
 msgstr ""
 
-#: xfspaces/preferences/system.py:49
+#: xfspaces/preferences/system.py:50
 msgid ""
 "Windows are not moved to their workspace, and wallpapers, desktop icons, "
 "actions and automatic workspaces do not change. The switcher keeps working. "
 "It starts again at the next login if it starts with the session."
 msgstr ""
 
-#: xfspaces/preferences/system.py:88
+#: xfspaces/preferences/system.py:89
 msgid "Start xfspaces when logging in"
 msgstr ""
 
-#: xfspaces/preferences/system.py:91
+#: xfspaces/preferences/system.py:92
 msgid ""
 "The same as the «xfspaces» entry in Settings → Session and Startup → "
 "Application Autostart. Without it, xfspaces starts paused: resume it from "
 "its menu when you want it."
 msgstr ""
 
-#: xfspaces/preferences/system.py:105
+#: xfspaces/preferences/system.py:106
 msgid "Show the icon in the status tray"
 msgstr ""
 
-#: xfspaces/preferences/system.py:111
+#: xfspaces/preferences/system.py:112
 #, python-brace-format
 msgid "Needs the package {package}."
 msgstr ""
 
-#: xfspaces/preferences/system.py:116
+#: xfspaces/preferences/system.py:117
 msgid ""
 "Looks for what may keep xfspaces from working and says how to fix it, "
 "without changing anything. The same as «xfspaces doctor» in a terminal."
 msgstr ""
 
-#: xfspaces/preferences/system.py:120
+#: xfspaces/preferences/system.py:121
 msgid "Check…"
 msgstr ""
 
-#: xfspaces/preferences/system.py:140
+#: xfspaces/preferences/system.py:142
 msgid ""
 "For XFCE in an X11 session: it does not work on Wayland. It does not modify "
 "XFCE: it works alongside xfwm4, xfdesktop and the panel through their "
 "settings (xfconf) and the window manager standards (EWMH)."
 msgstr ""
 
-#: xfspaces/preferences/system.py:144
+#: xfspaces/preferences/system.py:146
 #, python-brace-format
 msgid ""
 "Made with Python {python}, GTK {gtk} and libwnck {wnck}; the panel plugin is "

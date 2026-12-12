@@ -434,11 +434,29 @@ Details:
 
 ![Properties → xfspaces](images/xfspaces-settings-xfspaces.png)
 
+### Back up the settings
+
+In *Properties → xfspaces → Back up the settings*, with the *Export…* and *Import…* buttons, or in a terminal:
+
+```
+xfspaces export my-settings.json
+xfspaces import my-settings.json
+```
+
+`export` saves all the settings of xfspaces to one file, to take them to another computer, reinstall, or try changes without fear. `import` replaces your settings with those of the file, right away.
+
+- **It includes** which features are on, the applications of each workspace, wallpaper mode, the desktop icons shown on all workspaces, automatic workspaces, actions, saved workspaces, and the options and style of the switcher (of the first one, if you have several on the panel).
+- **It does not include** what belongs to XFCE (the names and number of workspaces, the wallpapers, the keyboard shortcuts, the applications that start with the session) nor the files on your desktop.
+- **To undo an import:** your previous settings are kept first, in `~/.config/xfspaces/before-import-*.json`. After importing from Properties, *Undo* brings them back; in a terminal, `import` shows the command to do it.
+- If the backup has workspace actions with commands of your own, importing lists them, since they run when you switch workspaces. Import only files you trust.
+
 ### Commands
 
 ```
 xfspaces status                          status of the daemon and each feature
 xfspaces doctor                          check what may keep xfspaces from working
+xfspaces export FILE                     save all the settings to a file
+xfspaces import FILE                     replace the settings with those of that file
 xfspaces start | stop | toggle           control the daemon in this session
 xfspaces daemon                          run the daemon in the foreground (useful for debugging)
 xfspaces autostart [on | off]            start xfspaces with the session or not

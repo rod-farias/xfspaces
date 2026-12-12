@@ -282,11 +282,11 @@ def set_auto_prefix(prefix):
 # ================================================================ acciones
 
 
-def load_actions():
+def load_actions(conf=None):
     """Las acciones de cada workspace: {número: {"dnd": bool, "pause": bool,
     "layout": distribución de teclado, "enter": comando, "leave": comando}},
-    solo con las que tiene."""
-    data = read_json(ACTIONS_FILE).get("workspaces", {})
+    solo con las que tiene. conf: el contenido de actions.json, si no es el tuyo."""
+    data = (read_json(ACTIONS_FILE) if conf is None else conf).get("workspaces", {})
     result = {}
     for key, conf in (data.items() if isinstance(data, dict) else ()):
         if not (isinstance(key, str) and key.isdigit() and isinstance(conf, dict)):
