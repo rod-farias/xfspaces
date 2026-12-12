@@ -4,6 +4,10 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+## [0.11] - 2026-12-12
+
+Removing a workspace can be undone, and all your settings can be saved to one file to take them to another computer. Dragging a file over a workspace of the switcher goes to it, and *Properties → xfspaces* can check for problems and say how to fix them.
+
 ### Added
 
 - **Drag a file over a workspace to go to it.** Hold anything you are dragging from another application over a workspace of the switcher for half a second: it switches there, so you can drop it on one of its windows.
@@ -198,7 +202,8 @@ First version.
 - English interface translated with gettext; Spanish translation included.
 - `install.sh` installs the program, the translations, the Autostart entry and the panel plugin, and migrates `sticky-windows` installations.
 
-[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.11...HEAD
+[0.11]: https://github.com/rod-farias/xfspaces/compare/v0.10.1...v0.11
 [0.10.1]: https://github.com/rod-farias/xfspaces/compare/v0.10...v0.10.1
 [0.10]: https://github.com/rod-farias/xfspaces/compare/v0.9.1...v0.10
 [0.9.1]: https://github.com/rod-farias/xfspaces/compare/v0.9...v0.9.1
