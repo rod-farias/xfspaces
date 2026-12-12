@@ -280,6 +280,7 @@ xfspaces_rebuild (gpointer data)
       xs->fit_id = 0;
     }
 
+  xfspaces_drag_over_stop (xs);
   xfspaces_mini_reset (xs);
   xfspaces_bg_clear (xs, FALSE);
   xs->hover_ws = -1;
@@ -318,6 +319,8 @@ xfspaces_rebuild (gpointer data)
     xfspaces_build_miniatures (xs);
   else
     xfspaces_build_buttons (xs);
+  if (!xs->single)
+    xfspaces_drag_over_watch (xs);
 
   xfspaces_apply_style (xs);
   gtk_widget_show_all (xs->pager);

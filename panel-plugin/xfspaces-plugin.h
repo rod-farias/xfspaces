@@ -133,6 +133,7 @@ enum { STYLE_BACKGROUND, STYLE_HOVER, STYLE_FONT, STYLE_COLOR, N_STYLE_ATTRS };
  * del panel o más chica; si no, solo el número (con la numeración activa)
  * o el nombre acortado. */
 typedef enum { NAME_FULL, NAME_NUMBER, NAME_SHORT } XfspacesNameForm;
+#define DRAG_OVER_DELAY      500     /* ms sobre un workspace con algo arrastrado, para ir a él */
 #define N_NAME_SCALES        3       /* los tamaños de letra que se prueban */
 
 typedef struct
@@ -231,6 +232,10 @@ typedef struct
   gint             btn_from;      /* vista de botones: el botón apretado, o -1 */
   gdouble          btn_x, btn_y;  /* …y dónde (en la pantalla) */
   gint             btn_target;    /* …y sobre cuál está al arrastrar, o -1 */
+  /* algo arrastrado desde otra aplicación sobre el selector */
+  gint             over_ws;       /* el workspace en que está, o -1 */
+  guint            over_timeout;  /* al cumplirse, se va a él */
+  guint32          over_time;     /* la hora del último movimiento */
   GtkWidget       *sep_start;     /* en los bordes del plugin, y entre el ícono de estado */
   GtkWidget       *sep_status;    /* y el selector */
   GtkWidget       *sep_end;
@@ -295,6 +300,11 @@ void xfspaces_workspaces_changed (WnckScreen *screen, WnckWorkspace *workspace, 
 void xfspaces_plus_clicked (GtkButton *button, Xfspaces *xs);
 GtkWidget *xfspaces_plus_button_new (Xfspaces *xs);
 void xfspaces_build_buttons (Xfspaces *xs);
+void xfspaces_button_mark_target (Xfspaces *xs, gint target);
+
+/* drag-over.c */
+void xfspaces_drag_over_watch (Xfspaces *xs);
+void xfspaces_drag_over_stop (Xfspaces *xs);
 
 /* labels.c */
 void xfspaces_state_fonts (Xfspaces *xs, PangoLayout *layout, PangoFontDescription **fonts);

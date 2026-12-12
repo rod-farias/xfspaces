@@ -208,6 +208,7 @@ xfspaces_free (XfcePanelPlugin *plugin,
   xfspaces_mini_reset (xs);
   if (xs->rebuild_id != 0)
     g_source_remove (xs->rebuild_id);
+  xfspaces_drag_over_stop (xs);
   if (xs->fit_id != 0)
     g_source_remove (xs->fit_id);
   if (xs->poll_id != 0)
@@ -287,6 +288,7 @@ xfspaces_construct (XfcePanelPlugin *plugin)
   xs->press_ws = -1;
   xs->spare = -1;
   xs->btn_from = -1;
+  xs->over_ws = -1;
   xs->btn_target = -1;
   xs->label_scale = 1;
   xs->lines = 1;

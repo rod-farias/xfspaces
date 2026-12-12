@@ -4,6 +4,7 @@
 panel-plugin/attention.c
 panel-plugin/backgrounds.c
 panel-plugin/buttons.c
+panel-plugin/drag-over.c
 panel-plugin/labels.c
 panel-plugin/menus.c
 panel-plugin/mini-draw.c

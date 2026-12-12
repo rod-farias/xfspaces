@@ -30,7 +30,7 @@ xfspaces_button_at (Xfspaces *xs,
   return -1;
 }
 
-static void
+void
 xfspaces_button_mark_target (Xfspaces *xs,
                              gint      target)
 {

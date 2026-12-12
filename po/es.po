@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfspaces 0.10.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 18:39-0300\n"
+"POT-Creation-Date: 2026-12-12 19:21-0300\n"
 "PO-Revision-Date: 2026-12-05 16:00-0300\n"
 "Last-Translator: xfspaces\n"
 "Language-Team: Spanish\n"
@@ -2988,7 +2988,7 @@ msgstr "No se pudo abrir el menú de xfspaces"
 msgid "Could not open the xfspaces properties"
 msgstr "No se pudo abrir las propiedades de xfspaces"
 
-#: panel-plugin/xfspaces-plugin.c:296
+#: panel-plugin/xfspaces-plugin.c:298
 msgid "xfspaces: X11 only"
 msgstr "xfspaces: solo X11"
 

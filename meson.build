@@ -37,6 +37,7 @@ plugin_sources = files(
   'panel-plugin/mini-draw.c',         # …su dibujo y sus nombres
   'panel-plugin/mini-windows.c',      # …las ventanas o los íconos de cada workspace
   'panel-plugin/mini-events.c',       # …el mouse: clic, arrastre, tooltip
+  'panel-plugin/drag-over.c',         # algo arrastrado sobre un workspace: ir a él
   'panel-plugin/backgrounds.c',       # los fondos de pantalla de las miniaturas
   'panel-plugin/attention.c',         # los avisos de ventanas que piden atención
   'panel-plugin/style.c',             # el estilo personalizado (CSS)
