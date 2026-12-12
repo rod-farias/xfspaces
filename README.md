@@ -10,6 +10,7 @@ Workspace improvements for XFCE, without modifying XFCE: a small daemon, a panel
 
 ## Features
 
+- 🧭 **A configurable workspace switcher** in the panel: names, thumbnails or the icons of each workspace's windows, horizontal or vertical, with your own colors and font. Drag windows from one workspace to another.
 - 📌 **Application workspaces.** An application always opens on its workspace, or always visible on all of them.
 - 🚀 **Open where launched.** If you switch workspaces while an application loads, its window opens where you launched it.
 - 🖼️ **Per-workspace wallpapers.** Variety, WallpaperDownloader or your own scripts stop putting the same image on every workspace.
