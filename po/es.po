@@ -3,9 +3,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: xfspaces 0.10\n"
+"Project-Id-Version: xfspaces 0.10.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 21:18-0300\n"
+"POT-Creation-Date: 2026-12-12 18:10-0300\n"
 "PO-Revision-Date: 2026-12-05 16:00-0300\n"
 "Last-Translator: xfspaces\n"
 "Language-Team: Spanish\n"
@@ -260,7 +260,7 @@ msgstr "No hay nada guardado como «{name}»."
 msgid "There are no saved workspaces."
 msgstr "No hay workspaces guardados."
 
-#: xfspaces/commands/shortcuts.py:26 xfspaces/menu.py:42
+#: xfspaces/commands/shortcuts.py:26 xfspaces/menu.py:47
 #: xfspaces/preferences/shortcuts.py:203
 msgid "There are no workspace shortcuts."
 msgstr "No hay atajos de workspaces."
@@ -772,7 +772,7 @@ msgstr "sí"
 msgid "no"
 msgstr "no"
 
-#: xfspaces/daemon/fullscreen.py:76
+#: xfspaces/daemon/fullscreen.py:88
 #, python-brace-format
 msgid "{app}: full screen on its own workspace"
 msgstr "{app}: pantalla completa en su propio workspace"
@@ -969,40 +969,40 @@ msgstr "No se puede activar: {problem}."
 msgid "Warning: the daemon has not finished gathering the icons yet."
 msgstr "Aviso: el daemon todavía no termina de juntar los íconos."
 
-#: xfspaces/menu.py:46
+#: xfspaces/menu.py:51
 msgid "Configure shortcuts…"
 msgstr "Configurar atajos…"
 
-#: xfspaces/menu.py:91
+#: xfspaces/menu.py:96
 msgid "Pause xfspaces"
 msgstr "Pausar xfspaces"
 
-#: xfspaces/menu.py:92
+#: xfspaces/menu.py:97
 msgid "Start xfspaces"
 msgstr "Iniciar xfspaces"
 
-#: xfspaces/menu.py:92
+#: xfspaces/menu.py:97
 msgid "Resume xfspaces"
 msgstr "Reanudar xfspaces"
 
-#: xfspaces/menu.py:96 xfspaces/shortcuts.py:128 xfspaces/shortcuts.py:174
+#: xfspaces/menu.py:101 xfspaces/shortcuts.py:128 xfspaces/shortcuts.py:174
 msgid "Go to an empty workspace"
 msgstr "Ir a un workspace vacío"
 
-#: xfspaces/menu.py:100 xfspaces/preferences/wslist.py:116
+#: xfspaces/menu.py:105 xfspaces/preferences/wslist.py:116
 msgid "Add a workspace after this one"
 msgstr "Agregar un workspace después de este"
 
-#: xfspaces/menu.py:102 xfspaces/preferences/wslist.py:118
+#: xfspaces/menu.py:107 xfspaces/preferences/wslist.py:118
 msgid "Remove this workspace…"
 msgstr "Quitar este workspace…"
 
-#: xfspaces/menu.py:111 xfspaces/preferences/wslist.py:358
+#: xfspaces/menu.py:116 xfspaces/preferences/wslist.py:358
 #, python-brace-format
 msgid "Remove «{name}»?"
 msgstr "¿Quitar «{name}»?"
 
-#: xfspaces/menu.py:113 xfspaces/preferences/wslist.py:360
+#: xfspaces/menu.py:118 xfspaces/preferences/wslist.py:360
 #, python-brace-format
 msgid ""
 "Its windows and desktop icons go to «{neighbor}». The workspaces after it "
@@ -1015,18 +1015,18 @@ msgstr ""
 "aplicaciones y acciones; su propio nombre, fondo y acciones se pierden. Los "
 "atajos como \"ir al workspace 3\" llevan después al que quede tercero."
 
-#: xfspaces/menu.py:118 xfspaces/menu.py:145
+#: xfspaces/menu.py:123 xfspaces/menu.py:150
 #: xfspaces/preferences/applications.py:88
 #: xfspaces/preferences/savedlist.py:183 xfspaces/preferences/shortcuts.py:25
 #: xfspaces/preferences/wslist.py:364 xfspaces/preferences/wslist.py:386
 msgid "_Cancel"
 msgstr "_Cancelar"
 
-#: xfspaces/menu.py:119 xfspaces/preferences/wslist.py:365
+#: xfspaces/menu.py:124 xfspaces/preferences/wslist.py:365
 msgid "_Remove"
 msgstr "_Quitar"
 
-#: xfspaces/menu.py:129
+#: xfspaces/menu.py:134
 msgid ""
 "Only an automatic workspace can be removed from here. Fixed workspaces are "
 "removed in Properties → Workspaces."
@@ -1034,15 +1034,15 @@ msgstr ""
 "Desde aquí solo se puede quitar un workspace automático. Los fijos se quitan "
 "en Propiedades → Workspaces."
 
-#: xfspaces/menu.py:134 xfspaces/preferences/wslist.py:123
+#: xfspaces/menu.py:139 xfspaces/preferences/wslist.py:123
 msgid "Save this workspace and close its windows…"
 msgstr "Guardar este workspace y cerrar sus ventanas…"
 
-#: xfspaces/menu.py:139
+#: xfspaces/menu.py:144
 msgid "Save this workspace and close its windows?"
 msgstr "¿Guardar este workspace y cerrar sus ventanas?"
 
-#: xfspaces/menu.py:141
+#: xfspaces/menu.py:146
 msgid ""
 "Its applications are noted so you can open them again later, from this menu, "
 "Properties → Workspaces or with xfspaces restore. Only the applications are "
@@ -1054,40 +1054,40 @@ msgstr ""
 "aplicaciones: no sus documentos ni sus pestañas, salvo que la aplicación los "
 "restaure por su cuenta."
 
-#: xfspaces/menu.py:146 xfspaces/preferences/wslist.py:387
+#: xfspaces/menu.py:151 xfspaces/preferences/wslist.py:387
 msgid "_Save and close"
 msgstr "_Guardar y cerrar"
 
-#: xfspaces/menu.py:154
+#: xfspaces/menu.py:159
 #, python-brace-format
 msgid "Restore ({n})"
 msgstr "Restaurar ({n})"
 
-#: xfspaces/menu.py:174
+#: xfspaces/menu.py:179
 msgid "Application workspaces"
 msgstr "Workspace de cada aplicación"
 
-#: xfspaces/menu.py:175
+#: xfspaces/menu.py:180
 msgid "Automatic workspaces"
 msgstr "Workspaces automáticos"
 
-#: xfspaces/menu.py:176
+#: xfspaces/menu.py:181
 msgid "Per-workspace desktop icons"
 msgstr "Íconos por workspace"
 
-#: xfspaces/menu.py:177
+#: xfspaces/menu.py:182
 msgid "Per-workspace wallpapers"
 msgstr "Fondos por workspace"
 
-#: xfspaces/menu.py:179
+#: xfspaces/menu.py:184
 msgid "Per-workspace actions"
 msgstr "Acciones por workspace"
 
-#: xfspaces/menu.py:183 xfspaces/preferences/shortcuts.py:99
+#: xfspaces/menu.py:188 xfspaces/preferences/shortcuts.py:99
 msgid "Workspace shortcuts"
 msgstr "Atajos de workspaces"
 
-#: xfspaces/menu.py:185
+#: xfspaces/menu.py:190
 msgid "Properties…"
 msgstr "Propiedades…"
 

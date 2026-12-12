@@ -4,6 +4,10 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-12
+
+With automatic workspaces, a window that goes full screen no longer takes an empty fixed workspace: it goes to a new one at the end. The status tray icon's *Workspace shortcuts* submenu now shows the keys of each shortcut.
+
 ### Changed
 
 - Full screen on its own workspace: with automatic workspaces, a window that goes full screen no longer takes your last fixed workspace when it is empty (an application assigned to it would open there too). It goes to an automatic one, added if needed.
@@ -183,7 +187,8 @@ First version.
 - English interface translated with gettext; Spanish translation included.
 - `install.sh` installs the program, the translations, the Autostart entry and the panel plugin, and migrates `sticky-windows` installations.
 
-[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.10...HEAD
+[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/rod-farias/xfspaces/compare/v0.10...v0.10.1
 [0.10]: https://github.com/rod-farias/xfspaces/compare/v0.9.1...v0.10
 [0.9.1]: https://github.com/rod-farias/xfspaces/compare/v0.9...v0.9.1
 [0.9]: https://github.com/rod-farias/xfspaces/compare/v0.8...v0.9
