@@ -1,10 +1,14 @@
 """Pantalla completa en su propio workspace.
 
 Como en macOS: una ventana que pasa a pantalla completa (o abre así) va a un
-workspace vacío, el último (si no lo está, se agrega uno), y vas con ella. Al
+workspace vacío, el último (si no lo está, se agrega uno), y vas con ella. Con
+los workspaces automáticos, los fijos no se ocupan aunque estén vacíos: son para
+lo suyo (por ejemplo, la aplicación que tiene asignado ese workspace). Al
 salir de pantalla completa (o cerrarla) vuelve a su workspace, y tú con ella si
 la estabas mirando. Si estaba sola en su workspace, se queda ahí.
 """
+import math
+
 from gi.repository import GLib, Wnck
 
 from ..i18n import _
@@ -45,6 +49,13 @@ class Fullscreen:
         elif not win.is_fullscreen() and xid in self.moved:
             self.leave(xid, win)
 
+    def reserved(self, ws, xid):
+        """¿Es uno de los workspaces fijos? Solo con los automáticos; y el que
+        se acaba de agregar para esta ventana no lo es."""
+        if not self.d.features["auto"] or ws.get_number() >= self.adding.get(xid, math.inf):
+            return False
+        return ws.get_number() < self.d.auto.fixed()
+
     def enter(self, win, tries=ADD_TRIES):
         """Lleva la ventana a un workspace vacío al final (agregándolo si hace
         falta: se reintenta hasta que xfwm4 lo crea)."""
@@ -58,7 +69,8 @@ class Fullscreen:
             return False                        # ya está sola
         count = screen.get_workspace_count()
         last = screen.get_workspace(count - 1)
-        if last == origin or any(window_on(w, last) for w in screen.get_windows()):
+        if (last == origin or self.reserved(last, xid)
+                or any(window_on(w, last) for w in screen.get_windows())):
             if tries == ADD_TRIES:
                 self.adding[xid] = count
                 screen.change_workspace_count(count + 1)

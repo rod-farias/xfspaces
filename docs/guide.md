@@ -335,6 +335,7 @@ When you switch workspaces, its name appears for a moment (0.7 seconds) in the m
 With *Properties → Workspaces → Full screen windows go to their own workspace* (off by default), a window that goes full screen (a video, a game, a presentation) moves to an empty workspace at the end, and you go with it: the rest of your windows stay where they were. When it leaves full screen it returns to its workspace, and you with it if you were looking at it. If you close it while full screen, you go back to its workspace.
 
 - If the last workspace is not empty, one is added at the end; when the window leaves, it is removed (with automatic workspaces, they take care of it).
+- With automatic workspaces, your fixed workspaces are not used even if they are empty, so they stay free for their own applications: the window goes to an automatic one, added if needed.
 - If the window was alone on its workspace, it stays there.
 - Windows that were already full screen when the daemon started (say, after a reinstall) are not moved.
 

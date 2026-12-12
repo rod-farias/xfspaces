@@ -180,6 +180,30 @@ try:
           and count() == n, f"ventana={where(w2)} activo={active()} n={count()}")
     w2win.unfullscreen()
     pump(0.5)
+
+    # con los workspaces automáticos, el último es fijo: aunque esté vacío no se usa
+    w2.move_to_workspace(screen.get_workspace(a))
+    w3win, w3 = test_window("xfspaces-fs-3", a)
+    windows.append(w3win)
+    go(a)
+    n = count()
+    with open(os.path.join(CFG, "auto.json"), "w") as f:
+        json.dump({"fixed": n}, f)
+    with open(os.path.join(CFG, "features.json")) as f:
+        features = json.load(f)
+    with open(os.path.join(CFG, "features.json"), "w") as f:
+        json.dump(dict(features, auto=True), f)
+    pump(1.5)
+    w3win.fullscreen()
+    pump(1.5)
+    check("con los automáticos, no ocupa uno fijo vacío: va a uno nuevo",
+          count() == n + 1 and where(w3) == n and active() == n,
+          f"n={count()} ventana={where(w3)} activo={active()}")
+    w3win.unfullscreen()
+    pump(5)
+    check("al salir vuelve, y los automáticos quitan el nuevo",
+          where(w3) == a and active() == a and count() == n,
+          f"ventana={where(w3)} activo={active()} n={count()}")
 finally:
     for w in windows:
         w.destroy()

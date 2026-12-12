@@ -4,6 +4,10 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+### Changed
+
+- Full screen on its own workspace: with automatic workspaces, a window that goes full screen no longer takes your last fixed workspace when it is empty (an application assigned to it would open there too). It goes to an automatic one, added if needed.
+
 ### Fixed
 
 - The *Workspace shortcuts* submenu of the status tray icon shows the keys of each shortcut at the right, as the panel plugin's menu does.

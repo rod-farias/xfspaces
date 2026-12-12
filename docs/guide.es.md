@@ -334,6 +334,7 @@ Al cambiar de workspace, su nombre aparece un momento (0,7 segundos) en el centr
 Con *Propiedades → Workspaces → Las ventanas a pantalla completa van a su propio workspace* (desactivado de fábrica), una ventana que pasa a pantalla completa (un video, un juego, una presentación) se va a un workspace vacío al final, y tú con ella: el resto de tus ventanas se queda donde estaba. Al salir de pantalla completa vuelve a su workspace, y tú con ella si la estabas mirando. Si la cierras a pantalla completa, vuelves a su workspace.
 
 - Si el último workspace no está vacío, se agrega uno al final; cuando la ventana vuelve, se quita (con los workspaces automáticos, se encargan ellos).
+- Con los workspaces automáticos, los fijos no se usan aunque estén vacíos, así quedan libres para sus aplicaciones: la ventana va a uno automático, que se agrega si hace falta.
 - Si la ventana estaba sola en su workspace, se queda ahí.
 - Las ventanas que ya estaban a pantalla completa al arrancar el daemon (por ejemplo, después de reinstalar) no se mueven.
 
