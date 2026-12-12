@@ -4,6 +4,10 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+### Fixed
+
+- The *Workspace shortcuts* submenu of the status tray icon shows the keys of each shortcut at the right, as the panel plugin's menu does.
+
 ## [0.10] - 2026-12-10
 
 Applications stay on their workspace even when the window manager or the application itself moves the new window: Firefox restoring its session, or VS Code asking for focus after loading. *Properties → Applications* warns about the window manager setting that lets applications leave their workspace. Also fixes a GTK warning the status tray icon wrote on every workspace switch.

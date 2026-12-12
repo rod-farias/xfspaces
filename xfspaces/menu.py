@@ -22,6 +22,11 @@ def shortcuts_menu(Gtk):
     """Un submenú con los atajos de teclado de los workspaces, por grupo, con
     la tecla a la derecha. Cada uno abre la configuración donde se cambia."""
     sub = Gtk.Menu()
+    # Las teclas van en un AccelGroup, y no solo en la etiqueta (set_accel),
+    # porque el menú de la bandeja viaja por D-Bus y libdbusmenu solo manda las
+    # de un grupo. No se asocia a ninguna ventana: solo se muestran. El menú lo
+    # guarda para que viva tanto como él.
+    sub.accels = Gtk.AccelGroup()
     shortcuts, missing = scan_shortcuts()
     group = None
     for s in shortcuts:
@@ -35,7 +40,7 @@ def shortcuts_menu(Gtk):
         item = Gtk.MenuItem(label=s["label"])
         key, mods = Gtk.accelerator_parse(s["accel"])
         if key:
-            item.get_child().set_accel(key, mods)
+            item.add_accelerator("activate", sub.accels, key, mods, Gtk.AccelFlags.VISIBLE)
         item.connect("activate", lambda _w, kind=s["kind"]: open_shortcut_settings(kind))
         sub.append(item)
     if not shortcuts:
