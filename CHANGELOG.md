@@ -4,6 +4,10 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+### Fixed
+
+- **Full screen on its own workspace:** windows of the same application that appear on the full-screen workspace now go back with it when it leaves full screen or closes. Before, an application that hides its main window while it shows a full-screen one (a color picker, for example) left the main window behind on the full-screen workspace.
+
 ## [0.11] - 2026-12-12
 
 Removing a workspace can be undone, and all your settings can be saved to one file to take them to another computer. Dragging a file over a workspace of the switcher goes to it, and *Properties → xfspaces* can check for problems and say how to fix them.

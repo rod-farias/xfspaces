@@ -93,6 +93,16 @@ def test_window(title, ws):
     return win, w
 
 
+def new_window(title):
+    """Una ventana que se queda donde la pone xfwm4 (en el workspace activo)."""
+    win = Gtk.Window(title=title)
+    win.set_default_size(260, 160)
+    win.show_all()
+    windows.append(win)
+    pump(1.2)
+    return win, Wnck.Window.get(win.get_window().get_xid())
+
+
 # cortada con SIGTERM (timeout), la limpieza corre igual y tu daemon vuelve
 signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
 real = shutil.which("xfspaces")
@@ -161,13 +171,36 @@ try:
     check("si sale mientras miras otro workspace, vuelve sin llevarte",
           where(w1) == a and active() == a, f"ventana={where(w1)} activo={active()}")
 
+    # otra ventana de la misma aplicación aparece en el de pantalla completa:
+    # vuelve con ella
     w1win.fullscreen()
     pump(1.2)
+    own = where(w1)
+    w4win, w4 = new_window("xfspaces-fs-4")
+    check("una ventana nueva de la aplicación aparece en el de pantalla completa",
+          own != a and where(w4) == own, f"pantalla completa={own} nueva={where(w4)}")
+    w1win.unfullscreen()
+    pump(1.2)
+    check("al salir, las dos vuelven a su workspace, y tú con ellas",
+          where(w1) == a and where(w4) == a and active() == a,
+          f"ventana={where(w1)} nueva={where(w4)} activo={active()}")
+    w4win.destroy()
+    windows.remove(w4win)
+
+    # como el cuentagotas de Coloryard: la aplicación muestra otra ventana y
+    # cierra la de pantalla completa
+    w1win.fullscreen()
+    pump(1.2)
+    w5win, w5 = new_window("xfspaces-fs-5")
     w1win.destroy()
     windows.remove(w1win)
     pump(0.8)
     check("si la cierras a pantalla completa, vuelves a su workspace", active() == a,
           f"activo={active()}")
+    check("y la ventana que apareció mientras tanto vuelve también", where(w5) == a,
+          f"nueva={where(w5)}")
+    w5win.destroy()
+    windows.remove(w5win)
 
     # sola en su workspace (el último, vacío): se queda
     alone = count() - 1
