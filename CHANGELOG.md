@@ -4,6 +4,10 @@ All notable changes to xfspaces. The version is in [VERSION](VERSION); `tools/bu
 
 ## [Unreleased]
 
+## [0.12] - 2026-12-22
+
+Full screen on its own workspace no longer leaves other windows of the same application behind.
+
 ### Fixed
 
 - **Full screen on its own workspace:** windows of the same application that appear on the full-screen workspace now go back with it when it leaves full screen or closes. Before, an application that hides its main window while it shows a full-screen one (a color picker, for example) left the main window behind on the full-screen workspace.
@@ -206,7 +210,8 @@ First version.
 - English interface translated with gettext; Spanish translation included.
 - `install.sh` installs the program, the translations, the Autostart entry and the panel plugin, and migrates `sticky-windows` installations.
 
-[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.11...HEAD
+[Unreleased]: https://github.com/rod-farias/xfspaces/compare/v0.12...HEAD
+[0.12]: https://github.com/rod-farias/xfspaces/compare/v0.11...v0.12
 [0.11]: https://github.com/rod-farias/xfspaces/compare/v0.10.1...v0.11
 [0.10.1]: https://github.com/rod-farias/xfspaces/compare/v0.10...v0.10.1
 [0.10]: https://github.com/rod-farias/xfspaces/compare/v0.9.1...v0.10

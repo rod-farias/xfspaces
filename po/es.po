@@ -3,9 +3,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: xfspaces 0.11\n"
+"Project-Id-Version: xfspaces 0.12\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 20:33-0300\n"
+"POT-Creation-Date: 2026-12-22 21:49-0300\n"
 "PO-Revision-Date: 2026-12-05 16:00-0300\n"
 "Last-Translator: xfspaces\n"
 "Language-Team: Spanish\n"
@@ -1148,7 +1148,7 @@ msgstr "sí"
 msgid "no"
 msgstr "no"
 
-#: xfspaces/daemon/fullscreen.py:88
+#: xfspaces/daemon/fullscreen.py:109
 #, python-brace-format
 msgid "{app}: full screen on its own workspace"
 msgstr "{app}: pantalla completa en su propio workspace"
