@@ -140,7 +140,8 @@ class Fullscreen:
         if own is None or own == origin:
             return []
         moved = [w for w in self.d.screen.get_windows()
-                 if w.get_xid() not in rec["known"] and w.get_window_type() == Wnck.WindowType.NORMAL
+                 if w.get_xid() not in rec["known"]
+                 and w.get_window_type() == Wnck.WindowType.NORMAL
                  and window_on(w, own) and same_app(w, rec["app"])]
         for w in moved:
             w.move_to_workspace(origin)
